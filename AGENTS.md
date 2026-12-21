@@ -1,0 +1,38 @@
+# Operation Zero 3D — Agent & Project Rules
+
+## Project Goal
+GTA/BGMI-style 3D open-world realistic spy training & undercover game running smoothly on mobile Chrome.
+
+Tech stack: **Vite + Vanilla TypeScript + Three.js** (zero heavy UI frameworks).
+
+## Anti-Glitch Rule
+1. **Strictly modular folder structure** under `src/`:
+   - `src/core` — Renderer, scene, camera lifecycle, game loop, resize, shared core utilities
+   - `src/player` — Player controller, physics/movement, state
+   - `src/camera` — BGMI/GTA-style third-person orbit/follow camera & touch look
+   - `src/memory` — Persistent character memory, stats, inventory, and save system
+   - `src/world` — Terrain, environments, lighting, props, sky, world streaming
+   - `src/npcs` — NPC routines, real-calendar scheduling, AI behaviors
+   - `src/training` — Stealth drills, flying school, RAW exams, undercover missions
+   - `src/ui` — Lightweight mobile-friendly DOM overlays, HUD, virtual controls
+2. **One responsibility per file**: Every TypeScript file must focus on ONE clear responsibility and stay **under 250 lines**.
+3. **Protect completed modules**: Never modify completed modules unless explicitly instructed by the user. Build new features in new modules and wire them cleanly from the entry point.
+4. **Mobile-first performance**: Cap renderer `pixelRatio` at `1.5`, avoid unnecessary allocations inside the animation loop, and prefer simple, well-lit geometry and lightweight DOM overlays.
+
+## Testing Rule
+Before pushing any commit:
+1. Run `npm run build` and confirm **zero TypeScript or bundler errors**.
+2. Start the dev server and verify the live app in the built-in browser with **zero console or WebGL errors**.
+3. Confirm responsive layout / clean resize handling and verify all new modules respect the 250-line limit.
+
+## 10-Piece Roadmap
+1. **Engine** — WebGL renderer (capped pixelRatio 1.5), camera, resize handler, delta-time loop, lit test ground, DebugHUD *(Complete after Piece 1 commit)*
+2. **BGMI/GTA Controls & Camera** — Virtual joystick, touch-drag look, third-person follow camera, player movement
+3. **Character Memory/Save** — Local persistence, player profile, skill progression, checkpoint/save system
+4. **Zero-Money Survival** — Stamina, hunger, cash-free survival loop, basic world interactions
+5. **Real-Calendar NPCs** — Time-of-day / calendar-driven NPC schedules and state machines
+6. **Stealth Training** — Crouch/sneak, line-of-sight cones, noise/alert detection, training drills
+7. **Realistic Flying School** — Aircraft physics, HUD instruments, runway takeoff/landing lessons
+8. **RAW Exams** — Multi-stage intelligence/aptitude/field exams and grading
+9. **Border & Undercover Ops** — Disguise/cover mechanics, border patrol evasion, mission objectives
+10. **3D Assets & Audio** — Optimized 3D models, PBR textures, spatial ambient & SFX audio
