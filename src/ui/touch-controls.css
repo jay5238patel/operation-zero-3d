@@ -219,8 +219,8 @@ body {
 
 .oz-actions {
   position: fixed;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
   z-index: 35;
   display: grid;
   grid-template-columns: repeat(3, 54px);
@@ -300,8 +300,8 @@ body {
   .oz-joystick {
     width: 112px;
     height: 112px;
-    left: max(14px, env(safe-area-inset-left));
-    bottom: max(16px, env(safe-area-inset-bottom));
+    left: calc(env(safe-area-inset-left, 0px) + 14px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
   }
 
   .oz-joystick__knob {
@@ -313,8 +313,8 @@ body {
     grid-template-columns: repeat(3, 50px);
     grid-template-rows: repeat(2, 50px);
     gap: 7px;
-    right: max(12px, env(safe-area-inset-right));
-    bottom: max(16px, env(safe-area-inset-bottom));
+    right: calc(env(safe-area-inset-right, 0px) + 14px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
   }
 }
 
@@ -322,7 +322,8 @@ body {
   .oz-joystick {
     width: 108px;
     height: 108px;
-    bottom: max(12px, env(safe-area-inset-bottom));
+    left: calc(env(safe-area-inset-left, 0px) + 16px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   }
 
   .oz-joystick__knob {
@@ -334,6 +335,7 @@ body {
     grid-template-columns: repeat(3, 48px);
     grid-template-rows: repeat(2, 48px);
     gap: 6px;
-    bottom: max(12px, env(safe-area-inset-bottom));
+    right: calc(env(safe-area-inset-right, 0px) + 14px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   }
 }

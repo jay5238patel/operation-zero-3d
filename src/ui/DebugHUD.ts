@@ -20,7 +20,7 @@ export class DebugHUD {
     statusDot.setAttribute('aria-hidden', 'true');
 
     const statusText = document.createElement('span');
-    statusText.textContent = 'Piece 1: Engine Ready';
+    statusText.textContent = 'Piece 2: Controls Ready';
 
     statusLine.append(statusDot, statusText);
 

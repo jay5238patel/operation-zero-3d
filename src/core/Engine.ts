@@ -28,6 +28,8 @@ export class Engine {
   private lastTimestamp = 0;
   private elapsedSeconds = 0;
   private disposed = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private orientationTimer: number | null = null;
 
   constructor(options: EngineOptions) {
     this.container = options.container;
@@ -52,7 +54,7 @@ export class Engine {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxPixelRatio));
-    this.renderer.setSize(width, height);
+    this.renderer.setSize(width, height, true);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -62,7 +64,12 @@ export class Engine {
     this.container.appendChild(this.renderer.domElement);
 
     window.addEventListener('resize', this.handleResize, { passive: true });
-    window.addEventListener('orientationchange', this.handleResize, { passive: true });
+    window.addEventListener('orientationchange', this.handleOrientationChange, { passive: true });
+    window.visualViewport?.addEventListener('resize', this.handleResize, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.container);
+    }
   }
 
   public onUpdate(callback: UpdateCallback): () => void {
@@ -97,8 +104,15 @@ export class Engine {
     }
     this.disposed = true;
     this.stop();
+    if (this.orientationTimer !== null) {
+      window.clearTimeout(this.orientationTimer);
+      this.orientationTimer = null;
+    }
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     window.removeEventListener('resize', this.handleResize);
-    window.removeEventListener('orientationchange', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleOrientationChange);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
     this.updateCallbacks.clear();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
@@ -107,10 +121,26 @@ export class Engine {
   }
 
   private measureContainer(): { width: number; height: number } {
-    const width = Math.max(this.container.clientWidth || window.innerWidth, 1);
-    const height = Math.max(this.container.clientHeight || window.innerHeight, 1);
-    return { width, height };
+    const rawWidth =
+      this.container.clientWidth || window.visualViewport?.width || window.innerWidth;
+    const rawHeight =
+      this.container.clientHeight || window.visualViewport?.height || window.innerHeight;
+    return {
+      width: Math.max(Math.round(rawWidth), 1),
+      height: Math.max(Math.round(rawHeight), 1),
+    };
   }
+
+  private readonly handleOrientationChange = (): void => {
+    this.handleResize();
+    if (this.orientationTimer !== null) {
+      window.clearTimeout(this.orientationTimer);
+    }
+    this.orientationTimer = window.setTimeout(() => {
+      this.orientationTimer = null;
+      this.handleResize();
+    }, 150);
+  };
 
   private readonly handleResize = (): void => {
     if (this.disposed) {
@@ -120,7 +150,7 @@ export class Engine {
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxPixelRatio));
-    this.renderer.setSize(width, height);
+    this.renderer.setSize(width, height, true);
   };
 
   private readonly tick = (timestamp: number): void => {
