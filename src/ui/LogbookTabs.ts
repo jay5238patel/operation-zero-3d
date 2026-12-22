@@ -1,0 +1,158 @@
+import {
+  FIELD_MOVEMENT_ID,
+  MOVEMENT_STEP_DEFS,
+  type CharacterMemory,
+  type NoteCategory,
+} from '../memory/MemorySchema';
+import type { StorageBackend } from '../memory/MemoryStore';
+import { el, formatTime, makeBar, makeStatRow } from './LogbookBackupTab';
+
+export interface IntelTabCallbacks {
+  onAddNote: (title: string, category: NoteCategory, content: string, npcName: string) => string | null;
+}
+
+const NOTE_CATEGORIES: readonly NoteCategory[] = ['Briefing', 'NPC', 'Location', 'Field', 'Intel'];
+
+export function buildSkillsTab(container: HTMLElement, memory: CharacterMemory): void {
+  const skill = memory.skills[FIELD_MOVEMENT_ID];
+  const overall = skill?.mastery ?? 0;
+
+  const summary = el('div', 'oz-lb-card');
+  const head = el('div', 'oz-lb-row');
+  head.append(el('span', 'oz-lb-label', 'Field Movement Mastery'), el('span', 'oz-lb-value', `${overall}%`));
+  summary.append(head, makeBar(overall, ''));
+  container.appendChild(summary);
+
+  const grid = el('div', 'oz-lb-grid');
+  for (let i = 0; i < MOVEMENT_STEP_DEFS.length; i += 1) {
+    const def = MOVEMENT_STEP_DEFS[i];
+    const step = skill?.subSteps[def.id];
+    const mastery = step?.mastery ?? 0;
+    const completed = step?.completed === true;
+
+    const card = el('div', 'oz-lb-card');
+    const top = el('div', 'oz-lb-row');
+    top.append(
+      el('strong', '', def.label),
+      el('span', completed ? 'oz-lb-badge oz-lb-badge--done' : 'oz-lb-badge', completed ? 'Done' : 'Drill'),
+    );
+    const meta = el(
+      'div',
+      'oz-lb-meta',
+      `${mastery}%  |  ${step?.reps ?? 0} reps  |  ${(step?.practiceSeconds ?? 0).toFixed(1)}s`,
+    );
+    card.append(top, makeBar(mastery, completed ? '' : 'oz-lb-bar__fill--cyan'), meta);
+    grid.appendChild(card);
+  }
+  container.appendChild(grid);
+}
+
+export function buildStatsTab(
+  container: HTMLElement,
+  memory: CharacterMemory,
+  backend: StorageBackend,
+  isDirty: boolean,
+): void {
+  const profileCard = el('div', 'oz-lb-card');
+  profileCard.append(
+    makeStatRow('Codename', memory.profile.codename, ''),
+    makeStatRow('Clearance Rank', memory.profile.clearanceRank, ''),
+    makeStatRow('Funds', `₹${memory.money.toLocaleString('en-IN')}`, 'oz-lb-value--money'),
+    makeStatRow('Storage', backend === 'indexeddb' ? 'IndexedDB' : 'localStorage', ''),
+    makeStatRow('Sync State', isDirty ? 'Pending Save' : 'Saved', ''),
+    makeStatRow('Last Saved', formatTime(memory.profile.lastSavedAt), ''),
+  );
+  container.appendChild(profileCard);
+
+  container.appendChild(el('div', 'oz-lb-section-title', 'Survival Baseline'));
+  const survivalCard = el('div', 'oz-lb-card');
+  const rows: ReadonlyArray<{ label: string; value: number; cls: string }> = [
+    { label: 'Hunger', value: memory.survival.hunger, cls: 'oz-lb-bar__fill--amber' },
+    { label: 'Thirst', value: memory.survival.thirst, cls: 'oz-lb-bar__fill--cyan' },
+    { label: 'Stamina', value: memory.survival.stamina, cls: '' },
+    { label: 'Energy', value: memory.survival.energy, cls: '' },
+  ];
+  for (let i = 0; i < rows.length; i += 1) {
+    const item = rows[i];
+    const row = el('div', 'oz-lb-row');
+    row.append(el('span', 'oz-lb-label', item.label), el('span', 'oz-lb-value', `${Math.round(item.value)}%`));
+    survivalCard.append(row, makeBar(item.value, item.cls));
+  }
+  container.appendChild(survivalCard);
+}
+
+export function buildIntelTab(
+  container: HTMLElement,
+  memory: CharacterMemory,
+  callbacks: IntelTabCallbacks,
+): void {
+  const form = el('form', 'oz-lb-card');
+  form.appendChild(el('div', 'oz-lb-section-title', 'Add Field Intel Note'));
+
+  const titleInput = el('input', 'oz-lb-input');
+  titleInput.type = 'text';
+  titleInput.placeholder = 'Note title (e.g. Gate Guard Patrol)';
+  titleInput.maxLength = 80;
+  titleInput.required = true;
+
+  const row = el('div', 'oz-lb-grid');
+  const catSelect = el('select', 'oz-lb-select');
+  for (let i = 0; i < NOTE_CATEGORIES.length; i += 1) {
+    const opt = document.createElement('option');
+    opt.value = NOTE_CATEGORIES[i];
+    opt.textContent = NOTE_CATEGORIES[i];
+    catSelect.appendChild(opt);
+  }
+  catSelect.value = 'Field';
+
+  const npcInput = el('input', 'oz-lb-input');
+  npcInput.type = 'text';
+  npcInput.placeholder = 'NPC / Contact (optional)';
+  npcInput.maxLength = 50;
+  row.append(catSelect, npcInput);
+
+  const contentInput = el('textarea', 'oz-lb-textarea');
+  contentInput.placeholder = 'Record observations, clues, or schedules...';
+  contentInput.maxLength = 600;
+  contentInput.required = true;
+
+  const submitBtn = el('button', 'oz-lb-btn oz-lb-btn--primary', 'Save Intel Note');
+  submitBtn.type = 'submit';
+  const feedback = el('div', 'oz-lb-meta', '');
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const err = callbacks.onAddNote(titleInput.value, catSelect.value as NoteCategory, contentInput.value, npcInput.value);
+    if (err) {
+      feedback.textContent = err;
+    } else {
+      titleInput.value = '';
+      npcInput.value = '';
+      contentInput.value = '';
+      feedback.textContent = 'Note saved to logbook.';
+    }
+  });
+  form.append(titleInput, row, contentInput, submitBtn, feedback);
+  container.appendChild(form);
+
+  container.appendChild(el('div', 'oz-lb-section-title', `Intel Notes (${memory.intelNotes.length})`));
+  for (let i = 0; i < memory.intelNotes.length; i += 1) {
+    const note = memory.intelNotes[i];
+    const card = el('div', 'oz-lb-card');
+    const top = el('div', 'oz-lb-row');
+    top.append(el('strong', '', note.title), el('span', 'oz-lb-badge', note.category));
+    const sub = note.npcName ? `${note.npcName} · ${formatTime(note.createdAt)}` : formatTime(note.createdAt);
+    card.append(top, el('div', 'oz-lb-meta', sub), el('div', 'oz-lb-note-text', note.content));
+    container.appendChild(card);
+  }
+
+  container.appendChild(el('div', 'oz-lb-section-title', 'Calendar History'));
+  for (let i = 0; i < memory.calendarHistory.length; i += 1) {
+    const entry = memory.calendarHistory[i];
+    const card = el('div', 'oz-lb-card');
+    const top = el('div', 'oz-lb-row');
+    top.append(el('strong', '', `Day ${entry.day}: ${entry.event}`), el('span', 'oz-lb-meta', entry.dateIso));
+    card.append(top, el('div', 'oz-lb-note-text', entry.summary));
+    container.appendChild(card);
+  }
+}
