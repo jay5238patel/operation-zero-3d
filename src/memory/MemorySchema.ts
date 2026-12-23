@@ -9,6 +9,19 @@ export const MAX_CALENDAR_ENTRIES = 365;
 export type ClearanceRank = 'Recruit' | 'Operative' | 'Senior Agent' | 'Handler' | 'Director';
 export type MovementStepId = 'walk' | 'sprint' | 'crouch' | 'prone' | 'jump' | 'aim';
 export type NoteCategory = 'Briefing' | 'NPC' | 'Location' | 'Field' | 'Intel';
+export type SkillStepStatus = 'not_started' | 'in_progress' | 'done';
+
+export const MASTERY_COMPLETE = 100;
+
+export function isSkillComplete(mastery: number): boolean {
+  return Number.isFinite(mastery) && mastery >= MASTERY_COMPLETE;
+}
+
+export function getSkillStepStatus(mastery: number): SkillStepStatus {
+  if (isSkillComplete(mastery)) return 'done';
+  if (Number.isFinite(mastery) && mastery > 0) return 'in_progress';
+  return 'not_started';
+}
 
 export interface AgentProfile {
   codename: string;

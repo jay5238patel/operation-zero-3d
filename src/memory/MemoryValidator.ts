@@ -2,6 +2,7 @@ import type { PlayerStance } from '../player/PlayerController';
 import {
   createDefaultMemory,
   FIELD_MOVEMENT_ID,
+  isSkillComplete,
   MAX_CALENDAR_ENTRIES,
   MAX_INTEL_NOTES,
   MOVEMENT_STEP_DEFS,
@@ -65,7 +66,7 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
       fm.subSteps[def.id] = {
         id: def.id,
         label: def.label,
-        completed: stepRaw.completed === true || mastery >= 100,
+        completed: isSkillComplete(mastery),
         practiceSeconds: round2(clampNumber(stepRaw.practiceSeconds, 0, 100_000, 0)),
         reps: Math.floor(clampNumber(stepRaw.reps, 0, 100_000, 0)),
         mastery,

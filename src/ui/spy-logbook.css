@@ -252,6 +252,12 @@
   border: 1px solid rgba(56, 211, 159, 0.45);
 }
 
+.oz-lb-badge--progress {
+  background: rgba(245, 185, 66, 0.2);
+  color: #f5b942;
+  border: 1px solid rgba(245, 185, 66, 0.45);
+}
+
 .oz-lb-meta {
   font-size: 11px;
   color: rgba(214, 224, 232, 0.65);

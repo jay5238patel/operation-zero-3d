@@ -1,6 +1,7 @@
 import type { PlayerStance, PlayerState } from '../player/PlayerController';
 import {
   FIELD_MOVEMENT_ID,
+  isSkillComplete,
   MOVEMENT_STEP_DEFS,
   YARD_HALF_EXTENT,
   type MovementStepId,
@@ -12,17 +13,15 @@ import type { MemoryStore } from './MemoryStore';
 interface StepThresholds {
   readonly targetSeconds: number;
   readonly targetReps: number;
-  readonly completeSeconds: number;
-  readonly completeReps: number;
 }
 
 const STEP_THRESHOLDS: Record<MovementStepId, StepThresholds> = {
-  walk: { targetSeconds: 4.0, targetReps: 2, completeSeconds: 1.5, completeReps: 2 },
-  sprint: { targetSeconds: 3.0, targetReps: 2, completeSeconds: 1.2, completeReps: 2 },
-  crouch: { targetSeconds: 2.5, targetReps: 2, completeSeconds: 1.0, completeReps: 2 },
-  prone: { targetSeconds: 2.0, targetReps: 2, completeSeconds: 0.8, completeReps: 2 },
-  jump: { targetSeconds: 0.6, targetReps: 3, completeSeconds: 0.0, completeReps: 1 },
-  aim: { targetSeconds: 2.5, targetReps: 2, completeSeconds: 0.8, completeReps: 2 },
+  walk: { targetSeconds: 4.0, targetReps: 2 },
+  sprint: { targetSeconds: 3.0, targetReps: 2 },
+  crouch: { targetSeconds: 2.5, targetReps: 2 },
+  prone: { targetSeconds: 2.0, targetReps: 2 },
+  jump: { targetSeconds: 0.6, targetReps: 3 },
+  aim: { targetSeconds: 2.5, targetReps: 2 },
 };
 
 const NOTIFY_INTERVAL_SEC = 0.45;
@@ -206,9 +205,7 @@ export class MovementMemoryHook {
     const weighted = step.id === 'jump' ? repRatio * 100 : timeRatio * 65 + repRatio * 35;
 
     step.mastery = Math.min(100, Math.round(weighted));
-    const metSec = cfg.completeSeconds > 0 && step.practiceSeconds >= cfg.completeSeconds;
-    const metRep = cfg.completeReps > 0 && step.reps >= cfg.completeReps;
-    if (metSec || metRep) step.completed = true;
+    step.completed = isSkillComplete(step.mastery);
   }
 
   private trackPose(dt: number, state: PlayerState): void {

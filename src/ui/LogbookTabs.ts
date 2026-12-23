@@ -1,8 +1,10 @@
 import {
   FIELD_MOVEMENT_ID,
+  getSkillStepStatus,
   MOVEMENT_STEP_DEFS,
   type CharacterMemory,
   type NoteCategory,
+  type SkillStepStatus,
 } from '../memory/MemorySchema';
 import type { StorageBackend } from '../memory/MemoryStore';
 import { el, formatTime, makeBar, makeStatRow } from './LogbookBackupTab';
@@ -12,6 +14,11 @@ export interface IntelTabCallbacks {
 }
 
 const NOTE_CATEGORIES: readonly NoteCategory[] = ['Briefing', 'NPC', 'Location', 'Field', 'Intel'];
+const STATUS_BADGE: Record<SkillStepStatus, { cls: string; label: string; barCls: string }> = {
+  done: { cls: 'oz-lb-badge oz-lb-badge--done', label: 'DONE', barCls: '' },
+  in_progress: { cls: 'oz-lb-badge oz-lb-badge--progress', label: 'IN PROGRESS', barCls: 'oz-lb-bar__fill--amber' },
+  not_started: { cls: 'oz-lb-badge', label: 'NOT STARTED', barCls: 'oz-lb-bar__fill--cyan' },
+};
 
 export function buildSkillsTab(container: HTMLElement, memory: CharacterMemory): void {
   const skill = memory.skills[FIELD_MOVEMENT_ID];
@@ -28,20 +35,19 @@ export function buildSkillsTab(container: HTMLElement, memory: CharacterMemory):
     const def = MOVEMENT_STEP_DEFS[i];
     const step = skill?.subSteps[def.id];
     const mastery = step?.mastery ?? 0;
-    const completed = step?.completed === true;
+    const badge = STATUS_BADGE[getSkillStepStatus(mastery)];
+    const reps = step?.reps ?? 0;
+    const repLabel = reps === 1 ? '1 rep' : `${reps} reps`;
 
     const card = el('div', 'oz-lb-card');
     const top = el('div', 'oz-lb-row');
-    top.append(
-      el('strong', '', def.label),
-      el('span', completed ? 'oz-lb-badge oz-lb-badge--done' : 'oz-lb-badge', completed ? 'Done' : 'Drill'),
-    );
+    top.append(el('strong', '', def.label), el('span', badge.cls, badge.label));
     const meta = el(
       'div',
       'oz-lb-meta',
-      `${mastery}%  |  ${step?.reps ?? 0} reps  |  ${(step?.practiceSeconds ?? 0).toFixed(1)}s`,
+      `${mastery}%  |  ${repLabel}  |  ${(step?.practiceSeconds ?? 0).toFixed(1)}s`,
     );
-    card.append(top, makeBar(mastery, completed ? '' : 'oz-lb-bar__fill--cyan'), meta);
+    card.append(top, makeBar(mastery, badge.barCls), meta);
     grid.appendChild(card);
   }
   container.appendChild(grid);
