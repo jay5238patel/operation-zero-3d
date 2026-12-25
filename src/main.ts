@@ -79,6 +79,7 @@ function bootstrap(): void {
   survivalStations.update(0.016, playerController.state, survivalSystem.isCarryingCrate());
   survivalHud.updatePrompt(survivalStations.getActivePrompt());
   thirdPersonCamera.snap(playerController.state);
+  survivalStations.updateLabels(engine.camera);
   touchControls.updateHUD(playerController.state);
 
   void memoryStore.load().then((memory) => {
@@ -96,6 +97,7 @@ function bootstrap(): void {
     survivalStations.update(0.016, playerController.state, survivalSystem.isCarryingCrate());
     survivalHud.updatePrompt(survivalStations.getActivePrompt());
     thirdPersonCamera.snap(playerController.state);
+    survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
   });
 
@@ -143,6 +145,7 @@ function bootstrap(): void {
     movementHook.update(deltaSeconds, playerController.state);
     playerModel.update(deltaSeconds, playerController.state);
     thirdPersonCamera.update(deltaSeconds, playerController.state);
+    survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
     debugHud.update(deltaSeconds);
   });

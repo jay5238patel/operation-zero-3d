@@ -28,13 +28,27 @@ interface StationAnchor {
   prompt: StationPrompt;
 }
 
+interface LabelEntry {
+  sprite: THREE.Sprite;
+  material: THREE.SpriteMaterial;
+  worldPos: THREE.Vector3;
+}
+
 const INTERACT_RADIUS = 3.2;
+const LABEL_FADE_START = 5.5;
+const LABEL_HIDE_DIST = 3.2;
+const LABEL_FADE_RANGE = LABEL_FADE_START - LABEL_HIDE_DIST;
+const LABEL_NEAR_MARGIN = 1.25;
+const LABEL_WORLD_WIDTH = 2.6;
+const LABEL_WORLD_HEIGHT = 0.75;
 
 /** Manages the 4 perimeter survival stations, proximity prompts, and carried crate mesh. */
 export class SurvivalStations {
   public readonly group = new THREE.Group();
   private readonly disposables: Disposable[] = [];
   private readonly anchors: StationAnchor[] = [];
+  private readonly labels: LabelEntry[] = [];
+  private readonly camForward = new THREE.Vector3();
   private readonly topCrate: THREE.Mesh;
   private readonly carriedCrate: THREE.Mesh;
   private readonly dropZone: ZoneHandle;
@@ -109,6 +123,15 @@ export class SurvivalStations {
 
     // Add BEFORE PlayerController construction so BoxGeometry props become colliders
     worldGroup.add(this.group);
+    worldGroup.updateMatrixWorld(true);
+    this.group.traverse((obj) => {
+      if (obj instanceof THREE.Sprite && obj.material instanceof THREE.SpriteMaterial) {
+        obj.scale.set(LABEL_WORLD_WIDTH, LABEL_WORLD_HEIGHT, 1);
+        const worldPos = new THREE.Vector3();
+        obj.getWorldPosition(worldPos);
+        this.labels.push({ sprite: obj, material: obj.material, worldPos });
+      }
+    });
 
     // Carried crate lives on scene (never inside worldGroup) so it is not a static collider
     this.carriedCrate = buildCarriedCrate(this.disposables);
@@ -167,6 +190,41 @@ export class SurvivalStations {
     }
 
     this.activePrompt = best ? best.prompt : null;
+  }
+
+  /** Fades and hides floating station signs close to the camera or near plane. */
+  public updateLabels(camera: THREE.PerspectiveCamera): void {
+    const camPos = camera.position;
+    camera.getWorldDirection(this.camForward);
+    const fx = this.camForward.x;
+    const fy = this.camForward.y;
+    const fz = this.camForward.z;
+    const minDepth = camera.near + LABEL_NEAR_MARGIN;
+
+    for (let i = 0; i < this.labels.length; i += 1) {
+      const entry = this.labels[i];
+      const dx = entry.worldPos.x - camPos.x;
+      const dy = entry.worldPos.y - camPos.y;
+      const dz = entry.worldPos.z - camPos.z;
+      const depth = dx * fx + dy * fy + dz * fz;
+
+      if (depth <= minDepth) {
+        entry.sprite.visible = false;
+        entry.material.opacity = 0;
+        continue;
+      }
+
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (dist <= LABEL_HIDE_DIST) {
+        entry.sprite.visible = false;
+        entry.material.opacity = 0;
+        continue;
+      }
+
+      const t = Math.min(Math.max((dist - LABEL_HIDE_DIST) / LABEL_FADE_RANGE, 0), 1);
+      entry.sprite.visible = true;
+      entry.material.opacity = t * t * (3 - 2 * t);
+    }
   }
 
   public dispose(): void {
