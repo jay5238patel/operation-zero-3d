@@ -309,16 +309,38 @@
 
 @media (max-height: 460px) {
   .oz-surv-hud {
-    padding: 5px 8px;
+    left: max(10px, env(safe-area-inset-left));
+    width: 210px;
+    padding: 4px 8px;
     gap: 3px;
+    border-radius: 8px;
   }
 
   .oz-surv-hud__top { padding-bottom: 2px; }
-  .oz-surv-hud__money { font-size: 11.5px; }
-  .oz-surv-hud__bars { gap: 2px; }
-  .oz-surv-bar { grid-template-columns: 40px 1fr 24px; font-size: 8.5px; gap: 4px; }
+  .oz-surv-hud__label { font-size: 8.5px; }
+  .oz-surv-hud__money { font-size: 11px; }
+
+  .oz-surv-hud__bars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 8px;
+  }
+
+  .oz-surv-bar {
+    grid-template-columns: 32px 1fr 18px;
+    font-size: 8px;
+    gap: 3px;
+  }
+
   .oz-surv-bar__track { height: 4px; }
-  .oz-surv-bar__val { font-size: 8.5px; }
+  .oz-surv-bar__val { font-size: 8px; }
+  .oz-surv-hud__tags { gap: 2px; padding-top: 1px; }
+  .oz-surv-tag { font-size: 7.5px; padding: 1px 4px; }
+
+  .oz-surv-toast {
+    top: max(8px, env(safe-area-inset-top));
+    max-width: min(320px, calc(100vw - 460px));
+  }
 
   .oz-use-btn {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 132px);

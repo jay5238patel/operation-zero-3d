@@ -71,7 +71,7 @@ export class SurvivalHUD {
       e.stopPropagation();
       onInteract();
     });
-    this.listen(window, 'resize', this.positionBelowDebugHud);
+    this.listen(window, 'resize', this.handleOrientationChange);
     this.listen(window, 'orientationchange', this.handleOrientationChange);
 
     this.positionBelowDebugHud();
@@ -151,8 +151,9 @@ export class SurvivalHUD {
   private readonly positionBelowDebugHud = (): void => {
     const rect = document.querySelector<HTMLElement>('.debug-hud')?.getBoundingClientRect();
     if (rect && rect.height > 0 && rect.width > 0) {
-      this.root.style.top = `${Math.ceil(rect.bottom + 8)}px`;
-      this.root.style.width = `${Math.round(rect.width)}px`;
+      const compact = window.innerHeight <= 460;
+      this.root.style.top = `${Math.ceil(rect.bottom + (compact ? 5 : 8))}px`;
+      this.root.style.width = compact ? '' : `${Math.round(rect.width)}px`;
     }
   };
 

@@ -94,20 +94,20 @@ export class SurvivalSystem {
 
     const sick = this.illnessSeconds > 0;
     const regenScale = sick || s.energy < 30 || s.thirst < 35 ? 0.5 : 1;
-    let hRate = 0.14;
-    let tRate = 0.2;
-    let eRate = 0.1;
+    let hRate = 0.035;
+    let tRate = 0.05;
+    let eRate = 0.025;
 
     if (playerState.sprinting) {
-      hRate = 0.42; tRate = 0.56; eRate = 0.36;
+      hRate = 0.105; tRate = 0.14; eRate = 0.09;
       s.stamina = clampPct(s.stamina - (sick ? 19 : 14) * dt);
     } else if (this.carryingCrate) {
-      hRate = playerState.moving ? 0.4 : 0.2;
-      tRate = playerState.moving ? 0.52 : 0.26;
-      eRate = playerState.moving ? 0.34 : 0.16;
+      hRate = playerState.moving ? 0.1 : 0.05;
+      tRate = playerState.moving ? 0.13 : 0.065;
+      eRate = playerState.moving ? 0.085 : 0.04;
       s.stamina = clampPct(s.stamina - (playerState.moving ? 6.5 : 0.6) * dt);
     } else if (playerState.moving) {
-      hRate = 0.24; tRate = 0.34; eRate = 0.18;
+      hRate = 0.06; tRate = 0.085; eRate = 0.045;
       s.stamina = clampPct(s.stamina + 6 * regenScale * dt);
     } else {
       s.stamina = clampPct(s.stamina + 12 * regenScale * dt);

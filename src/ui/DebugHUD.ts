@@ -27,10 +27,14 @@ export class DebugHUD {
     const fpsRow = this.createMetricRow('FPS', '--');
     const orientationRow = this.createMetricRow('View', this.detectOrientation());
 
+    const metrics = document.createElement('div');
+    metrics.className = 'debug-hud__metrics';
+    metrics.append(fpsRow.row, orientationRow.row);
+
     this.fpsValue = fpsRow.value;
     this.orientationValue = orientationRow.value;
 
-    this.root.append(statusLine, fpsRow.row, orientationRow.row);
+    this.root.append(statusLine, metrics);
     container.appendChild(this.root);
 
     window.addEventListener('resize', this.updateOrientation, { passive: true });
