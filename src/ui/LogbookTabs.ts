@@ -2,7 +2,10 @@ import {
   FIELD_MOVEMENT_ID,
   getSkillStepStatus,
   MOVEMENT_STEP_DEFS,
+  SURVIVAL_SKILL_ID,
+  SURVIVAL_STEP_DEFS,
   type CharacterMemory,
+  type LearnedSkill,
   type NoteCategory,
   type SkillStepStatus,
 } from '../memory/MemorySchema';
@@ -21,18 +24,27 @@ const STATUS_BADGE: Record<SkillStepStatus, { cls: string; label: string; barCls
 };
 
 export function buildSkillsTab(container: HTMLElement, memory: CharacterMemory): void {
-  const skill = memory.skills[FIELD_MOVEMENT_ID];
+  renderSkillGroup(container, 'Field Movement Mastery', memory.skills[FIELD_MOVEMENT_ID], MOVEMENT_STEP_DEFS);
+  renderSkillGroup(container, 'Zero-Money Survival Mastery', memory.skills[SURVIVAL_SKILL_ID], SURVIVAL_STEP_DEFS);
+}
+
+function renderSkillGroup<Id extends string>(
+  container: HTMLElement,
+  heading: string,
+  skill: LearnedSkill<Id> | undefined,
+  defs: ReadonlyArray<{ id: Id; label: string }>,
+): void {
   const overall = skill?.mastery ?? 0;
 
   const summary = el('div', 'oz-lb-card');
   const head = el('div', 'oz-lb-row');
-  head.append(el('span', 'oz-lb-label', 'Field Movement Mastery'), el('span', 'oz-lb-value', `${overall}%`));
+  head.append(el('span', 'oz-lb-label', heading), el('span', 'oz-lb-value', `${overall}%`));
   summary.append(head, makeBar(overall, ''));
   container.appendChild(summary);
 
   const grid = el('div', 'oz-lb-grid');
-  for (let i = 0; i < MOVEMENT_STEP_DEFS.length; i += 1) {
-    const def = MOVEMENT_STEP_DEFS[i];
+  for (let i = 0; i < defs.length; i += 1) {
+    const def = defs[i];
     const step = skill?.subSteps[def.id];
     const mastery = step?.mastery ?? 0;
     const badge = STATUS_BADGE[getSkillStepStatus(mastery)];

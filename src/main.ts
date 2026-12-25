@@ -9,6 +9,10 @@ import { TouchControls } from './ui/TouchControls';
 import { MemoryStore } from './memory/MemoryStore';
 import { MovementMemoryHook } from './memory/MovementMemoryHook';
 import { SpyLogbookUI } from './ui/SpyLogbookUI';
+import { SurvivalSystem } from './training/survival/SurvivalSystem';
+import { SurvivalStations } from './training/survival/SurvivalStations';
+import { SurvivalHUD } from './ui/SurvivalHUD';
+import { SurvivalModalUI } from './ui/SurvivalModalUI';
 
 function bootstrap(): void {
   const container = document.getElementById('app');
@@ -20,6 +24,9 @@ function bootstrap(): void {
   const testGround = new TestGround(engine.scene);
   const debugHud = new DebugHUD(container);
 
+  // Build stations BEFORE PlayerController so BoxGeometry props become colliders
+  const survivalStations = new SurvivalStations(engine.scene, testGround.group);
+
   const playerModel = new PlayerModel();
   engine.scene.add(playerModel.group);
 
@@ -29,9 +36,39 @@ function bootstrap(): void {
 
   const memoryStore = new MemoryStore();
   const movementHook = new MovementMemoryHook(memoryStore);
+  const survivalSystem = new SurvivalSystem(memoryStore);
+  const survivalModal = new SurvivalModalUI(container, survivalSystem);
+
+  const triggerStationInteract = (): void => {
+    if (spyLogbook.isOpen() || survivalModal.isOpen()) return;
+    const prompt = survivalStations.getActivePrompt();
+    if (!prompt) return;
+    if (prompt.id === 'oddjob_pickup') {
+      survivalSystem.pickupCrate();
+    } else if (prompt.id === 'oddjob_drop') {
+      survivalSystem.dropCrateDelivery();
+    } else {
+      survivalModal.open(prompt.id);
+    }
+  };
+
+  const survivalHud = new SurvivalHUD(container, triggerStationInteract);
+  const unsubscribeSurvivalHud = survivalSystem.subscribe((snap) => survivalHud.updateSnapshot(snap));
+
   const spyLogbook = new SpyLogbookUI(container, memoryStore, {
-    onReset: () => movementHook.syncBaseline(playerController.state),
+    onReset: () => {
+      survivalModal.close();
+      survivalSystem.resetTransientState();
+      movementHook.syncBaseline(playerController.state);
+    },
   });
+
+  const handleInteractKey = (e: KeyboardEvent): void => {
+    if (e.code === 'KeyE' && !e.repeat && !spyLogbook.isOpen() && !survivalModal.isOpen()) {
+      triggerStationInteract();
+    }
+  };
+  window.addEventListener('keydown', handleInteractKey);
 
   // Pre-allocated flags so restored stance applies cleanly without modifying PlayerController
   let pendingCrouchRestore = false;
@@ -39,6 +76,8 @@ function bootstrap(): void {
   let disposed = false;
 
   playerModel.update(0.016, playerController.state);
+  survivalStations.update(0.016, playerController.state, survivalSystem.isCarryingCrate());
+  survivalHud.updatePrompt(survivalStations.getActivePrompt());
   thirdPersonCamera.snap(playerController.state);
   touchControls.updateHUD(playerController.state);
 
@@ -54,6 +93,8 @@ function bootstrap(): void {
     pendingCrouchRestore = flags.crouchPressed;
     pendingProneRestore = flags.pronePressed;
     playerModel.update(0.016, playerController.state);
+    survivalStations.update(0.016, playerController.state, survivalSystem.isCarryingCrate());
+    survivalHud.updatePrompt(survivalStations.getActivePrompt());
     thirdPersonCamera.snap(playerController.state);
     touchControls.updateHUD(playerController.state);
   });
@@ -61,7 +102,7 @@ function bootstrap(): void {
   engine.onUpdate((deltaSeconds) => {
     const input = touchControls.consumeInput();
 
-    if (spyLogbook.isOpen()) {
+    if (spyLogbook.isOpen() || survivalModal.isOpen()) {
       debugHud.update(deltaSeconds);
       return;
     }
@@ -78,7 +119,27 @@ function bootstrap(): void {
     }
     thirdPersonCamera.setAiming(input.aiming);
 
+    if (survivalSystem.isCarryingCrate() || !survivalSystem.canSprint()) {
+      input.sprint = false;
+    }
+    if (!survivalSystem.canJump()) {
+      input.jumpPressed = false;
+    }
+
+    const speedScale = survivalSystem.getSpeedMultiplier();
+    const rawMag = Math.hypot(input.moveX, input.moveY);
+    if (rawMag > 0.08 && speedScale < 0.999) {
+      const clampedMag = Math.min(rawMag, 1);
+      const scaledMag = Math.max(0.09, clampedMag * speedScale);
+      const factor = scaledMag / rawMag;
+      input.moveX *= factor;
+      input.moveY *= factor;
+    }
+
     playerController.update(deltaSeconds, input, thirdPersonCamera.yaw);
+    survivalSystem.update(deltaSeconds, playerController.state);
+    survivalStations.update(deltaSeconds, playerController.state, survivalSystem.isCarryingCrate());
+    survivalHud.updatePrompt(survivalStations.getActivePrompt());
     movementHook.update(deltaSeconds, playerController.state);
     playerModel.update(deltaSeconds, playerController.state);
     thirdPersonCamera.update(deltaSeconds, playerController.state);
@@ -98,7 +159,13 @@ function bootstrap(): void {
   window.addEventListener('beforeunload', () => {
     disposed = true;
     document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.removeEventListener('keydown', handleInteractKey);
+    unsubscribeSurvivalHud();
     void memoryStore.flush(true);
+    survivalModal.dispose();
+    survivalHud.dispose();
+    survivalSystem.dispose();
+    survivalStations.dispose();
     spyLogbook.dispose();
     memoryStore.dispose();
     touchControls.dispose();
@@ -112,4 +179,3 @@ function bootstrap(): void {
 }
 
 bootstrap();
-

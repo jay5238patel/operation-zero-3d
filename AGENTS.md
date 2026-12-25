@@ -29,7 +29,7 @@ Before pushing any commit:
 1. **Engine** — WebGL renderer (capped pixelRatio 1.5), camera, resize handler, delta-time loop, lit test ground, DebugHUD *(Complete after Piece 1 commit)*
 2. **BGMI/GTA Controls & Camera** — Virtual joystick, touch-drag look, third-person follow camera, player movement *(Complete after Piece 2 commit)*
 3. **Character Memory/Save** — Local persistence, player profile, skill progression, checkpoint/save system *(Complete after Piece 3 commit)*
-4. **Zero-Money Survival** — Stamina, hunger, cash-free survival loop, basic world interactions
+4. **Zero-Money Survival** — Stamina, hunger, cash-free survival loop, basic world interactions *(Complete after Piece 4 commit)*
 5. **Real-Calendar NPCs** — Time-of-day / calendar-driven NPC schedules and state machines
 6. **Stealth Training** — Crouch/sneak, line-of-sight cones, noise/alert detection, training drills
 7. **Realistic Flying School** — Aircraft physics, HUD instruments, runway takeoff/landing lessons

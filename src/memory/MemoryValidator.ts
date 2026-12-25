@@ -7,11 +7,14 @@ import {
   MAX_INTEL_NOTES,
   MOVEMENT_STEP_DEFS,
   SCHEMA_VERSION,
+  SURVIVAL_SKILL_ID,
+  SURVIVAL_STEP_DEFS,
   YARD_HALF_EXTENT,
   type CalendarEntry,
   type CharacterMemory,
   type ClearanceRank,
   type IntelNote,
+  type LearnedSkill,
   type NoteCategory,
 } from './MemorySchema';
 
@@ -52,28 +55,9 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
     };
   }
 
-  if (isRecord(raw.skills) && isRecord(raw.skills[FIELD_MOVEMENT_ID])) {
-    const rawFm = raw.skills[FIELD_MOVEMENT_ID] as Record<string, unknown>;
-    const rawSteps = isRecord(rawFm.subSteps) ? rawFm.subSteps : {};
-    const fm = base.skills[FIELD_MOVEMENT_ID];
-    let masteryTotal = 0;
-
-    for (let i = 0; i < MOVEMENT_STEP_DEFS.length; i += 1) {
-      const def = MOVEMENT_STEP_DEFS[i];
-      const rawStepCandidate = rawSteps[def.id];
-      const stepRaw: Record<string, unknown> = isRecord(rawStepCandidate) ? rawStepCandidate : {};
-      const mastery = Math.round(clampNumber(stepRaw.mastery, 0, 100, 0));
-      fm.subSteps[def.id] = {
-        id: def.id,
-        label: def.label,
-        completed: isSkillComplete(mastery),
-        practiceSeconds: round2(clampNumber(stepRaw.practiceSeconds, 0, 100_000, 0)),
-        reps: Math.floor(clampNumber(stepRaw.reps, 0, 100_000, 0)),
-        mastery,
-      };
-      masteryTotal += mastery;
-    }
-    fm.mastery = Math.round(masteryTotal / MOVEMENT_STEP_DEFS.length);
+  if (isRecord(raw.skills)) {
+    validateSkill(raw.skills, FIELD_MOVEMENT_ID, MOVEMENT_STEP_DEFS, base.skills[FIELD_MOVEMENT_ID]);
+    validateSkill(raw.skills, SURVIVAL_SKILL_ID, SURVIVAL_STEP_DEFS, base.skills[SURVIVAL_SKILL_ID]);
   }
 
   if (Array.isArray(raw.intelNotes)) {
@@ -104,6 +88,35 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
 
   base.schemaVersion = SCHEMA_VERSION;
   return base;
+}
+
+function validateSkill<Id extends string>(
+  rawSkills: Record<string, unknown>,
+  skillId: string,
+  defs: ReadonlyArray<{ id: Id; label: string }>,
+  target: LearnedSkill<Id>,
+): void {
+  const rawSkill = rawSkills[skillId];
+  if (!isRecord(rawSkill)) return;
+  const rawSteps = isRecord(rawSkill.subSteps) ? rawSkill.subSteps : {};
+  let masteryTotal = 0;
+
+  for (let i = 0; i < defs.length; i += 1) {
+    const def = defs[i];
+    const rawStepCandidate = rawSteps[def.id];
+    const stepRaw: Record<string, unknown> = isRecord(rawStepCandidate) ? rawStepCandidate : {};
+    const mastery = Math.round(clampNumber(stepRaw.mastery, 0, 100, 0));
+    target.subSteps[def.id] = {
+      id: def.id,
+      label: def.label,
+      completed: isSkillComplete(mastery),
+      practiceSeconds: round2(clampNumber(stepRaw.practiceSeconds, 0, 100_000, 0)),
+      reps: Math.floor(clampNumber(stepRaw.reps, 0, 100_000, 0)),
+      mastery,
+    };
+    masteryTotal += mastery;
+  }
+  target.mastery = Math.round(masteryTotal / defs.length);
 }
 
 function sanitizeNotes(rawNotes: unknown[], fallbackIso: string): IntelNote[] {

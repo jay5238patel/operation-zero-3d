@@ -2,12 +2,14 @@ import type { PlayerStance } from '../player/PlayerController';
 
 export const SCHEMA_VERSION = 1;
 export const FIELD_MOVEMENT_ID = 'field_movement';
+export const SURVIVAL_SKILL_ID = 'zero_money_survival';
 export const YARD_HALF_EXTENT = 49;
 export const MAX_INTEL_NOTES = 100;
 export const MAX_CALENDAR_ENTRIES = 365;
 
 export type ClearanceRank = 'Recruit' | 'Operative' | 'Senior Agent' | 'Handler' | 'Director';
 export type MovementStepId = 'walk' | 'sprint' | 'crouch' | 'prone' | 'jump' | 'aim';
+export type SurvivalStepId = 'water_purification' | 'odd_job_income' | 'ration_management' | 'safe_shelter';
 export type NoteCategory = 'Briefing' | 'NPC' | 'Location' | 'Field' | 'Intel';
 export type SkillStepStatus = 'not_started' | 'in_progress' | 'done';
 
@@ -37,8 +39,8 @@ export interface SurvivalStats {
   energy: number;
 }
 
-export interface SkillSubStep {
-  id: MovementStepId;
+export interface SkillSubStep<Id extends string = MovementStepId> {
+  id: Id;
   label: string;
   completed: boolean;
   practiceSeconds: number;
@@ -46,11 +48,11 @@ export interface SkillSubStep {
   mastery: number;
 }
 
-export interface LearnedSkill {
+export interface LearnedSkill<Id extends string = MovementStepId> {
   id: string;
   label: string;
   mastery: number;
-  subSteps: Record<string, SkillSubStep>;
+  subSteps: Record<string, SkillSubStep<Id>>;
 }
 
 export interface IntelNote {
@@ -81,7 +83,11 @@ export interface CharacterMemory {
   profile: AgentProfile;
   money: number;
   survival: SurvivalStats;
-  skills: Record<string, LearnedSkill>;
+  skills: {
+    [FIELD_MOVEMENT_ID]: LearnedSkill<MovementStepId>;
+    [SURVIVAL_SKILL_ID]: LearnedSkill<SurvivalStepId>;
+    [key: string]: LearnedSkill<MovementStepId> | LearnedSkill<SurvivalStepId> | LearnedSkill<string>;
+  };
   intelNotes: IntelNote[];
   calendarHistory: CalendarEntry[];
   lastPose: SavedPose;
@@ -96,11 +102,21 @@ export const MOVEMENT_STEP_DEFS: ReadonlyArray<{ id: MovementStepId; label: stri
   { id: 'aim', label: 'Aim' },
 ];
 
-export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
-  const iso = now.toISOString();
-  const subSteps: Record<string, SkillSubStep> = {};
-  for (let i = 0; i < MOVEMENT_STEP_DEFS.length; i += 1) {
-    const def = MOVEMENT_STEP_DEFS[i];
+export const SURVIVAL_STEP_DEFS: ReadonlyArray<{ id: SurvivalStepId; label: string }> = [
+  { id: 'water_purification', label: 'Water Purification' },
+  { id: 'odd_job_income', label: 'Odd-Job Income' },
+  { id: 'ration_management', label: 'Ration Management' },
+  { id: 'safe_shelter', label: 'Safe Shelter Rest' },
+];
+
+function createEmptySkill<Id extends string>(
+  id: string,
+  label: string,
+  defs: ReadonlyArray<{ id: Id; label: string }>,
+): LearnedSkill<Id> {
+  const subSteps: Record<string, SkillSubStep<Id>> = {};
+  for (let i = 0; i < defs.length; i += 1) {
+    const def = defs[i];
     subSteps[def.id] = {
       id: def.id,
       label: def.label,
@@ -110,6 +126,15 @@ export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
       mastery: 0,
     };
   }
+  return { id, label, mastery: 0, subSteps };
+}
+
+export function createDefaultSurvivalSkill(): LearnedSkill<SurvivalStepId> {
+  return createEmptySkill(SURVIVAL_SKILL_ID, 'Zero-Money Survival', SURVIVAL_STEP_DEFS);
+}
+
+export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
+  const iso = now.toISOString();
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -122,12 +147,8 @@ export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
     money: 0,
     survival: { hunger: 100, thirst: 100, stamina: 100, energy: 100 },
     skills: {
-      [FIELD_MOVEMENT_ID]: {
-        id: FIELD_MOVEMENT_ID,
-        label: 'Field Movement',
-        mastery: 0,
-        subSteps,
-      },
+      [FIELD_MOVEMENT_ID]: createEmptySkill(FIELD_MOVEMENT_ID, 'Field Movement', MOVEMENT_STEP_DEFS),
+      [SURVIVAL_SKILL_ID]: createDefaultSurvivalSkill(),
     },
     intelNotes: [
       {
