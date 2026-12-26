@@ -80,6 +80,13 @@ export interface SavedPose {
   stance: PlayerStance;
 }
 
+export type WatchMode = 'REAL' | 'FAST';
+
+export interface WatchState {
+  mode: WatchMode;
+  offsetMs: number;
+}
+
 export interface CharacterMemory {
   schemaVersion: number;
   profile: AgentProfile;
@@ -94,6 +101,7 @@ export interface CharacterMemory {
   calendarHistory: CalendarEntry[];
   lastPose: SavedPose;
   buttonLayouts?: ButtonLayouts;
+  watchState?: WatchState;
 }
 
 export const MOVEMENT_STEP_DEFS: ReadonlyArray<{ id: MovementStepId; label: string }> = [

@@ -31,7 +31,7 @@ Before pushing any commit:
 3. **Character Memory/Save** — Local persistence, player profile, skill progression, checkpoint/save system *(Complete after Piece 3 commit)*
 4. **Zero-Money Survival** — Stamina, hunger, cash-free survival loop, basic world interactions *(Complete after Piece 4 commit)*
 5. **BGMI Tactical HUD, Mini-Map & Customizer** — Health/Boost bar, icon-only SVG action controls, live Mini-Map & full tactical map, drag-and-drop button layout customizer (On-Foot, Car, Aeroplane profiles) *(Complete after Piece 5 commit)*
-6. **Real-Calendar NPCs** — Time-of-day / calendar-driven NPC schedules and state machines
+6. **Real-Calendar NPCs** — Time-of-day / calendar-driven NPC schedules and state machines *(Complete after Piece 6 commit)*
 7. **Stealth Training** — Crouch/sneak, line-of-sight cones, noise/alert detection, training drills
 8. **Realistic Vehicle Driving School** — Car physics, steering/pedals/handbrake, driving yard & lessons
 9. **Realistic Flying School** — Aircraft physics, HUD instruments, runway takeoff/landing lessons

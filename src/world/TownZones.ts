@@ -1,0 +1,139 @@
+export type TownZoneId = 'houses' | 'office' | 'park' | 'market';
+
+export interface ZonePoint {
+  readonly x: number;
+  readonly z: number;
+}
+
+export interface TownZoneDef {
+  readonly id: TownZoneId;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly color: string;
+  readonly fillRgba: string;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+  readonly centerX: number;
+  readonly centerZ: number;
+}
+
+export const TOWN_ZONES: ReadonlyArray<TownZoneDef> = [
+  {
+    id: 'houses',
+    label: 'Residential Houses',
+    shortLabel: 'HOUSES',
+    color: '#d98a6c',
+    fillRgba: 'rgba(217, 138, 108, 0.18)',
+    minX: -43,
+    maxX: -25,
+    minZ: -8,
+    maxZ: 38,
+    centerX: -34,
+    centerZ: 15,
+  },
+  {
+    id: 'office',
+    label: 'Office Complex',
+    shortLabel: 'OFFICE',
+    color: '#5ca7e6',
+    fillRgba: 'rgba(92, 167, 230, 0.2)',
+    minX: 23,
+    maxX: 43,
+    minZ: -7,
+    maxZ: 25,
+    centerX: 33,
+    centerZ: 8,
+  },
+  {
+    id: 'park',
+    label: 'Public Park',
+    shortLabel: 'PARK',
+    color: '#5ec478',
+    fillRgba: 'rgba(94, 196, 120, 0.2)',
+    minX: -18,
+    maxX: 18,
+    minZ: 23,
+    maxZ: 41,
+    centerX: 0,
+    centerZ: 32,
+  },
+  {
+    id: 'market',
+    label: 'Market Square',
+    shortLabel: 'MARKET',
+    color: '#f0b650',
+    fillRgba: 'rgba(240, 182, 80, 0.18)',
+    minX: -19,
+    maxX: 19,
+    minZ: -41,
+    maxZ: -23,
+    centerX: 0,
+    centerZ: -32,
+  },
+];
+
+/** House centers (solid 6x4.2x6.5 buildings sit behind their east-facing doors). */
+export const HOUSE_SLOTS: ReadonlyArray<{ x: number; z: number; roofColor: number; wallColor: number }> = [
+  { x: -37, z: -2, roofColor: 0x8b4537, wallColor: 0xe4d7c5 },
+  { x: -37, z: 9, roofColor: 0x5c6f7e, wallColor: 0xd9e0df },
+  { x: -37, z: 20, roofColor: 0x9b5a3c, wallColor: 0xe7dec8 },
+  { x: -37, z: 31, roofColor: 0x4f6d5a, wallColor: 0xdfe3d5 },
+];
+
+/** Clear front-door waypoints for NPCs sleeping/resting at home. */
+export const HOME_WAYPOINTS: ReadonlyArray<ZonePoint> = [
+  { x: -30.5, z: -2 },
+  { x: -30.5, z: 9 },
+  { x: -30.5, z: 20 },
+  { x: -30.5, z: 31 },
+];
+
+/** Clear courtyard spots outside the Office Complex entrance. */
+export const OFFICE_WAYPOINTS: ReadonlyArray<ZonePoint> = [
+  { x: 26.5, z: -1.5 },
+  { x: 26.5, z: 3.0 },
+  { x: 26.5, z: 7.5 },
+  { x: 26.5, z: 12.0 },
+  { x: 25.0, z: 17.5 },
+];
+
+/** Clear stall fronts inside Market Square (north of Ration Stall at z=-16). */
+export const MARKET_SLOTS: ReadonlyArray<{ x: number; z: number; awningColor: number }> = [
+  { x: -13, z: -36.5, awningColor: 0xd45b4e },
+  { x: -4.5, z: -36.5, awningColor: 0x3b8fb5 },
+  { x: 4.5, z: -36.5, awningColor: 0x4da368 },
+  { x: 13, z: -36.5, awningColor: 0xd99634 },
+];
+
+export const MARKET_WAYPOINTS: ReadonlyArray<ZonePoint> = [
+  { x: -13, z: -32.8 },
+  { x: -4.5, z: -32.8 },
+  { x: 4.5, z: -32.8 },
+  { x: 13, z: -32.8 },
+  { x: -8.5, z: -27.0 },
+  { x: 8.5, z: -27.0 },
+];
+
+/** Clear benches/paths inside Public Park. */
+export const PARK_WAYPOINTS: ReadonlyArray<ZonePoint> = [
+  { x: -9.5, z: 27.5 },
+  { x: -6.0, z: 35.5 },
+  { x: 0.0, z: 26.5 },
+  { x: 6.0, z: 35.5 },
+  { x: 9.5, z: 27.5 },
+];
+
+/** Open walkway transit hub on the outer yard ring to avoid central obstacles. */
+export function pickZoneCorridorWaypoint(fromX: number, fromZ: number, toX: number, toZ: number): ZonePoint | null {
+  const crossX = (fromX < -18 && toX > 18) || (fromX > 18 && toX < -18);
+  const crossZ = (fromZ < -20 && toZ > 20) || (fromZ > 20 && toZ < -20);
+  if (crossX && Math.abs(fromZ) < 18 && Math.abs(toZ) < 18) {
+    return { x: 0, z: fromZ + toZ >= 0 ? 20 : -20 };
+  }
+  if (crossZ && Math.abs(fromX) < 18 && Math.abs(toX) < 18) {
+    return { x: fromX + toX >= 0 ? 20 : -20, z: 0 };
+  }
+  return null;
+}

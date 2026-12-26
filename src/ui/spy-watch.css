@@ -1,0 +1,288 @@
+.oz-watch-pill {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 54;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(10, 18, 25, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #edf4f8;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.34);
+}
+
+.oz-watch-pill:active {
+  transform: translateX(-50%) scale(0.95);
+  border-color: #38d39f;
+}
+
+.oz-watch-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38d39f;
+  flex-shrink: 0;
+}
+
+.oz-watch-pill__dot--fast {
+  background: #f5b942;
+  box-shadow: 0 0 8px rgba(245, 185, 66, 0.75);
+}
+
+.oz-watch-pill__mode {
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 9px;
+  background: rgba(56, 211, 159, 0.18);
+  color: #79efc7;
+  border: 1px solid rgba(56, 211, 159, 0.42);
+}
+
+.oz-watch-pill__mode--fast {
+  background: rgba(245, 185, 66, 0.2);
+  color: #ffd67a;
+  border-color: rgba(245, 185, 66, 0.5);
+}
+
+.oz-watch-overlay,
+.oz-npc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 236;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: rgba(5, 10, 15, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.oz-watch-overlay--open,
+.oz-npc-overlay--open {
+  display: flex;
+}
+
+.oz-watch-modal,
+.oz-npc-modal {
+  width: min(410px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #101820;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.56);
+  color: #edf2f5;
+}
+
+.oz-watch-body,
+.oz-npc-body {
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oz-watch-readout {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.oz-watch-time {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 20px;
+  font-weight: 800;
+  color: #f4f8fb;
+}
+
+.oz-watch-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: rgba(214, 224, 232, 0.8);
+}
+
+.oz-office-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.oz-office-badge--open {
+  background: rgba(56, 211, 159, 0.2);
+  color: #62efc0;
+  border: 1px solid rgba(56, 211, 159, 0.55);
+}
+
+.oz-office-badge--closed {
+  background: rgba(239, 83, 80, 0.2);
+  color: #ff9c99;
+  border: 1px solid rgba(239, 83, 80, 0.55);
+}
+
+.oz-watch-mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.oz-watch-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.oz-watch-btn {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #edf2f5;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: center;
+}
+
+.oz-watch-btn:active {
+  transform: scale(0.97);
+}
+
+.oz-watch-btn--active {
+  border-color: #38d39f;
+  background: rgba(56, 211, 159, 0.2);
+  color: #8af4d1;
+}
+
+.oz-watch-btn--sync {
+  border-color: rgba(92, 167, 230, 0.55);
+  background: rgba(92, 167, 230, 0.18);
+  color: #a8d6ff;
+}
+
+.oz-watch-pop {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  color: rgba(214, 224, 232, 0.78);
+  text-align: center;
+}
+
+.oz-npc-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.oz-npc-kv__k {
+  color: rgba(214, 224, 232, 0.65);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.oz-npc-kv__v {
+  font-weight: 700;
+  color: #f0f5f8;
+  text-align: right;
+}
+
+.oz-npc-status {
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  background: rgba(56, 211, 159, 0.16);
+  border: 1px solid rgba(56, 211, 159, 0.45);
+  color: #84f2ce;
+}
+
+.oz-npc-status--known {
+  background: rgba(92, 167, 230, 0.15);
+  border-color: rgba(92, 167, 230, 0.42);
+  color: #a8d6ff;
+}
+
+/* Keep DebugHUD compact enough in 390px portrait and keep toasts below Spy Watch pill */
+@media (max-width: 480px) {
+  .debug-hud__status {
+    font-size: 10.5px;
+  }
+
+  .oz-watch-pill {
+    font-size: 10.5px;
+    padding: 4px 10px;
+  }
+
+  .oz-surv-toast {
+    top: calc(max(12px, env(safe-area-inset-top)) + 278px);
+  }
+}
+
+@media (max-height: 460px) {
+  .oz-watch-pill {
+    top: max(8px, env(safe-area-inset-top));
+    padding: 4px 10px;
+    font-size: 10px;
+  }
+
+  .oz-surv-toast {
+    top: calc(max(8px, env(safe-area-inset-top)) + 36px);
+  }
+
+  .oz-watch-modal {
+    width: min(500px, 100%);
+  }
+
+  .oz-watch-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .oz-watch-body {
+    padding: 8px 12px 10px;
+    gap: 7px;
+  }
+
+  .oz-watch-readout {
+    padding: 7px 10px;
+  }
+
+  .oz-watch-time {
+    font-size: 16px;
+  }
+}

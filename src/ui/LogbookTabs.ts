@@ -153,6 +153,21 @@ export function buildIntelTab(
   form.append(titleInput, row, contentInput, submitBtn, feedback);
   container.appendChild(form);
 
+  const knownNpcs = memory.intelNotes.filter((n) => n.category === 'NPC' && n.npcName);
+  if (knownNpcs.length > 0) {
+    container.appendChild(el('div', 'oz-lb-section-title', `Known NPCs (${knownNpcs.length})`));
+    const npcGrid = el('div', 'oz-lb-grid');
+    for (let i = 0; i < knownNpcs.length; i += 1) {
+      const n = knownNpcs[i];
+      const npcCard = el('div', 'oz-lb-card');
+      const top = el('div', 'oz-lb-row');
+      top.append(el('strong', '', n.npcName ?? n.title), el('span', 'oz-lb-badge oz-lb-badge--done', 'KNOWN'));
+      npcCard.append(top, el('div', 'oz-lb-note-text', n.content));
+      npcGrid.appendChild(npcCard);
+    }
+    container.appendChild(npcGrid);
+  }
+
   container.appendChild(el('div', 'oz-lb-section-title', `Intel Notes (${memory.intelNotes.length})`));
   for (let i = 0; i < memory.intelNotes.length; i += 1) {
     const note = memory.intelNotes[i];

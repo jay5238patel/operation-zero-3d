@@ -1,7 +1,7 @@
 import './minimap.css';
 import type * as THREE from 'three';
 import { createControlIcon } from './ControlIcons';
-import { FullMapOverlay } from './FullMapOverlay';
+import { FullMapOverlay, type LiveMapProviders } from './FullMapOverlay';
 import {
   drawMarkerShape,
   drawPlayerArrow,
@@ -10,9 +10,10 @@ import {
   type ObstacleRect,
 } from './MapCanvasHelpers';
 import { el } from './LogbookBackupTab';
+import { drawNpcBlipsRadar, drawTownZonesRadar } from './TownMapLayer';
 
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const REDRAW_INTERVAL_SEC = 0.065; // ~15 Hz for crisp, low-cost mobile updates
+const REDRAW_INTERVAL_SEC = 0.08; // ~12 Hz crisp mobile updates
 
 /** BGMI-style live top-right Mini-Map radar with compass strip, docked LOGBOOK + gear buttons, and Full-Screen Map trigger. */
 export class MiniMapUI {
@@ -24,9 +25,11 @@ export class MiniMapUI {
   private readonly actionsRow: HTMLDivElement;
   private readonly settingsBtn: HTMLButtonElement;
   private readonly obstacles: readonly ObstacleRect[];
+  private readonly providers: LiveMapProviders;
   private readonly fullMap: FullMapOverlay;
 
   private elapsed = 0;
+  private npcTickAccum = 0;
   private lastBearing = -999;
   private lastDrawKey = '';
   private lastX = 0;
@@ -38,9 +41,11 @@ export class MiniMapUI {
     container: HTMLElement,
     obstacles: readonly THREE.Box3[],
     onOpenSettings: () => void,
+    providers: LiveMapProviders = {},
   ) {
     this.obstacles = extractObstacleRects(obstacles);
-    this.fullMap = new FullMapOverlay(container, this.obstacles);
+    this.providers = providers;
+    this.fullMap = new FullMapOverlay(container, this.obstacles, providers);
 
     this.dock = el('div', 'oz-top-right-dock');
 
@@ -94,6 +99,12 @@ export class MiniMapUI {
     this.fullMap.close();
   }
 
+  public refreshFullMapIfOpen(): void {
+    if (this.fullMap.isOpen()) {
+      this.fullMap.redraw(this.lastX, this.lastZ, this.lastYaw, this.lastCarrying);
+    }
+  }
+
   public update(deltaSeconds: number, x: number, z: number, yaw: number, carryingCrate: boolean): void {
     this.lastX = x;
     this.lastZ = z;
@@ -101,11 +112,13 @@ export class MiniMapUI {
     this.lastCarrying = carryingCrate;
 
     this.elapsed += deltaSeconds;
+    this.npcTickAccum += deltaSeconds;
     if (this.elapsed < REDRAW_INTERVAL_SEC) return;
     this.elapsed = 0;
 
+    const npcPulse = this.providers.getNpcBlips ? Math.floor(this.npcTickAccum * 4) : 0;
     const bearing = ((Math.round((-yaw * 180) / Math.PI) % 360) + 360) % 360;
-    const drawKey = `${x.toFixed(1)},${z.toFixed(1)},${Math.round(yaw * 20)},${carryingCrate ? 1 : 0}`;
+    const drawKey = `${x.toFixed(1)},${z.toFixed(1)},${Math.round(yaw * 20)},${carryingCrate ? 1 : 0},${npcPulse}`;
     if (drawKey === this.lastDrawKey) return;
     this.lastDrawKey = drawKey;
 
@@ -124,6 +137,7 @@ export class MiniMapUI {
     this.elapsed = REDRAW_INTERVAL_SEC;
     this.lastDrawKey = '';
     this.update(0, x, z, yaw, carryingCrate);
+    this.refreshFullMapIfOpen();
   }
 
   public dispose(): void {
@@ -146,15 +160,15 @@ export class MiniMapUI {
     ctx.fillStyle = '#0f1820';
     ctx.fillRect(0, 0, size, size);
 
-    const radarRadiusM = 20;
+    const radarRadiusM = 28;
     const scale = size / (radarRadiusM * 2);
     const cx = size * 0.5;
     const cy = size * 0.5 + 6;
 
     // Subtle North-up radar grid centered on player
-    ctx.strokeStyle = 'rgba(180, 210, 225, 0.1)';
+    ctx.strokeStyle = 'rgba(180, 210, 225, 0.09)';
     ctx.lineWidth = 1;
-    const gridStep = 4;
+    const gridStep = 6;
     const offX = ((px % gridStep) + gridStep) % gridStep;
     const offZ = ((pz % gridStep) + gridStep) % gridStep;
     for (let g = -radarRadiusM; g <= radarRadiusM; g += gridStep) {
@@ -163,6 +177,8 @@ export class MiniMapUI {
       ctx.beginPath(); ctx.moveTo(gx, 16); ctx.lineTo(gx, size); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, gz); ctx.lineTo(size, gz); ctx.stroke();
     }
+
+    drawTownZonesRadar(ctx, cx, cy, px, pz, scale, size);
 
     // Center yard ring
     ctx.strokeStyle = 'rgba(230, 237, 242, 0.25)';
@@ -189,11 +205,14 @@ export class MiniMapUI {
       const m = MAP_STATIONS[i];
       const sx = Math.min(size - pad, Math.max(pad, cx + (m.x - px) * scale));
       const sy = Math.min(size - pad, Math.max(22, cy + (m.z - pz) * scale));
-      const r = m.id === 'oddjob_drop' && carryingCrate ? 4.8 : 3.6;
+      const r = m.id === 'oddjob_drop' && carryingCrate ? 4.4 : 3.2;
       drawMarkerShape(ctx, m.shape, sx, sy, r, m.color);
     }
 
-    // Directional player arrow
-    drawPlayerArrow(ctx, cx, cy, yaw, 5.2);
+    if (this.providers.getNpcBlips) {
+      drawNpcBlipsRadar(ctx, this.providers.getNpcBlips(), cx, cy, px, pz, scale, size);
+    }
+
+    drawPlayerArrow(ctx, cx, cy, yaw, 5.0);
   }
 }

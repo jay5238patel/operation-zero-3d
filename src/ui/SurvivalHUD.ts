@@ -128,7 +128,7 @@ export class SurvivalHUD {
     }
   }
 
-  public updatePrompt(prompt: StationPrompt | null): void {
+  public updatePrompt(prompt: StationPrompt | { readonly id: string; readonly label: string; readonly actionLabel: string } | null): void {
     const key = prompt ? `${prompt.id}:${prompt.actionLabel}` : '';
     if (key === this.lastPromptKey) return;
     this.lastPromptKey = key;

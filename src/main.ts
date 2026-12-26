@@ -18,6 +18,8 @@ import { HealthBarUI } from './ui/HealthBarUI';
 import { ButtonLayoutStore } from './ui/ButtonLayoutStore';
 import { LayoutCustomizerUI } from './ui/LayoutCustomizerUI';
 import { MiniMapUI } from './ui/MiniMapUI';
+import { TownDistrict } from './world/TownDistrict';
+import { LivingWorldWiring } from './core/LivingWorldWiring';
 
 function bootstrap(): void {
   const container = document.getElementById('app');
@@ -29,8 +31,9 @@ function bootstrap(): void {
   const testGround = new TestGround(engine.scene);
   const debugHud = new DebugHUD(container);
 
-  // Build stations BEFORE PlayerController so BoxGeometry props become colliders
+  // Build stations & town colliders BEFORE PlayerController so BoxGeometry props become colliders
   const survivalStations = new SurvivalStations(engine.scene, testGround.group);
+  const townDistrict = new TownDistrict(engine.scene, testGround.group);
 
   const playerModel = new PlayerModel();
   engine.scene.add(playerModel.group);
@@ -46,24 +49,22 @@ function bootstrap(): void {
   const layoutStore = new ButtonLayoutStore(memoryStore);
   const survivalModal = new SurvivalModalUI(container, survivalSystem);
   const layoutCustomizer = new LayoutCustomizerUI(container, layoutStore);
+  const livingWorld = new LivingWorldWiring(container, engine.scene, testGround.group, townDistrict, memoryStore);
 
   const isOverlayOpen = (): boolean =>
     spyLogbook.isOpen() ||
     survivalModal.isOpen() ||
     layoutCustomizer.isOpen() ||
-    miniMap.isFullMapOpen();
+    miniMap.isFullMapOpen() ||
+    livingWorld.isOverlayOpen();
 
   const triggerStationInteract = (): void => {
-    if (isOverlayOpen()) return;
+    if (isOverlayOpen() || livingWorld.tryInspectNpc()) return;
     const prompt = survivalStations.getActivePrompt();
     if (!prompt) return;
-    if (prompt.id === 'oddjob_pickup') {
-      survivalSystem.pickupCrate();
-    } else if (prompt.id === 'oddjob_drop') {
-      survivalSystem.dropCrateDelivery();
-    } else {
-      survivalModal.open(prompt.id);
-    }
+    if (prompt.id === 'oddjob_pickup') survivalSystem.pickupCrate();
+    else if (prompt.id === 'oddjob_drop') survivalSystem.dropCrateDelivery();
+    else survivalModal.open(prompt.id);
   };
 
   const survivalHud = new SurvivalHUD(container, triggerStationInteract);
@@ -71,7 +72,6 @@ function bootstrap(): void {
     healthSystem.respawn();
     survivalSystem.resetTransientState();
   });
-
   const unsubscribeSurvivalHud = survivalSystem.subscribe((snap) => survivalHud.updateSnapshot(snap));
   const unsubscribeHealthHud = healthSystem.subscribe((snap) => healthBar.update(snap));
   const unsubscribeLayouts = layoutStore.subscribe((orientation, layouts) => {
@@ -82,29 +82,39 @@ function bootstrap(): void {
 
   const spyLogbook = new SpyLogbookUI(container, memoryStore, {
     externalToggle: true,
-    onOpenControls: () => {
-      layoutCustomizer.open('onFoot');
-    },
+    onOpenControls: () => { layoutCustomizer.open('onFoot'); },
     onReset: () => {
       survivalModal.close();
       survivalSystem.resetTransientState();
       healthSystem.reset();
+      livingWorld.clock.syncRealTime();
       movementHook.syncBaseline(playerController.state);
     },
   });
 
-  const miniMap = new MiniMapUI(container, playerController.obstacles, () => {
-    spyLogbook.close();
-    survivalModal.close();
-    miniMap.closeFullMap();
-    layoutCustomizer.open('onFoot');
-  });
+  const miniMap = new MiniMapUI(
+    container,
+    playerController.obstacles,
+    () => {
+      spyLogbook.close();
+      survivalModal.close();
+      miniMap.closeFullMap();
+      layoutCustomizer.open('onFoot');
+    },
+    {
+      getNpcBlips: () => livingWorld.getNpcBlips(),
+      getOfficeOpen: () => livingWorld.isOfficeOpen(),
+    },
+  );
   miniMap.attachLogbookButton(spyLogbook.getToggleButton());
+  livingWorld.bindJumpRedraw(() => {
+    livingWorld.syncStatic(playerController.state);
+    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt()));
+    miniMap.forceRedraw(playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
+  });
 
   const handleInteractKey = (e: KeyboardEvent): void => {
-    if (e.code === 'KeyE' && !e.repeat && !isOverlayOpen()) {
-      triggerStationInteract();
-    }
+    if (e.code === 'KeyE' && !e.repeat && !isOverlayOpen()) triggerStationInteract();
   };
   window.addEventListener('keydown', handleInteractKey);
 
@@ -116,33 +126,31 @@ function bootstrap(): void {
   const syncVisuals = (): void => {
     playerModel.update(0.016, playerController.state);
     survivalStations.update(0.016, playerController.state, survivalSystem.isCarryingCrate());
-    survivalHud.updatePrompt(survivalStations.getActivePrompt());
+    livingWorld.syncStatic(playerController.state);
+    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt()));
     thirdPersonCamera.snap(playerController.state);
     survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
-    miniMap.forceRedraw(
-      playerController.state.position.x,
-      playerController.state.position.z,
-      thirdPersonCamera.yaw,
-      survivalSystem.isCarryingCrate(),
-    );
+    miniMap.forceRedraw(playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
   };
 
   syncVisuals();
 
   void memoryStore.load().then((memory) => {
-    if (disposed || movementHook.hasUserActed) return;
-    const flags = movementHook.restoreSavedPose(playerController.state, memory.lastPose, (yaw) => {
-      thirdPersonCamera.yaw = yaw;
-    });
-    pendingCrouchRestore = flags.crouchPressed;
-    pendingProneRestore = flags.pronePressed;
+    if (disposed) return;
+    livingWorld.applySavedMemory(memory, playerController.state);
+    if (!movementHook.hasUserActed) {
+      const flags = movementHook.restoreSavedPose(playerController.state, memory.lastPose, (yaw) => {
+        thirdPersonCamera.yaw = yaw;
+      });
+      pendingCrouchRestore = flags.crouchPressed;
+      pendingProneRestore = flags.pronePressed;
+    }
     syncVisuals();
   });
 
   engine.onUpdate((deltaSeconds) => {
     const input = touchControls.consumeInput();
-
     if (isOverlayOpen()) {
       debugHud.update(deltaSeconds);
       return;
@@ -181,29 +189,21 @@ function bootstrap(): void {
     survivalSystem.update(deltaSeconds, playerController.state);
     healthSystem.update(deltaSeconds, survivalSystem.getIllnessSeconds());
     survivalStations.update(deltaSeconds, playerController.state, survivalSystem.isCarryingCrate());
-    survivalHud.updatePrompt(survivalStations.getActivePrompt());
+    livingWorld.update(deltaSeconds, playerController.state);
+    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt()));
     movementHook.update(deltaSeconds, playerController.state);
     playerModel.update(deltaSeconds, playerController.state);
     thirdPersonCamera.update(deltaSeconds, playerController.state);
     survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
-    miniMap.update(
-      deltaSeconds,
-      playerController.state.position.x,
-      playerController.state.position.z,
-      thirdPersonCamera.yaw,
-      survivalSystem.isCarryingCrate(),
-    );
+    miniMap.update(deltaSeconds, playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
     debugHud.update(deltaSeconds);
   });
 
   const handleVisibilityChange = (): void => {
-    if (document.hidden) {
-      void memoryStore.flush(true);
-    }
+    if (document.hidden) void memoryStore.flush(true);
   };
   document.addEventListener('visibilitychange', handleVisibilityChange);
-
   engine.start();
 
   window.addEventListener('beforeunload', () => {
@@ -214,6 +214,7 @@ function bootstrap(): void {
     unsubscribeHealthHud();
     unsubscribeLayouts();
     void memoryStore.flush(true);
+    livingWorld.dispose();
     layoutCustomizer.dispose();
     miniMap.dispose();
     healthBar.dispose();

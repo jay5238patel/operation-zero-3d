@@ -89,8 +89,18 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
   }
 
   base.buttonLayouts = sanitizeButtonLayouts(raw.buttonLayouts);
+  base.watchState = sanitizeWatchState(raw.watchState);
   base.schemaVersion = SCHEMA_VERSION;
   return base;
+}
+
+const MAX_WATCH_OFFSET_MS = 14 * 24 * 60 * 60 * 1000;
+
+function sanitizeWatchState(raw: unknown): { mode: 'REAL' | 'FAST'; offsetMs: number } {
+  if (!isRecord(raw)) return { mode: 'REAL', offsetMs: 0 };
+  const mode = raw.mode === 'FAST' ? 'FAST' : 'REAL';
+  const offsetMs = Math.round(clampNumber(raw.offsetMs, -MAX_WATCH_OFFSET_MS, MAX_WATCH_OFFSET_MS, 0));
+  return { mode, offsetMs };
 }
 
 function validateSkill<Id extends string>(

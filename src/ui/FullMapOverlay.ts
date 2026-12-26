@@ -1,3 +1,5 @@
+import type { NPCMapBlip } from '../npcs/NPCManager';
+import { TOWN_ZONES } from '../world/TownZones';
 import { el } from './LogbookBackupTab';
 import {
   drawMarkerShape,
@@ -5,10 +7,16 @@ import {
   MAP_STATIONS,
   type ObstacleRect,
 } from './MapCanvasHelpers';
+import { drawNpcBlipsFullMap, drawTownZonesFullMap } from './TownMapLayer';
 
 const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'wheel'];
 
-/** Full-Screen Tactical Map overlay showing the full yard, obstacles, stations, legend, and player X/Z coordinates. */
+export interface LiveMapProviders {
+  getNpcBlips?: () => ReadonlyArray<NPCMapBlip>;
+  getOfficeOpen?: () => boolean;
+}
+
+/** Full-Screen Tactical Map overlay showing the yard, town zones, live NPCs, obstacles, stations, and coords. */
 export class FullMapOverlay {
   private readonly overlay: HTMLDivElement;
   private readonly canvas: HTMLCanvasElement;
@@ -16,6 +24,7 @@ export class FullMapOverlay {
   private readonly coordsEl: HTMLSpanElement;
   private readonly closeBtn: HTMLButtonElement;
   private readonly obstacles: readonly ObstacleRect[];
+  private readonly providers: LiveMapProviders;
   private readonly cleanups: Array<() => void> = [];
 
   private openState = false;
@@ -24,8 +33,13 @@ export class FullMapOverlay {
   private lastYaw = 0;
   private lastCarrying = false;
 
-  constructor(container: HTMLElement, obstacles: readonly ObstacleRect[]) {
+  constructor(
+    container: HTMLElement,
+    obstacles: readonly ObstacleRect[],
+    providers: LiveMapProviders = {},
+  ) {
     this.obstacles = obstacles;
+    this.providers = providers;
 
     this.overlay = el('div', 'oz-map-overlay');
     this.overlay.setAttribute('role', 'dialog');
@@ -60,6 +74,20 @@ export class FullMapOverlay {
       item.append(swatch, el('span', '', m.label));
       legend.appendChild(item);
     }
+    for (let i = 0; i < TOWN_ZONES.length; i += 1) {
+      const z = TOWN_ZONES[i];
+      const item = el('div', 'oz-map-legend__item');
+      const swatch = el('span', 'oz-map-legend__swatch');
+      swatch.style.background = z.color;
+      item.append(swatch, el('span', '', z.label));
+      legend.appendChild(item);
+    }
+    const npcItem = el('div', 'oz-map-legend__item');
+    const npcSwatch = el('span', 'oz-map-legend__swatch');
+    npcSwatch.style.background = '#79c0ff';
+    npcSwatch.style.borderRadius = '50%';
+    npcItem.append(npcSwatch, el('span', '', 'Live NPCs'));
+    legend.appendChild(npcItem);
 
     body.append(canvasWrap, legend);
     modal.append(header, body);
@@ -120,29 +148,32 @@ export class FullMapOverlay {
     ctx.fillStyle = '#0f1820';
     ctx.fillRect(0, 0, size, size);
 
-    const halfSpan = 26;
+    const halfSpan = 45;
     const scale = size / (halfSpan * 2);
     const toPxX = (wx: number): number => size * 0.5 + wx * scale;
     const toPxY = (wz: number): number => size * 0.5 + wz * scale;
 
-    ctx.strokeStyle = 'rgba(180, 210, 225, 0.1)';
+    ctx.strokeStyle = 'rgba(180, 210, 225, 0.09)';
     ctx.lineWidth = 1;
-    for (let g = -24; g <= 24; g += 4) {
+    for (let g = -40; g <= 40; g += 8) {
       const gx = toPxX(g);
       const gz = toPxY(g);
       ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, size); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, gz); ctx.lineTo(size, gz); ctx.stroke();
     }
 
+    const officeOpen = this.providers.getOfficeOpen ? this.providers.getOfficeOpen() : false;
+    drawTownZonesFullMap(ctx, toPxX, toPxY, officeOpen);
+
     ctx.strokeStyle = 'rgba(230, 237, 242, 0.35)';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.arc(toPxX(0), toPxY(0), 2.7 * scale, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(120, 142, 158, 0.58)';
-    ctx.strokeStyle = 'rgba(210, 228, 240, 0.32)';
-    ctx.lineWidth = 1;
+    ctx.fillStyle = 'rgba(120, 142, 158, 0.62)';
+    ctx.strokeStyle = 'rgba(210, 228, 240, 0.28)';
+    ctx.lineWidth = 0.8;
     for (let i = 0; i < this.obstacles.length; i += 1) {
       const o = this.obstacles[i];
       const rx = toPxX(o.minX);
@@ -153,33 +184,37 @@ export class FullMapOverlay {
       ctx.strokeRect(rx, ry, rw, rh);
     }
 
-    ctx.fillStyle = 'rgba(230, 242, 248, 0.8)';
-    ctx.font = '700 11px ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(230, 242, 248, 0.85)';
+    ctx.font = '700 10.5px ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText('N', size * 0.5, 5);
+    ctx.fillText('N', size * 0.5, 4);
     ctx.textBaseline = 'bottom';
-    ctx.fillText('S', size * 0.5, size - 4);
+    ctx.fillText('S', size * 0.5, size - 3);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('W', 6, size * 0.5);
+    ctx.fillText('W', 5, size * 0.5);
     ctx.textAlign = 'right';
-    ctx.fillText('E', size - 6, size * 0.5);
+    ctx.fillText('E', size - 5, size * 0.5);
 
-    ctx.font = '600 9.5px sans-serif';
+    ctx.font = '600 8px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let i = 0; i < MAP_STATIONS.length; i += 1) {
       const m = MAP_STATIONS[i];
       const mx = toPxX(m.x);
       const my = toPxY(m.z);
-      const r = m.id === 'oddjob_drop' && carryingCrate ? 7 : 5.5;
+      const r = m.id === 'oddjob_drop' && carryingCrate ? 5.5 : 4.2;
       drawMarkerShape(ctx, m.shape, mx, my, r, m.color);
       ctx.fillStyle = 'rgba(237, 242, 245, 0.9)';
-      ctx.fillText(m.label, mx, my + r + 3);
+      ctx.fillText(m.label, mx, my + r + 2);
     }
 
-    drawPlayerArrow(ctx, toPxX(x), toPxY(z), yaw, 7.5);
+    if (this.providers.getNpcBlips) {
+      drawNpcBlipsFullMap(ctx, this.providers.getNpcBlips(), toPxX, toPxY);
+    }
+
+    drawPlayerArrow(ctx, toPxX(x), toPxY(z), yaw, 6.2);
   }
 
   public dispose(): void {
