@@ -10,6 +10,7 @@ export class VirtualJoystick {
   private originX = 0;
   private originY = 0;
   private maxRadius = 40;
+  private elementScale = 1;
 
   constructor(parent: HTMLElement) {
     this.element = document.createElement('div');
@@ -57,6 +58,7 @@ export class VirtualJoystick {
       // Ignore synthetic events without active pointer capture
     }
     const rect = this.element.getBoundingClientRect();
+    this.elementScale = this.element.offsetWidth > 0 ? rect.width / this.element.offsetWidth : 1;
     this.originX = rect.left + rect.width * 0.5;
     this.originY = rect.top + rect.height * 0.5;
     this.maxRadius = rect.width * 0.34;
@@ -84,7 +86,8 @@ export class VirtualJoystick {
     }
     this.x = dx / this.maxRadius;
     this.y = -dy / this.maxRadius;
-    this.knob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    const s = this.elementScale || 1;
+    this.knob.style.transform = `translate3d(${(dx / s).toFixed(1)}px, ${(dy / s).toFixed(1)}px, 0)`;
   }
 
   private listen(type: keyof HTMLElementEventMap, handler: (e: PointerEvent) => void): void {

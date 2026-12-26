@@ -1,6 +1,9 @@
 import './survival.css';
 import type { StationPrompt } from '../training/survival/SurvivalStations';
 import type { SurvivalSnapshot } from '../training/survival/SurvivalSystem';
+import type { ButtonPlacement } from './ButtonLayoutDefaults';
+import { applyPlacementToElement } from './ButtonLayoutStore';
+import { createControlIcon } from './ControlIcons';
 import { el } from './LogbookBackupTab';
 
 interface BarRef {
@@ -20,6 +23,7 @@ export class SurvivalHUD {
   private readonly tagsEl: HTMLDivElement;
   private readonly toastEl: HTMLDivElement;
   private readonly useBtn: HTMLButtonElement;
+  private readonly useLabel: HTMLSpanElement;
   private readonly bars: {
     hunger: BarRef;
     thirst: BarRef;
@@ -57,9 +61,12 @@ export class SurvivalHUD {
     this.toastEl.setAttribute('role', 'status');
     this.toastEl.setAttribute('aria-live', 'polite');
 
-    this.useBtn = el('button', 'oz-use-btn', 'USE');
+    this.useBtn = el('button', 'oz-use-btn');
     this.useBtn.type = 'button';
     this.useBtn.setAttribute('aria-hidden', 'true');
+    this.useBtn.setAttribute('aria-label', 'Use station');
+    this.useLabel = el('span', 'oz-use-btn__text', 'USE');
+    this.useBtn.append(createControlIcon('use', 'oz-use-btn__icon'), this.useLabel);
 
     container.append(this.root, this.toastEl, this.useBtn);
 
@@ -76,6 +83,10 @@ export class SurvivalHUD {
 
     this.positionBelowDebugHud();
     window.requestAnimationFrame(this.positionBelowDebugHud);
+  }
+
+  public applyUseButtonLayout(placement: ButtonPlacement | undefined): void {
+    applyPlacementToElement(this.useBtn, placement);
   }
 
   public updateSnapshot(snap: Readonly<SurvivalSnapshot>): void {
@@ -129,7 +140,8 @@ export class SurvivalHUD {
       return;
     }
 
-    this.useBtn.textContent = prompt.actionLabel;
+    this.useLabel.textContent = prompt.actionLabel;
+    this.useBtn.setAttribute('aria-label', prompt.actionLabel);
     this.useBtn.setAttribute('data-station-id', prompt.id);
     this.useBtn.setAttribute('aria-hidden', 'false');
     this.useBtn.classList.add('oz-use-btn--visible');

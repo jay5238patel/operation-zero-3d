@@ -20,7 +20,7 @@ export class DebugHUD {
     statusDot.setAttribute('aria-hidden', 'true');
 
     const statusText = document.createElement('span');
-    statusText.textContent = 'Piece 4: Survival Ready';
+    statusText.textContent = 'Piece 5: BGMI HUD Ready';
 
     statusLine.append(statusDot, statusText);
 

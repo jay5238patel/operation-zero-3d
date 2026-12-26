@@ -16,12 +16,15 @@ const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel',
 
 export interface SpyLogbookOptions {
   onReset?: () => void;
+  onOpenControls?: () => void;
+  externalToggle?: boolean;
 }
 
 /** Mobile-friendly Spy Logbook toggle button and tabbed modal overlay. */
 export class SpyLogbookUI {
   private readonly store: MemoryStore;
   private readonly onReset?: () => void;
+  private readonly externalToggle: boolean;
   private readonly toggleBtn: HTMLButtonElement;
   private readonly closeBtn: HTMLButtonElement;
   private readonly overlay: HTMLDivElement;
@@ -40,6 +43,7 @@ export class SpyLogbookUI {
   constructor(container: HTMLElement, store: MemoryStore, options: SpyLogbookOptions = {}) {
     this.store = store;
     this.onReset = options.onReset;
+    this.externalToggle = Boolean(options.externalToggle);
 
     this.toggleBtn = el('button', 'oz-logbook-toggle');
     this.toggleBtn.type = 'button';
@@ -58,11 +62,18 @@ export class SpyLogbookUI {
     const header = el('div', 'oz-logbook__header');
     const titleWrap = el('div', '');
     titleWrap.append(el('div', 'oz-logbook__title', 'Spy Logbook'), el('div', 'oz-logbook__subtitle', 'Permanent Character Memory'));
+    const headerRight = el('div', 'oz-lb-btn-row');
+    if (options.onOpenControls) {
+      const ctrlBtn = el('button', 'oz-lb-btn', 'Controls');
+      ctrlBtn.type = 'button';
+      ctrlBtn.addEventListener('click', () => { this.close(); options.onOpenControls?.(); });
+      headerRight.appendChild(ctrlBtn);
+    }
     this.closeBtn = el('button', 'oz-logbook__close', '×');
     this.closeBtn.type = 'button';
     this.closeBtn.setAttribute('aria-label', 'Close logbook');
-    header.append(titleWrap, this.closeBtn);
-
+    headerRight.appendChild(this.closeBtn);
+    header.append(titleWrap, headerRight);
     const tabBar = el('div', 'oz-logbook__tabs');
     for (let i = 0; i < TAB_DEFS.length; i += 1) {
       const def = TAB_DEFS[i];
@@ -72,24 +83,18 @@ export class SpyLogbookUI {
       this.tabButtons.set(def.id, btn);
       tabBar.appendChild(btn);
     }
-
     this.body = el('div', 'oz-logbook__body');
     modal.append(header, tabBar, this.body);
     this.overlay.appendChild(modal);
-    container.append(this.toggleBtn, this.overlay);
-
+    container.append(...(this.externalToggle ? [this.overlay] : [this.toggleBtn, this.overlay]));
     this.bindEvents();
     this.unsubscribe = this.store.subscribe(() => {
-      // Skip live re-render on Intel (preserve form draft) & Backup (keep file input attached)
       if (this.openState && this.activeTab !== 'intel' && this.activeTab !== 'backup') this.renderActiveTab();
     });
-    this.positionToggle();
-    window.requestAnimationFrame(() => this.positionToggle());
+    if (!this.externalToggle) { this.positionToggle(); window.requestAnimationFrame(() => this.positionToggle()); }
   }
-
-  public isOpen(): boolean {
-    return this.openState;
-  }
+  public getToggleButton(): HTMLButtonElement { return this.toggleBtn; }
+  public isOpen(): boolean { return this.openState; }
 
   public open(): void {
     if (this.openState) return;
@@ -198,6 +203,7 @@ export class SpyLogbookUI {
   }
 
   private readonly positionToggle = (): void => {
+    if (this.externalToggle) return;
     const rect = document.querySelector<HTMLElement>('.oz-status')?.getBoundingClientRect();
     if (rect && rect.height > 0 && rect.width > 0) {
       this.toggleBtn.style.top = `${Math.ceil(rect.bottom + 8)}px`;

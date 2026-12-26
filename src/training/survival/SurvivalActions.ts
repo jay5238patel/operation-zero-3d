@@ -64,9 +64,11 @@ export function recomputeSurvivalMastery(memory: CharacterMemory): void {
 
 export function applyUntreatedWater(memory: CharacterMemory): string {
   const s = memory.survival;
+  if (typeof s.hp !== 'number' || !Number.isFinite(s.hp)) s.hp = 100;
+  s.hp = clampPct(s.hp - 18);
   s.thirst = clampPct(s.thirst + 10);
   s.stamina = clampPct(s.stamina - 12);
-  return 'Illness! Untreated water drains thirst & stamina for 25s.';
+  return 'Illness! Untreated water (-18 HP) drains HP, thirst & stamina for 25s.';
 }
 
 export function applyWaterPurification(memory: CharacterMemory, mode: 'guided' | 'exam'): string {
@@ -141,6 +143,8 @@ export function applyRationPurchase(
 
 export function applyShelterRest(memory: CharacterMemory): string {
   const s = memory.survival;
+  if (typeof s.hp !== 'number' || !Number.isFinite(s.hp)) s.hp = 100;
+  s.hp = clampPct(s.hp + 15);
   s.energy = 100;
   s.stamina = 100;
   s.hunger = clampPct(s.hunger - 4);
@@ -153,5 +157,5 @@ export function applyShelterRest(memory: CharacterMemory): string {
   step.completed = isSkillComplete(step.mastery);
   recomputeSurvivalMastery(memory);
 
-  return 'Rested safely. Energy & Stamina restored to 100% (-4 Hunger, -5 Thirst).';
+  return 'Rested safely. Energy & Stamina 100%, +15 HP (-4 Hunger, -5 Thirst).';
 }

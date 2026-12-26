@@ -25,14 +25,16 @@ Before pushing any commit:
 2. Start the dev server and verify the live app in the built-in browser with **zero console or WebGL errors**.
 3. Confirm responsive layout / clean resize handling and verify all new modules respect the 250-line limit.
 
-## 10-Piece Roadmap
+## 12-Piece Roadmap
 1. **Engine** — WebGL renderer (capped pixelRatio 1.5), camera, resize handler, delta-time loop, lit test ground, DebugHUD *(Complete after Piece 1 commit)*
 2. **BGMI/GTA Controls & Camera** — Virtual joystick, touch-drag look, third-person follow camera, player movement *(Complete after Piece 2 commit)*
 3. **Character Memory/Save** — Local persistence, player profile, skill progression, checkpoint/save system *(Complete after Piece 3 commit)*
 4. **Zero-Money Survival** — Stamina, hunger, cash-free survival loop, basic world interactions *(Complete after Piece 4 commit)*
-5. **Real-Calendar NPCs** — Time-of-day / calendar-driven NPC schedules and state machines
-6. **Stealth Training** — Crouch/sneak, line-of-sight cones, noise/alert detection, training drills
-7. **Realistic Flying School** — Aircraft physics, HUD instruments, runway takeoff/landing lessons
-8. **RAW Exams** — Multi-stage intelligence/aptitude/field exams and grading
-9. **Border & Undercover Ops** — Disguise/cover mechanics, border patrol evasion, mission objectives
-10. **3D Assets & Audio** — Optimized 3D models, PBR textures, spatial ambient & SFX audio
+5. **BGMI Tactical HUD, Mini-Map & Customizer** — Health/Boost bar, icon-only SVG action controls, live Mini-Map & full tactical map, drag-and-drop button layout customizer (On-Foot, Car, Aeroplane profiles) *(Complete after Piece 5 commit)*
+6. **Real-Calendar NPCs** — Time-of-day / calendar-driven NPC schedules and state machines
+7. **Stealth Training** — Crouch/sneak, line-of-sight cones, noise/alert detection, training drills
+8. **Realistic Vehicle Driving School** — Car physics, steering/pedals/handbrake, driving yard & lessons
+9. **Realistic Flying School** — Aircraft physics, HUD instruments, runway takeoff/landing lessons
+10. **RAW Exams** — Multi-stage intelligence/aptitude/field exams and grading
+11. **Border & Undercover Ops** — Disguise/cover mechanics, border patrol evasion, mission objectives
+12. **3D Assets & Audio** — Optimized 3D models, PBR textures, spatial ambient & SFX audio

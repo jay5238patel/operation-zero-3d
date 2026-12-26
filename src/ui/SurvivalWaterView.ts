@@ -108,7 +108,7 @@ export function buildWaterCampView(
   const riskCard = el('div', 'oz-lb-card');
   riskCard.append(
     el('div', 'oz-lb-section-title', 'Unsafe Shortcut'),
-    el('div', 'oz-lb-meta', 'Drinking untreated water risks illness: faster thirst & stamina drain for 25s.'),
+    el('div', 'oz-lb-meta', 'Drinking untreated water deals -18 HP & drains HP, thirst & stamina for 25s.'),
   );
   const rawBtn = el('button', 'oz-lb-btn oz-lb-btn--danger', 'Drink Untreated Water');
   rawBtn.type = 'button';

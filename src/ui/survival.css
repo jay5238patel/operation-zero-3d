@@ -157,21 +157,24 @@
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 156px;
-  max-width: 192px;
-  padding: 9px 12px;
-  border-radius: 10px;
+  gap: 5px;
+  min-width: 112px;
+  max-width: 162px;
+  padding: 7px 11px;
+  border-radius: 999px;
   border: 1.5px solid rgba(56, 211, 159, 0.72);
   background: rgba(12, 22, 26, 0.86);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #f4f7f9;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
@@ -179,8 +182,21 @@
   transition: transform 0.08s ease, background-color 0.12s ease;
 }
 
+.oz-use-btn__icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: #38d39f;
+}
+
+.oz-use-btn__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .oz-use-btn--visible { display: flex; }
 .oz-use-btn:active { transform: scale(0.96); background: rgba(56, 211, 159, 0.3); }
+.oz-use-btn.oz-placed:active { transform: translate(-50%, -50%) scale(calc(var(--oz-scale, 1) * 0.94)); }
 
 .oz-surv-overlay {
   position: fixed;
@@ -302,7 +318,7 @@
   }
 
   .oz-surv-toast {
-    top: calc(max(12px, env(safe-area-inset-top)) + 262px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 258px);
     max-width: calc(100vw - 28px);
   }
 }
@@ -310,7 +326,7 @@
 @media (max-height: 460px) {
   .oz-surv-hud {
     left: max(10px, env(safe-area-inset-left));
-    width: 210px;
+    width: 206px;
     padding: 4px 8px;
     gap: 3px;
     border-radius: 8px;
@@ -339,15 +355,15 @@
 
   .oz-surv-toast {
     top: max(8px, env(safe-area-inset-top));
-    max-width: min(320px, calc(100vw - 460px));
+    max-width: min(300px, calc(100vw - 500px));
   }
 
   .oz-use-btn {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 132px);
     right: calc(env(safe-area-inset-right, 0px) + 14px);
-    min-width: 144px;
-    padding: 7px 10px;
-    font-size: 10px;
+    min-width: 112px;
+    padding: 6px 10px;
+    font-size: 9.5px;
   }
 
   .oz-surv-modal__header { padding: 8px 12px; }

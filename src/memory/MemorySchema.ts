@@ -1,4 +1,5 @@
 import type { PlayerStance } from '../player/PlayerController';
+import { createDefaultButtonLayouts, type ButtonLayouts } from '../ui/ButtonLayoutDefaults';
 
 export const SCHEMA_VERSION = 1;
 export const FIELD_MOVEMENT_ID = 'field_movement';
@@ -33,6 +34,7 @@ export interface AgentProfile {
 }
 
 export interface SurvivalStats {
+  hp: number;
   hunger: number;
   thirst: number;
   stamina: number;
@@ -91,6 +93,7 @@ export interface CharacterMemory {
   intelNotes: IntelNote[];
   calendarHistory: CalendarEntry[];
   lastPose: SavedPose;
+  buttonLayouts?: ButtonLayouts;
 }
 
 export const MOVEMENT_STEP_DEFS: ReadonlyArray<{ id: MovementStepId; label: string }> = [
@@ -145,7 +148,7 @@ export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
       lastSavedAt: iso,
     },
     money: 0,
-    survival: { hunger: 100, thirst: 100, stamina: 100, energy: 100 },
+    survival: { hp: 100, hunger: 100, thirst: 100, stamina: 100, energy: 100 },
     skills: {
       [FIELD_MOVEMENT_ID]: createEmptySkill(FIELD_MOVEMENT_ID, 'Field Movement', MOVEMENT_STEP_DEFS),
       [SURVIVAL_SKILL_ID]: createDefaultSurvivalSkill(),
@@ -174,5 +177,6 @@ export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
       yaw: 0,
       stance: 'stand',
     },
+    buttonLayouts: createDefaultButtonLayouts(),
   };
 }

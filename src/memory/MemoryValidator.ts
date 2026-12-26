@@ -1,4 +1,5 @@
 import type { PlayerStance } from '../player/PlayerController';
+import { sanitizeButtonLayouts } from '../ui/ButtonLayoutDefaults';
 import {
   createDefaultMemory,
   FIELD_MOVEMENT_ID,
@@ -48,6 +49,7 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
 
   if (isRecord(raw.survival)) {
     base.survival = {
+      hp: clampNumber(raw.survival.hp, 0, 100, 100),
       hunger: clampNumber(raw.survival.hunger, 0, 100, 100),
       thirst: clampNumber(raw.survival.thirst, 0, 100, 100),
       stamina: clampNumber(raw.survival.stamina, 0, 100, 100),
@@ -86,6 +88,7 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
     };
   }
 
+  base.buttonLayouts = sanitizeButtonLayouts(raw.buttonLayouts);
   base.schemaVersion = SCHEMA_VERSION;
   return base;
 }

@@ -1,0 +1,233 @@
+export type ControlProfileId = 'onFoot' | 'car' | 'aeroplane';
+export type LayoutOrientation = 'portrait' | 'landscape';
+
+export type OnFootControlId = 'joystick' | 'aim' | 'sprint' | 'jump' | 'crouch' | 'prone' | 'use';
+export type CarControlId = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'handbrake' | 'horn' | 'exit';
+export type AeroplaneControlId = 'flightStick' | 'throttle' | 'yawLeft' | 'yawRight' | 'flaps' | 'gear' | 'exit';
+
+export interface ButtonPlacement {
+  x: number;
+  y: number;
+  scale: number;
+  opacity: number;
+}
+
+export type ProfileLayout = Record<string, ButtonPlacement>;
+
+export interface OrientationLayouts {
+  onFoot: ProfileLayout;
+  car: ProfileLayout;
+  aeroplane: ProfileLayout;
+}
+
+export interface ButtonLayouts {
+  portrait: OrientationLayouts;
+  landscape: OrientationLayouts;
+}
+
+export interface ControlDef {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly shape: 'circle' | 'joystick' | 'pill' | 'paddle';
+  readonly w: number;
+  readonly h: number;
+}
+
+export const SCALE_MIN = 0.7;
+export const SCALE_MAX = 1.4;
+export const OPACITY_MIN = 0.35;
+export const OPACITY_MAX = 1.0;
+
+export const PROFILE_IDS: readonly ControlProfileId[] = ['onFoot', 'car', 'aeroplane'];
+
+export const PROFILE_LABELS: Record<ControlProfileId, string> = {
+  onFoot: 'On-Foot',
+  car: 'Car',
+  aeroplane: 'Aeroplane',
+};
+
+export const PROFILE_CONTROL_DEFS: Record<ControlProfileId, ReadonlyArray<ControlDef>> = {
+  onFoot: [
+    { id: 'joystick', label: 'Move', icon: 'joystick', shape: 'joystick', w: 112, h: 112 },
+    { id: 'aim', label: 'Aim', icon: 'aim', shape: 'circle', w: 50, h: 50 },
+    { id: 'sprint', label: 'Sprint', icon: 'sprint', shape: 'circle', w: 50, h: 50 },
+    { id: 'jump', label: 'Jump', icon: 'jump', shape: 'circle', w: 50, h: 50 },
+    { id: 'crouch', label: 'Crouch', icon: 'crouch', shape: 'circle', w: 50, h: 50 },
+    { id: 'prone', label: 'Prone', icon: 'prone', shape: 'circle', w: 50, h: 50 },
+    { id: 'use', label: 'Use', icon: 'use', shape: 'pill', w: 132, h: 38 },
+  ],
+  car: [
+    { id: 'steerLeft', label: 'Left', icon: 'steerLeft', shape: 'circle', w: 58, h: 58 },
+    { id: 'steerRight', label: 'Right', icon: 'steerRight', shape: 'circle', w: 58, h: 58 },
+    { id: 'gas', label: 'Gas', icon: 'gas', shape: 'paddle', w: 56, h: 86 },
+    { id: 'brake', label: 'Brake', icon: 'brake', shape: 'paddle', w: 56, h: 66 },
+    { id: 'handbrake', label: 'Drift', icon: 'handbrake', shape: 'circle', w: 52, h: 52 },
+    { id: 'horn', label: 'Horn', icon: 'horn', shape: 'circle', w: 46, h: 46 },
+    { id: 'exit', label: 'Exit', icon: 'exit', shape: 'circle', w: 46, h: 46 },
+  ],
+  aeroplane: [
+    { id: 'flightStick', label: 'Pitch/Roll', icon: 'flightStick', shape: 'joystick', w: 112, h: 112 },
+    { id: 'throttle', label: 'Throttle', icon: 'throttle', shape: 'paddle', w: 54, h: 98 },
+    { id: 'yawLeft', label: 'Yaw L', icon: 'yawLeft', shape: 'circle', w: 48, h: 48 },
+    { id: 'yawRight', label: 'Yaw R', icon: 'yawRight', shape: 'circle', w: 48, h: 48 },
+    { id: 'flaps', label: 'Flaps', icon: 'flaps', shape: 'circle', w: 48, h: 48 },
+    { id: 'gear', label: 'Gear', icon: 'gearDown', shape: 'circle', w: 48, h: 48 },
+    { id: 'exit', label: 'Exit', icon: 'exit', shape: 'circle', w: 46, h: 46 },
+  ],
+};
+
+function p(x: number, y: number, scale = 1, opacity = 1): ButtonPlacement {
+  return { x, y, scale, opacity };
+}
+
+export function createDefaultOrientationLayouts(orientation: LayoutOrientation): OrientationLayouts {
+  if (orientation === 'portrait') {
+    return {
+      onFoot: {
+        joystick: p(18, 78, 1, 0.92),
+        use: p(77, 65.5, 1, 0.95),
+        aim: p(62, 74, 1, 0.9),
+        sprint: p(77, 74, 1, 0.9),
+        jump: p(92, 74, 1, 0.92),
+        prone: p(77, 81.5, 1, 0.9),
+        crouch: p(92, 81.5, 1, 0.92),
+      },
+      car: {
+        steerLeft: p(15, 79, 1, 0.9),
+        steerRight: p(35, 79, 1, 0.9),
+        brake: p(68, 80, 1, 0.9),
+        gas: p(86, 78, 1, 0.92),
+        handbrake: p(86, 66, 1, 0.9),
+        horn: p(68, 69, 1, 0.85),
+        exit: p(86, 56, 1, 0.9),
+      },
+      aeroplane: {
+        flightStick: p(20, 77, 1, 0.92),
+        throttle: p(86, 76, 1, 0.92),
+        yawLeft: p(58, 80, 1, 0.9),
+        yawRight: p(72, 80, 1, 0.9),
+        flaps: p(65, 69, 1, 0.9),
+        gear: p(86, 62, 1, 0.9),
+        exit: p(65, 59, 1, 0.9),
+      },
+    };
+  }
+
+  return {
+    onFoot: {
+      joystick: p(10, 73, 1, 0.92),
+      use: p(86, 52, 1, 0.95),
+      aim: p(79, 68, 1, 0.9),
+      sprint: p(86, 68, 1, 0.9),
+      jump: p(93, 68, 1, 0.92),
+      prone: p(86, 84, 1, 0.9),
+      crouch: p(93, 84, 1, 0.92),
+    },
+    car: {
+      steerLeft: p(9, 77, 1, 0.9),
+      steerRight: p(20, 77, 1, 0.9),
+      brake: p(80, 78, 1, 0.9),
+      gas: p(91, 74, 1, 0.92),
+      handbrake: p(91, 52, 1, 0.9),
+      horn: p(80, 58, 1, 0.85),
+      exit: p(91, 36, 1, 0.9),
+    },
+    aeroplane: {
+      flightStick: p(11, 72, 1, 0.92),
+      throttle: p(92, 66, 1, 0.92),
+      yawLeft: p(74, 79, 1, 0.9),
+      yawRight: p(83, 79, 1, 0.9),
+      flaps: p(74, 59, 1, 0.9),
+      gear: p(83, 59, 1, 0.9),
+      exit: p(92, 41, 1, 0.9),
+    },
+  };
+}
+
+export function createDefaultButtonLayouts(): ButtonLayouts {
+  return {
+    portrait: createDefaultOrientationLayouts('portrait'),
+    landscape: createDefaultOrientationLayouts('landscape'),
+  };
+}
+
+export function detectLayoutOrientation(): LayoutOrientation {
+  if (window.innerHeight !== window.innerWidth) {
+    return window.innerHeight > window.innerWidth ? 'portrait' : 'landscape';
+  }
+  const type = window.screen?.orientation?.type;
+  return type?.startsWith('portrait') ? 'portrait' : 'landscape';
+}
+
+export function clampPlacement(input: ButtonPlacement): ButtonPlacement {
+  return {
+    x: round1(clamp(input.x, 4, 96)),
+    y: round1(clamp(input.y, 6, 94)),
+    scale: round2(clamp(input.scale, SCALE_MIN, SCALE_MAX)),
+    opacity: round2(clamp(input.opacity, OPACITY_MIN, OPACITY_MAX)),
+  };
+}
+
+export function cloneProfileLayout(source: Readonly<ProfileLayout>): ProfileLayout {
+  const out: ProfileLayout = {};
+  const keys = Object.keys(source);
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i];
+    out[k] = { ...source[k] };
+  }
+  return out;
+}
+
+export function sanitizeButtonLayouts(raw: unknown): ButtonLayouts {
+  const base = createDefaultButtonLayouts();
+  if (!isRecord(raw)) return base;
+
+  const orientations: readonly LayoutOrientation[] = ['portrait', 'landscape'];
+  for (let oi = 0; oi < orientations.length; oi += 1) {
+    const ori = orientations[oi];
+    const rawOri = raw[ori];
+    if (!isRecord(rawOri)) continue;
+
+    for (let pi = 0; pi < PROFILE_IDS.length; pi += 1) {
+      const profileId = PROFILE_IDS[pi];
+      const rawProfile = rawOri[profileId];
+      if (!isRecord(rawProfile)) continue;
+
+      const defs = PROFILE_CONTROL_DEFS[profileId];
+      for (let di = 0; di < defs.length; di += 1) {
+        const id = defs[di].id;
+        const item = rawProfile[id];
+        if (!isRecord(item)) continue;
+        const def = base[ori][profileId][id];
+        base[ori][profileId][id] = clampPlacement({
+          x: num(item.x, def.x),
+          y: num(item.y, def.y),
+          scale: num(item.scale, def.scale),
+          opacity: num(item.opacity, def.opacity),
+        });
+      }
+    }
+  }
+  return base;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function num(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.min(Math.max(v, min), max);
+}
+
+function round1(v: number): number {
+  return Math.round(v * 10) / 10;
+}
+
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
+}

@@ -1,5 +1,8 @@
 import './touch-controls.css';
 import type { PlayerInput, PlayerState } from '../player/PlayerController';
+import type { ProfileLayout } from './ButtonLayoutDefaults';
+import { applyPlacementToElement } from './ButtonLayoutStore';
+import { createControlIcon } from './ControlIcons';
 import { PlayerHUD } from './PlayerHUD';
 import { VirtualJoystick } from './VirtualJoystick';
 
@@ -8,10 +11,11 @@ export interface FrameControlInput extends PlayerInput {
   lookDeltaY: number;
 }
 
-/** Coordinates camera drag look, virtual joystick, action buttons, status HUD, and keyboard fallback. */
+/** Coordinates camera drag look, virtual joystick, SVG action buttons, status HUD, and keyboard fallback. */
 export class TouchControls {
   private readonly root: HTMLDivElement;
   private readonly lookZone: HTMLDivElement;
+  private readonly actions: HTMLDivElement;
   private readonly hud: PlayerHUD;
   private readonly joystick: VirtualJoystick;
 
@@ -64,18 +68,28 @@ export class TouchControls {
     this.hud = new PlayerHUD(this.root);
     this.joystick = new VirtualJoystick(this.root);
 
-    const actions = document.createElement('div');
-    actions.className = 'oz-actions';
-    this.aimBtn = this.makeBtn('Aim', 'oz-btn oz-btn--aim');
-    this.sprintBtn = this.makeBtn('Sprint', 'oz-btn oz-btn--sprint');
-    this.jumpBtn = this.makeBtn('Jump', 'oz-btn oz-btn--jump');
-    this.proneBtn = this.makeBtn('Prone', 'oz-btn oz-btn--prone');
-    this.crouchBtn = this.makeBtn('Crouch', 'oz-btn oz-btn--crouch');
-    actions.append(this.aimBtn, this.sprintBtn, this.jumpBtn, this.proneBtn, this.crouchBtn);
+    this.actions = document.createElement('div');
+    this.actions.className = 'oz-actions';
+    this.aimBtn = this.makeBtn('aim', 'Aim', 'oz-btn oz-btn--aim');
+    this.sprintBtn = this.makeBtn('sprint', 'Sprint', 'oz-btn oz-btn--sprint');
+    this.jumpBtn = this.makeBtn('jump', 'Jump', 'oz-btn oz-btn--jump');
+    this.proneBtn = this.makeBtn('prone', 'Prone', 'oz-btn oz-btn--prone');
+    this.crouchBtn = this.makeBtn('crouch', 'Crouch', 'oz-btn oz-btn--crouch');
+    this.actions.append(this.aimBtn, this.sprintBtn, this.jumpBtn, this.proneBtn, this.crouchBtn);
 
-    this.root.appendChild(actions);
+    this.root.appendChild(this.actions);
     container.appendChild(this.root);
     this.bindEvents();
+  }
+
+  public applyLayout(layout: Readonly<ProfileLayout>): void {
+    this.actions.classList.add('oz-actions--placed');
+    applyPlacementToElement(this.joystick.element, layout.joystick);
+    applyPlacementToElement(this.aimBtn, layout.aim);
+    applyPlacementToElement(this.sprintBtn, layout.sprint);
+    applyPlacementToElement(this.jumpBtn, layout.jump);
+    applyPlacementToElement(this.proneBtn, layout.prone);
+    applyPlacementToElement(this.crouchBtn, layout.crouch);
   }
 
   public consumeInput(): FrameControlInput {
@@ -204,11 +218,13 @@ export class TouchControls {
     this.cleanups.push(() => t.removeEventListener(type, fn));
   }
 
-  private makeBtn(label: string, className: string): HTMLButtonElement {
+  private makeBtn(iconId: string, ariaLabel: string, className: string): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = className;
-    b.textContent = label;
+    b.setAttribute('aria-label', ariaLabel);
+    b.title = ariaLabel;
+    b.appendChild(createControlIcon(iconId));
     return b;
   }
 }
