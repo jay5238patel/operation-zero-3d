@@ -101,10 +101,9 @@ export function buildShelterCot(disposables: Disposable[]): { group: THREE.Group
 
 export function buildCarriedCrate(disposables: Disposable[]): THREE.Mesh {
   const geo = new THREE.BoxGeometry(0.56, 0.46, 0.56);
-  const mat = new THREE.MeshStandardMaterial({ color: 0xd49246, roughness: 0.78, metalness: 0.1 });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xd49246 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'CarriedOddJobCrate';
-  mesh.castShadow = true;
   mesh.visible = false;
   disposables.push(geo, mat);
   return mesh;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { resolveCollisionAxis, type CircleCollider, type DynamicBoxCollider } from './PlayerCollision';
 
 export type PlayerStance = 'stand' | 'crouch' | 'prone';
 export type NoiseLabel = 'Silent' | 'Low' | 'Medium' | 'Loud';
@@ -41,6 +42,8 @@ export class PlayerController {
   public readonly obstacles: readonly THREE.Box3[];
   public readonly state: PlayerState;
 
+  private readonly circleColliders: readonly CircleCollider[];
+  private readonly dynamicBoxes: readonly DynamicBoxCollider[];
   private readonly yardHalfExtent: number;
   private readonly mutableState = {
     position: new THREE.Vector3(0, 0, SPAWN_Z),
@@ -56,9 +59,15 @@ export class PlayerController {
   };
   private verticalVelocity = 0;
 
-  constructor(worldGroup: THREE.Object3D) {
+  constructor(
+    worldGroup: THREE.Object3D,
+    circleColliders: readonly CircleCollider[] = [],
+    dynamicBoxes: readonly DynamicBoxCollider[] = [],
+  ) {
     const { obstacles, halfExtent } = this.collectWorldBounds(worldGroup);
     this.obstacles = obstacles;
+    this.circleColliders = circleColliders;
+    this.dynamicBoxes = dynamicBoxes;
     this.yardHalfExtent = halfExtent;
     this.state = this.mutableState;
   }
@@ -164,25 +173,11 @@ export class PlayerController {
   }
 
   private resolveAxis(nextX: number, nextZ: number, isX: boolean): number {
-    const py = this.mutableState.position.y;
-    const prevX = this.mutableState.position.x;
-    const prevZ = this.mutableState.position.z;
-    let result = isX ? nextX : nextZ;
-
-    for (let i = 0; i < this.obstacles.length; i += 1) {
-      const box = this.obstacles[i];
-      if (py >= box.max.y + 0.5) continue;
-      const xMin = box.min.x - PLAYER_RADIUS;
-      const xMax = box.max.x + PLAYER_RADIUS;
-      const zMin = box.min.z - PLAYER_RADIUS;
-      const zMax = box.max.z + PLAYER_RADIUS;
-      const curX = isX ? result : nextX;
-      const curZ = isX ? nextZ : result;
-      if (curX > xMin && curX < xMax && curZ > zMin && curZ < zMax) {
-        result = isX ? (nextX >= prevX ? xMin : xMax) : nextZ >= prevZ ? zMin : zMax;
-      }
-    }
-    return result;
+    const s = this.mutableState;
+    return resolveCollisionAxis(
+      nextX, nextZ, s.position.x, s.position.z, s.position.y, isX,
+      PLAYER_RADIUS, this.obstacles, this.circleColliders, this.dynamicBoxes,
+    );
   }
 
   private rotateToward(current: number, target: number, alpha: number): number {
@@ -198,7 +193,7 @@ export class PlayerController {
     let halfExtent = DEFAULT_HALF_EXTENT;
 
     worldGroup.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh)) return;
+      if (!(obj instanceof THREE.Mesh) || obj.userData.noCollide) return;
       if (obj.name === 'TrainingYardFloor') {
         const floorBox = new THREE.Box3().setFromObject(obj);
         const span = Math.min(Math.abs(floorBox.min.x), floorBox.max.x, Math.abs(floorBox.min.z), floorBox.max.z);

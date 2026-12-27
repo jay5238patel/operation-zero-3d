@@ -30,6 +30,7 @@ export class HealthBarUI {
     for (let i = 0; i < 4; i += 1) {
       const seg = el('div', 'oz-boost-seg');
       const fill = el('div', 'oz-boost-seg__fill');
+      fill.style.width = '100%';
       seg.appendChild(fill);
       boostRow.appendChild(seg);
       this.boostSegs.push(fill);
@@ -37,6 +38,7 @@ export class HealthBarUI {
 
     const track = el('div', 'oz-hp-track');
     this.hpFill = el('div', 'oz-hp-fill');
+    this.hpFill.style.width = '100%';
     track.appendChild(this.hpFill);
 
     const meta = el('div', 'oz-hp-meta');

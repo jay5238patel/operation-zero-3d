@@ -1,13 +1,24 @@
-.oz-watch-pill {
+.oz-top-bar {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(10px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 54;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.oz-watch-pill {
+  position: static;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(10, 18, 25, 0.82);
@@ -15,18 +26,20 @@
   -webkit-backdrop-filter: blur(8px);
   color: #edf4f8;
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.34);
 }
 
 .oz-watch-pill:active {
-  transform: translateX(-50%) scale(0.95);
+  transform: scale(0.95);
   border-color: #38d39f;
 }
 
@@ -238,19 +251,19 @@
   color: #a8d6ff;
 }
 
-/* Keep DebugHUD compact enough in 390px portrait and keep Spy Watch pill clear of DebugHUD & MiniMap */
+/* Keep DebugHUD compact enough in 390px portrait and keep top bar clear of HUD columns */
 @media (max-width: 480px) {
   .debug-hud {
     top: max(10px, env(safe-area-inset-top));
-    left: max(10px, env(safe-area-inset-left));
+    left: max(8px, env(safe-area-inset-left));
     min-width: 0;
-    max-width: calc(100vw - 144px);
-    padding: 6px 8px;
+    max-width: calc(100vw - 128px);
+    padding: 5px 8px;
     gap: 2px;
   }
 
   .debug-hud__status {
-    font-size: 9.2px;
+    font-size: 9px;
     gap: 5px;
     white-space: nowrap;
   }
@@ -262,35 +275,43 @@
 
   .debug-hud__row {
     gap: 4px;
-    font-size: 9px;
+    font-size: 8.8px;
+  }
+
+  .oz-top-bar {
+    top: calc(max(10px, env(safe-area-inset-top)) + 158px);
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 4px;
   }
 
   .oz-watch-pill {
-    top: calc(max(10px, env(safe-area-inset-top)) + 48px);
-    left: max(10px, env(safe-area-inset-left));
-    transform: none;
-    font-size: 10px;
-    padding: 4px 9px;
-  }
-
-  .oz-watch-pill:active {
-    transform: scale(0.95);
+    height: 25px;
+    font-size: 9.2px;
+    padding: 0 8px;
   }
 
   .oz-surv-toast {
-    top: calc(max(10px, env(safe-area-inset-top)) + 236px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 190px);
   }
 }
 
 @media (max-height: 460px) {
-  .oz-watch-pill {
+  .oz-top-bar {
     top: max(8px, env(safe-area-inset-top));
-    padding: 4px 10px;
-    font-size: 10px;
+    left: calc(50% - 14px);
+    transform: translateX(-50%);
+    gap: 4px;
+  }
+
+  .oz-watch-pill {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 9.2px;
   }
 
   .oz-surv-toast {
-    top: calc(max(8px, env(safe-area-inset-top)) + 34px);
+    top: calc(max(8px, env(safe-area-inset-top)) + 36px);
   }
 
   .oz-watch-modal {

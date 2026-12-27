@@ -7,6 +7,7 @@ import {
   SCALE_MIN,
   type ControlProfileId,
 } from './ButtonLayoutDefaults';
+import type { GraphicsQuality } from '../core/GraphicsSettings';
 import { el } from './LogbookBackupTab';
 
 export interface CustomizerPanelCallbacks {
@@ -14,6 +15,7 @@ export interface CustomizerPanelCallbacks {
   onSelectProfile: (profile: ControlProfileId) => void;
   onChangeScale: (scale: number) => void;
   onChangeOpacity: (opacity: number) => void;
+  onToggleGraphics?: (quality: GraphicsQuality) => void;
   onReset: () => void;
   onSave: () => void;
 }
@@ -26,6 +28,9 @@ export interface CustomizerPanelRefs {
   sizeVal: HTMLSpanElement;
   opacitySlider: HTMLInputElement;
   opacityVal: HTMLSpanElement;
+  gfxSmoothBtn: HTMLButtonElement;
+  gfxSharpBtn: HTMLButtonElement;
+  gfxHintEl: HTMLSpanElement;
   tabBtns: Map<ControlProfileId, HTMLButtonElement>;
 }
 
@@ -55,6 +60,23 @@ export function buildCustomizerPanel(cb: CustomizerPanelCallbacks): CustomizerPa
     tabBtns.set(id, btn);
     tabs.appendChild(btn);
   }
+
+  const gfxRow = el('div', 'oz-cust-gfx');
+  const gfxLabelWrap = el('div', 'oz-cust-gfx__meta');
+  gfxLabelWrap.append(el('span', 'oz-cust-gfx__label', 'Graphics'));
+  const gfxHintEl = el('span', 'oz-cust-gfx__hint', '');
+  gfxLabelWrap.appendChild(gfxHintEl);
+  const gfxBtns = el('div', 'oz-cust-gfx__btns');
+  const gfxSmoothBtn = el('button', 'oz-cust-tab', 'Smooth (High FPS)');
+  gfxSmoothBtn.type = 'button';
+  gfxSmoothBtn.setAttribute('data-gfx-mode', 'smooth');
+  gfxSmoothBtn.addEventListener('click', () => cb.onToggleGraphics?.('smooth'));
+  const gfxSharpBtn = el('button', 'oz-cust-tab', 'Sharp');
+  gfxSharpBtn.type = 'button';
+  gfxSharpBtn.setAttribute('data-gfx-mode', 'sharp');
+  gfxSharpBtn.addEventListener('click', () => cb.onToggleGraphics?.('sharp'));
+  gfxBtns.append(gfxSmoothBtn, gfxSharpBtn);
+  gfxRow.append(gfxLabelWrap, gfxBtns);
 
   const sliders = el('div', 'oz-cust-sliders');
   const sizeWrap = el('label', 'oz-cust-slider-field');
@@ -96,6 +118,6 @@ export function buildCustomizerPanel(cb: CustomizerPanelCallbacks): CustomizerPa
   btnGroup.append(resetBtn, saveBtn);
   foot.append(selectedEl, btnGroup);
 
-  panel.append(head, tabs, sliders, foot);
-  return { panel, oriEl, selectedEl, sizeSlider, sizeVal, opacitySlider, opacityVal, tabBtns };
+  panel.append(head, tabs, gfxRow, sliders, foot);
+  return { panel, oriEl, selectedEl, sizeSlider, sizeVal, opacitySlider, opacityVal, gfxSmoothBtn, gfxSharpBtn, gfxHintEl, tabBtns };
 }

@@ -68,7 +68,7 @@ export function makeZoneMarker(radius: number, accentHex: number, disposables: D
   });
   const ring = new THREE.Mesh(ringGeo, ringMat);
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.025;
+  ring.position.y = 0.04;
 
   const fillGeo = new THREE.CircleGeometry(radius - 0.14, 40);
   const fillMat = new THREE.MeshBasicMaterial({
@@ -78,11 +78,11 @@ export function makeZoneMarker(radius: number, accentHex: number, disposables: D
     side: THREE.DoubleSide,
     depthWrite: false,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
+    polygonOffsetFactor: -2,
   });
   const fill = new THREE.Mesh(fillGeo, fillMat);
   fill.rotation.x = -Math.PI / 2;
-  fill.position.y = 0.02;
+  fill.position.y = 0.036;
 
   group.add(fill, ring);
   disposables.push(ringGeo, ringMat, fillGeo, fillMat);
@@ -96,14 +96,13 @@ export function addBox(
   color: number,
   name: string,
   disposables: Disposable[],
-  roughness = 0.75,
+  _roughness = 0.75,
 ): THREE.Mesh {
   const geo = new THREE.BoxGeometry(size[0], size[1], size[2]);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.12 });
+  const mat = new THREE.MeshLambertMaterial({ color });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = name;
   mesh.position.set(pos[0], pos[1], pos[2]);
-  mesh.castShadow = true;
   mesh.receiveShadow = true;
   parent.add(mesh);
   disposables.push(geo, mat);
@@ -118,13 +117,12 @@ export function addCyl(
   pos: [number, number, number],
   color: number,
   disposables: Disposable[],
-  roughness = 0.55,
+  _roughness = 0.55,
 ): THREE.Mesh {
-  const geo = new THREE.CylinderGeometry(rTop, rBot, h, 16);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.2 });
+  const geo = new THREE.CylinderGeometry(rTop, rBot, h, 12);
+  const mat = new THREE.MeshLambertMaterial({ color });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(pos[0], pos[1], pos[2]);
-  mesh.castShadow = true;
   mesh.receiveShadow = true;
   parent.add(mesh);
   disposables.push(geo, mat);
@@ -142,11 +140,10 @@ export function addAwning(
 ): void {
   // PlaneGeometry avoids BoxGeometry shadow-column collision inside PlayerController
   const geo = new THREE.PlaneGeometry(w, d);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(0, y, 0);
   mesh.rotation.x = -Math.PI / 2 + tiltX;
-  mesh.castShadow = true;
   parent.add(mesh);
   disposables.push(geo, mat);
 }

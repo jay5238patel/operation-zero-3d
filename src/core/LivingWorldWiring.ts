@@ -61,6 +61,10 @@ export class LivingWorldWiring {
     this.onJumpRedraw = fn;
   }
 
+  public attachTopBarActions(logbookBtn: HTMLButtonElement, settingsBtn: HTMLButtonElement): void {
+    this.spyWatch.attachTopBarActions(logbookBtn, settingsBtn);
+  }
+
   public getNpcBlips(): ReadonlyArray<NPCMapBlip> {
     return this.npcs.getMapBlips();
   }
@@ -73,12 +77,18 @@ export class LivingWorldWiring {
     return this.spyWatch.isOpen() || this.npcInspect.isOpen();
   }
 
+  public getDoorFeedback(): string {
+    return this.district.enterables.getFeedbackText();
+  }
+
   public applySavedMemory(memory: CharacterMemory, playerState: PlayerState): void {
     this.clock.applySavedState(memory.watchState);
     const snap = this.clock.getSnapshot();
     this.atmosphere.applyPhase(snap.phase, 1);
+    this.atmosphere.followPlayer(playerState.position);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
+    this.district.enterables.update(0.016, playerState.position, snap.officeOpen);
     this.npcs.update(0, snap, playerState);
     this.spyWatch.refresh(true);
   }
@@ -88,9 +98,11 @@ export class LivingWorldWiring {
     const snap = this.clock.getSnapshot();
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     this.atmosphere.applyPhase(snap.phase, 1 - Math.exp(-3.2 * dt));
+    this.atmosphere.followPlayer(playerState.position);
     this.atmosphere.followCamera(camera);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
+    this.district.enterables.update(deltaSeconds, playerState.position, snap.officeOpen);
     this.district.updateSigns(camera);
     this.npcs.update(deltaSeconds, snap, playerState);
     this.spyWatch.refresh(false);
@@ -99,8 +111,10 @@ export class LivingWorldWiring {
   public syncStatic(playerState: PlayerState, camera?: THREE.PerspectiveCamera): void {
     const snap = this.clock.getSnapshot();
     this.atmosphere.applyPhase(snap.phase, 1);
+    this.atmosphere.followPlayer(playerState.position);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
+    this.district.enterables.update(0.016, playerState.position, snap.officeOpen);
     if (camera) {
       this.atmosphere.followCamera(camera);
       this.district.updateSigns(camera);
@@ -109,12 +123,20 @@ export class LivingWorldWiring {
     this.spyWatch.refresh(false);
   }
 
-  public pickPrompt(stationPrompt: StationPrompt | null): ActiveInteractPrompt | null {
+  public pickPrompt(stationPrompt: StationPrompt | null, playerPos?: THREE.Vector3): ActiveInteractPrompt | null {
+    if (playerPos) {
+      const doorPrompt = this.district.enterables.getActivePrompt(playerPos, this.clock.getSnapshot().officeOpen);
+      if (doorPrompt) return doorPrompt;
+    }
     const npcPrompt = this.npcs.getActivePrompt();
     if (npcPrompt) {
       return { id: npcPrompt.id, label: npcPrompt.name, actionLabel: npcPrompt.actionLabel };
     }
     return stationPrompt;
+  }
+
+  public tryInteractDoor(playerPos: THREE.Vector3): boolean {
+    return this.district.enterables.tryInteract(playerPos, this.clock.getSnapshot().officeOpen);
   }
 
   public tryInspectNpc(): boolean {

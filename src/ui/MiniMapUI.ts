@@ -22,7 +22,6 @@ export class MiniMapUI {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly compassEl: HTMLDivElement;
-  private readonly actionsRow: HTMLDivElement;
   private readonly settingsBtn: HTMLButtonElement;
   private readonly obstacles: readonly ObstacleRect[];
   private readonly providers: LiveMapProviders;
@@ -62,15 +61,13 @@ export class MiniMapUI {
     this.compassEl.setAttribute('aria-hidden', 'true');
     this.mapBtn.append(this.canvas, this.compassEl);
 
-    this.actionsRow = el('div', 'oz-dock-actions');
     this.settingsBtn = el('button', 'oz-settings-btn');
     this.settingsBtn.type = 'button';
     this.settingsBtn.setAttribute('aria-label', 'Controls layout settings');
-    this.settingsBtn.title = 'Controls Layout';
+    this.settingsBtn.title = 'Controls & Graphics Settings';
     this.settingsBtn.appendChild(createControlIcon('gear'));
-    this.actionsRow.appendChild(this.settingsBtn);
 
-    this.dock.append(this.mapBtn, this.actionsRow);
+    this.dock.append(this.mapBtn);
     container.appendChild(this.dock);
 
     const stop = (e: Event): void => e.stopPropagation();
@@ -86,9 +83,14 @@ export class MiniMapUI {
     });
   }
 
-  /** Attaches the existing LOGBOOK toggle button neatly beside the gear button. */
-  public attachLogbookButton(btn: HTMLButtonElement): void {
-    this.actionsRow.insertBefore(btn, this.settingsBtn);
+  /** Returns the gear/settings button so it mounts cleanly in the compact top bar. */
+  public getSettingsButton(): HTMLButtonElement {
+    return this.settingsBtn;
+  }
+
+  /** Legacy no-op kept for clean wiring compatibility. */
+  public attachLogbookButton(_btn: HTMLButtonElement): void {
+    // Mounted inside SpyWatchUI top bar in Piece 6.6
   }
 
   public isFullMapOpen(): boolean {

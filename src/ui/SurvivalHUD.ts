@@ -2,7 +2,6 @@ import './survival.css';
 import type { StationPrompt } from '../training/survival/SurvivalStations';
 import type { SurvivalSnapshot } from '../training/survival/SurvivalSystem';
 import type { ButtonPlacement } from './ButtonLayoutDefaults';
-import { applyPlacementToElement } from './ButtonLayoutStore';
 import { createControlIcon } from './ControlIcons';
 import { el } from './LogbookBackupTab';
 
@@ -85,8 +84,8 @@ export class SurvivalHUD {
     window.requestAnimationFrame(this.positionBelowDebugHud);
   }
 
-  public applyUseButtonLayout(placement: ButtonPlacement | undefined): void {
-    applyPlacementToElement(this.useBtn, placement);
+  public applyUseButtonLayout(_placement: ButtonPlacement | undefined): void {
+    // Anchored centrally right above the bottom HP bar so right-thumb swipe area stays 100% open
   }
 
   public updateSnapshot(snap: Readonly<SurvivalSnapshot>): void {
@@ -119,12 +118,29 @@ export class SurvivalHUD {
       }
     }
 
-    const toastKey = snap.feedbackText ? `${snap.feedbackIsWarn ? 'W' : 'I'}:${snap.feedbackText}` : '';
+    const toastText = this.doorFeedbackOverride || snap.feedbackText;
+    const isWarn = this.doorFeedbackOverride ? true : snap.feedbackIsWarn;
+    const toastKey = toastText ? `${isWarn ? 'W' : 'I'}:${toastText}` : '';
     if (toastKey !== this.lastToastKey) {
       this.lastToastKey = toastKey;
-      this.toastEl.textContent = snap.feedbackText;
-      this.toastEl.classList.toggle('oz-surv-toast--visible', Boolean(snap.feedbackText));
-      this.toastEl.classList.toggle('oz-surv-toast--warn', snap.feedbackIsWarn);
+      this.toastEl.textContent = toastText;
+      this.toastEl.classList.toggle('oz-surv-toast--visible', Boolean(toastText));
+      this.toastEl.classList.toggle('oz-surv-toast--warn', isWarn);
+    }
+  }
+
+  private doorFeedbackOverride = '';
+
+  public setDoorFeedback(text: string): void {
+    if (text === this.doorFeedbackOverride) return;
+    this.doorFeedbackOverride = text;
+    if (text) {
+      this.lastToastKey = `W:${text}`;
+      this.toastEl.textContent = text;
+      this.toastEl.classList.add('oz-surv-toast--visible', 'oz-surv-toast--warn');
+    } else {
+      this.lastToastKey = '';
+      this.toastEl.classList.remove('oz-surv-toast--visible', 'oz-surv-toast--warn');
     }
   }
 
@@ -134,13 +150,14 @@ export class SurvivalHUD {
     this.lastPromptKey = key;
 
     if (!prompt) {
-      this.useBtn.classList.remove('oz-use-btn--visible');
+      this.useBtn.classList.remove('oz-use-btn--visible', 'oz-use-btn--locked');
       this.useBtn.setAttribute('aria-hidden', 'true');
       this.useBtn.removeAttribute('data-station-id');
       return;
     }
 
     this.useLabel.textContent = prompt.actionLabel;
+    this.useBtn.classList.toggle('oz-use-btn--locked', prompt.actionLabel === 'OFFICE CLOSED');
     this.useBtn.setAttribute('aria-label', prompt.actionLabel);
     this.useBtn.setAttribute('data-station-id', prompt.id);
     this.useBtn.setAttribute('aria-hidden', 'false');
@@ -163,8 +180,8 @@ export class SurvivalHUD {
   private readonly positionBelowDebugHud = (): void => {
     const rect = document.querySelector<HTMLElement>('.debug-hud')?.getBoundingClientRect();
     if (rect && rect.height > 0 && rect.width > 0) {
-      const compact = window.innerHeight <= 460;
-      this.root.style.top = `${Math.ceil(rect.bottom + (compact ? 5 : 8))}px`;
+      const compact = window.innerHeight <= 460 || window.innerWidth <= 480;
+      this.root.style.top = `${Math.ceil(rect.bottom + (window.innerHeight <= 460 ? 5 : 6))}px`;
       this.root.style.width = compact ? '' : `${Math.round(rect.width)}px`;
     }
   };

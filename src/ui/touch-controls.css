@@ -190,6 +190,8 @@ body {
   overflow: visible;
   pointer-events: auto;
   touch-action: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.05) 0%, rgba(16, 22, 28, 0.35) 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.42);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -230,14 +232,15 @@ body {
 
 .oz-sprint-lock {
   position: absolute;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + 60px);
   left: 50%;
   transform: translateX(-50%);
   width: 30px;
   height: 30px;
   border-radius: 50%;
+  overflow: hidden;
   border: 1.5px solid rgba(255, 255, 255, 0.48);
-  background: rgba(16, 22, 28, 0.35);
+  background: rgba(16, 22, 28, 0.38);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   color: rgba(243, 246, 248, 0.88);
@@ -247,7 +250,11 @@ body {
   padding: 0;
   cursor: pointer;
   pointer-events: auto;
-  touch-action: manipulation;
+  touch-action: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
   transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
@@ -289,8 +296,13 @@ body {
 .oz-btn {
   pointer-events: auto;
   touch-action: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
   border: 1.5px solid rgba(255, 255, 255, 0.56);
   border-radius: 50%;
+  overflow: hidden;
   background: rgba(16, 22, 28, 0.35);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -308,8 +320,21 @@ body {
   transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
+.oz-btn:focus,
+.oz-btn:focus-visible,
+.oz-sprint-lock:focus,
+.oz-sprint-lock:focus-visible {
+  outline: none;
+}
+
+.oz-btn:focus-visible,
+.oz-sprint-lock:focus-visible {
+  box-shadow: 0 0 0 2px rgba(56, 211, 159, 0.65);
+}
+
 .oz-btn:active {
   transform: scale(0.91);
+  border-radius: 50%;
   background: rgba(255, 255, 255, 0.24);
   border-color: #ffffff;
   box-shadow: 0 0 14px rgba(255, 255, 255, 0.42), inset 0 0 8px rgba(255, 255, 255, 0.2);
@@ -442,9 +467,9 @@ body {
   }
 
   .oz-sprint-lock {
-    bottom: calc(100% + 9px);
-    width: 26px;
-    height: 26px;
+    bottom: calc(100% + 58px);
+    width: 28px;
+    height: 28px;
   }
 
   .oz-sprint-lock__icon {

@@ -57,11 +57,7 @@ export class TestGround {
 
     // Wide grassy terrain extends seamlessly into horizon fog
     const grassGeo = new THREE.PlaneGeometry(WORLD_GROUND_SIZE, WORLD_GROUND_SIZE);
-    const grassMat = new THREE.MeshStandardMaterial({
-      map: this.textures.grass,
-      roughness: 0.96,
-      metalness: 0.0,
-    });
+    const grassMat = new THREE.MeshLambertMaterial({ map: this.textures.grass });
     const grassMesh = new THREE.Mesh(grassGeo, grassMat);
     grassMesh.name = 'WorldGrassTerrain';
     grassMesh.rotation.x = -Math.PI / 2;
@@ -69,16 +65,12 @@ export class TestGround {
     this.group.add(grassMesh);
     this.disposables.push(grassGeo, grassMat);
 
-    // Concrete training yard slab replacing old grey grid
+    // Concrete training yard slab at clean Y offset above grass
     const yardGeo = new THREE.PlaneGeometry(YARD_PAD_SIZE, YARD_PAD_SIZE);
-    const yardMat = new THREE.MeshStandardMaterial({
-      map: this.textures.concretePad,
-      roughness: 0.9,
-      metalness: 0.03,
-    });
+    const yardMat = new THREE.MeshLambertMaterial({ map: this.textures.concretePad });
     const yardMesh = new THREE.Mesh(yardGeo, yardMat);
     yardMesh.rotation.x = -Math.PI / 2;
-    yardMesh.position.y = 0.008;
+    yardMesh.position.y = 0.02;
     yardMesh.receiveShadow = true;
     this.group.add(yardMesh);
 
@@ -91,11 +83,11 @@ export class TestGround {
       side: THREE.DoubleSide,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -1,
+      polygonOffsetFactor: -2,
     });
     const centerMarker = new THREE.Mesh(ringGeo, ringMat);
     centerMarker.rotation.x = -Math.PI / 2;
-    centerMarker.position.y = 0.022;
+    centerMarker.position.y = 0.036;
     this.group.add(centerMarker);
     this.disposables.push(yardGeo, yardMat, ringGeo, ringMat);
   }
@@ -103,11 +95,43 @@ export class TestGround {
   private buildRoadsAndSidewalks(): void {
     const sidewalkMatBase = this.textures.sidewalk;
 
-    // Loop roads encircling the central training yard (x = ±20, z = ±20) + connector spurs
-    this.addRoadStrip(6.2, 46, -20, 0, false); // West avenue (Houses <-> Loop)
-    this.addRoadStrip(6.2, 46, 20, 0, false); // East avenue (Office <-> Loop)
-    this.addRoadStrip(46, 6.2, 0, -20, true); // North avenue (Market <-> Loop)
-    this.addRoadStrip(46, 6.2, 0, 20, true); // South avenue (Park <-> Loop)
+    // Non-overlapping road segments stopping right at intersection square edges (±16.9)
+    this.addRoadStrip(6.2, 33.8, -20, 0, false); // West avenue
+    this.addRoadStrip(6.2, 33.8, 20, 0, false); // East avenue
+    this.addRoadStrip(33.8, 6.2, 0, -20, true); // North avenue
+    this.addRoadStrip(33.8, 6.2, 0, 20, true); // South avenue
+
+    // Clean dark asphalt intersection squares at all 4 corners (no clashing lane stripes)
+    const intGeo = new THREE.PlaneGeometry(6.2, 6.2);
+    const intMat = new THREE.MeshLambertMaterial({
+      map: this.textures.intersection,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    });
+    this.disposables.push(intGeo, intMat);
+    const corners: ReadonlyArray<[number, number]> = [[-20, -20], [20, -20], [-20, 20], [20, 20]];
+    for (let i = 0; i < corners.length; i += 1) {
+      const m = new THREE.Mesh(intGeo, intMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(corners[i][0], 0.034, corners[i][1]);
+      m.receiveShadow = true;
+      this.group.add(m);
+    }
+
+    // Crisp raised curb borders separating asphalt from grass/yard (non-colliding)
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xc2beb6 });
+    const curbVGeo = new THREE.BoxGeometry(0.22, 0.09, 33.8);
+    const curbHGeo = new THREE.BoxGeometry(33.8, 0.09, 0.22);
+    this.disposables.push(curbMat, curbVGeo, curbHGeo);
+    const addCurb = (geo: THREE.BoxGeometry, x: number, z: number): void => {
+      const c = new THREE.Mesh(geo, curbMat);
+      c.position.set(x, 0.045, z);
+      c.receiveShadow = true;
+      c.userData.noCollide = true;
+      this.group.add(c);
+    };
+    for (const rx of [-20, 20]) { addCurb(curbVGeo, rx - 3.21, 0); addCurb(curbVGeo, rx + 3.21, 0); }
+    for (const rz of [-20, 20]) { addCurb(curbHGeo, 0, rz - 3.21); addCurb(curbHGeo, 0, rz + 3.21); }
 
     // Sidewalk apron strips lining the outer yard ring
     this.addSidewalk(2.2, 32, -16.1, 0, sidewalkMatBase);
@@ -116,10 +140,10 @@ export class TestGround {
     this.addSidewalk(34, 2.2, 0, 16.1, sidewalkMatBase);
 
     // Outer crosswalk/connector slabs linking avenues cleanly to the 4 district pads
-    this.addSidewalk(4.2, 7.2, -24.5, 0, sidewalkMatBase);
-    this.addSidewalk(4.2, 7.2, 24.5, 0, sidewalkMatBase);
-    this.addSidewalk(7.2, 4.2, 0, -24.2, sidewalkMatBase);
-    this.addSidewalk(7.2, 4.2, 0, 24.2, sidewalkMatBase);
+    this.addSidewalk(3.4, 6.2, -24.5, 0, sidewalkMatBase);
+    this.addSidewalk(3.4, 6.2, 24.5, 0, sidewalkMatBase);
+    this.addSidewalk(6.2, 3.4, 0, -24.2, sidewalkMatBase);
+    this.addSidewalk(6.2, 3.4, 0, 24.2, sidewalkMatBase);
   }
 
   private addRoadStrip(w: number, d: number, x: number, z: number, horizontal: boolean): void {
@@ -128,14 +152,14 @@ export class TestGround {
     tex.needsUpdate = true;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    if (horizontal) tex.repeat.set(Math.max(1, Math.round(w / 7)), 1);
-    else tex.repeat.set(1, Math.max(1, Math.round(d / 7)));
+    if (horizontal) tex.repeat.set(Math.max(1, Math.round(w / 6.8)), 1);
+    else tex.repeat.set(1, Math.max(1, Math.round(d / 6.8)));
 
     const geo = new THREE.PlaneGeometry(w, d);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, metalness: 0.04 });
+    const mat = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -1 });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0.012, z);
+    mesh.position.set(x, 0.032, z);
     mesh.receiveShadow = true;
     this.group.add(mesh);
     this.disposables.push(tex, geo, mat);
@@ -149,10 +173,10 @@ export class TestGround {
     tex.repeat.set(Math.max(1, Math.round(w / 2.2)), Math.max(1, Math.round(d / 2.2)));
 
     const geo = new THREE.PlaneGeometry(w, d);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
+    const mat = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2 });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0.016, z);
+    mesh.position.set(x, 0.044, z);
     mesh.receiveShadow = true;
     this.group.add(mesh);
     this.disposables.push(tex, geo, mat);
@@ -162,11 +186,7 @@ export class TestGround {
     for (let i = 0; i < OBSTACLE_SPECS.length; i += 1) {
       const spec = OBSTACLE_SPECS[i];
       const geometry = new THREE.BoxGeometry(spec.size[0], spec.size[1], spec.size[2]);
-      const material = new THREE.MeshStandardMaterial({
-        color: spec.color,
-        roughness: spec.roughness,
-        metalness: spec.metalness,
-      });
+      const material = new THREE.MeshLambertMaterial({ color: spec.color });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.name = spec.name;
       mesh.position.set(spec.position[0], spec.position[1], spec.position[2]);

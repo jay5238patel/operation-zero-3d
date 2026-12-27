@@ -18,18 +18,16 @@ export function buildPlayerRigParts(
   root: THREE.Group,
   track: <T extends { dispose: () => void }>(res: T) => T,
 ): PlayerRigParts {
-  const suit = track(new THREE.MeshStandardMaterial({ color: 0x26323e, roughness: 0.74, metalness: 0.1 }));
-  const vest = track(new THREE.MeshStandardMaterial({ color: 0x3b4d58, roughness: 0.58, metalness: 0.22 }));
-  const skin = track(new THREE.MeshStandardMaterial({ color: 0xd4a682, roughness: 0.68, metalness: 0.04 }));
-  const hair = track(new THREE.MeshStandardMaterial({ color: 0x1e1a18, roughness: 0.88, metalness: 0.02 }));
-  const gear = track(new THREE.MeshStandardMaterial({ color: 0x192027, roughness: 0.55, metalness: 0.28 }));
+  const suit = track(new THREE.MeshLambertMaterial({ color: 0x26323e }));
+  const vest = track(new THREE.MeshLambertMaterial({ color: 0x3b4d58 }));
+  const skin = track(new THREE.MeshLambertMaterial({ color: 0xd4a682 }));
+  const hair = track(new THREE.MeshLambertMaterial({ color: 0x1e1a18 }));
+  const gear = track(new THREE.MeshLambertMaterial({ color: 0x192027 }));
   const accent = track(
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       color: 0x38d39f,
       emissive: 0x186148,
       emissiveIntensity: 0.8,
-      roughness: 0.22,
-      metalness: 0.45,
     }),
   );
 

@@ -52,6 +52,8 @@ export class Atmosphere {
   private readonly bgColor: THREE.Color;
   private readonly targetSunDir = new THREE.Vector3(24, 36, 20).normalize();
   private readonly currentSunDir = new THREE.Vector3(24, 36, 20).normalize();
+  private readonly sunOffset = new THREE.Vector3(24, 36, 20);
+  private readonly focusPos = new THREE.Vector3(0, 0, 0);
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, initialPhase: DaylightPhase = 'Day') {
     this.scene = scene;
@@ -61,7 +63,7 @@ export class Atmosphere {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
 
     const pal = DAYLIGHT_PALETTES[initialPhase];
     this.bgColor = pal.horizon.clone();
@@ -69,7 +71,7 @@ export class Atmosphere {
     scene.background = this.bgColor;
     scene.fog = this.fog;
 
-    this.skyGeo = new THREE.SphereGeometry(180, 24, 16);
+    this.skyGeo = new THREE.SphereGeometry(180, 20, 14);
     this.skyMat = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,
@@ -97,18 +99,17 @@ export class Atmosphere {
     this.sunLight = new THREE.DirectionalLight(pal.sunColor.getHex(), pal.sunIntensity);
     this.sunLight.position.set(pal.sunX, pal.sunY, pal.sunZ);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
-    this.sunLight.shadow.camera.near = 4;
-    this.sunLight.shadow.camera.far = 115;
-    const frustumHalf = 36;
+    this.sunLight.shadow.mapSize.set(512, 512);
+    this.sunLight.shadow.camera.near = 2;
+    this.sunLight.shadow.camera.far = 92;
+    const frustumHalf = 22;
     this.sunLight.shadow.camera.left = -frustumHalf;
     this.sunLight.shadow.camera.right = frustumHalf;
     this.sunLight.shadow.camera.top = frustumHalf;
     this.sunLight.shadow.camera.bottom = -frustumHalf;
-    this.sunLight.shadow.bias = -0.0005;
-    this.sunLight.shadow.normalBias = 0.035;
-    this.sunLight.shadow.radius = 2.2;
-    this.group.add(this.sunLight);
+    this.sunLight.shadow.bias = -0.0008;
+    this.sunLight.shadow.normalBias = 0.04;
+    this.group.add(this.sunLight, this.sunLight.target);
 
     this.applyPhase(initialPhase, 1);
     scene.add(this.group);
@@ -130,9 +131,14 @@ export class Atmosphere {
 
     this.sunLight.color.lerp(pal.sunColor, t);
     this.sunLight.intensity += (pal.sunIntensity - this.sunLight.intensity) * t;
-    this.sunLight.position.x += (pal.sunX - this.sunLight.position.x) * t;
-    this.sunLight.position.y += (pal.sunY - this.sunLight.position.y) * t;
-    this.sunLight.position.z += (pal.sunZ - this.sunLight.position.z) * t;
+    this.sunOffset.x += (pal.sunX - this.sunOffset.x) * t;
+    this.sunOffset.y += (pal.sunY - this.sunOffset.y) * t;
+    this.sunOffset.z += (pal.sunZ - this.sunOffset.z) * t;
+    this.sunLight.position.set(
+      this.focusPos.x + this.sunOffset.x,
+      this.sunOffset.y,
+      this.focusPos.z + this.sunOffset.z,
+    );
 
     this.targetSunDir.set(pal.sunX, pal.sunY, pal.sunZ).normalize();
     this.currentSunDir.lerp(this.targetSunDir, t).normalize();
@@ -140,6 +146,18 @@ export class Atmosphere {
 
     this.nightGlow += (pal.nightGlow - this.nightGlow) * t;
     this.skyMat.uniforms.uNightFactor.value = this.nightGlow;
+  }
+
+  /** Keeps the 512x512 BasicShadowMap tightly centered on the player (snapped to 0.5m to reduce shimmer). */
+  public followPlayer(playerPos: THREE.Vector3): void {
+    const sx = Math.round(playerPos.x * 2) * 0.5;
+    const sz = Math.round(playerPos.z * 2) * 0.5;
+    if (sx !== this.focusPos.x || sz !== this.focusPos.z) {
+      this.focusPos.set(sx, 0, sz);
+      this.sunLight.target.position.set(sx, 0, sz);
+      this.sunLight.target.updateMatrixWorld();
+      this.sunLight.position.set(sx + this.sunOffset.x, this.sunOffset.y, sz + this.sunOffset.z);
+    }
   }
 
   public followCamera(camera: THREE.Camera): void {

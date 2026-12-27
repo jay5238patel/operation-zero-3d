@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { DynamicBoxCollider } from '../player/PlayerCollision';
 import type { PlayerStance, PlayerState } from '../player/PlayerController';
 
 const NORMAL_DISTANCE = 5.6;
@@ -22,6 +23,7 @@ export class ThirdPersonCamera {
 
   private readonly camera: THREE.PerspectiveCamera;
   private readonly obstacles: readonly THREE.Box3[];
+  private readonly dynamicBoxes: readonly DynamicBoxCollider[];
 
   // Pre-allocated scratch vectors for zero per-frame allocations
   private readonly pivot = new THREE.Vector3();
@@ -36,9 +38,14 @@ export class ThirdPersonCamera {
   private currentShoulderX = NORMAL_SHOULDER_X;
   private currentFov = NORMAL_FOV;
 
-  constructor(camera: THREE.PerspectiveCamera, obstacles: readonly THREE.Box3[] = []) {
+  constructor(
+    camera: THREE.PerspectiveCamera,
+    obstacles: readonly THREE.Box3[] = [],
+    dynamicBoxes: readonly DynamicBoxCollider[] = [],
+  ) {
     this.camera = camera;
     this.obstacles = obstacles;
+    this.dynamicBoxes = dynamicBoxes;
   }
 
   public addLookDelta(dx: number, dy: number): void {
@@ -128,7 +135,7 @@ export class ThirdPersonCamera {
     if (safeT < 1) this.desiredPos.lerpVectors(this.pivot, this.desiredPos, safeT);
     if (this.desiredPos.y < MIN_CAMERA_Y) this.desiredPos.y = MIN_CAMERA_Y;
 
-    if (posBlend >= 1) {
+    if (posBlend >= 1 || safeT < 0.99) {
       this.camera.position.copy(this.desiredPos);
     } else {
       this.camera.position.lerp(this.desiredPos, posBlend);
@@ -147,32 +154,33 @@ export class ThirdPersonCamera {
   private slabMin = 0;
   private slabMax = 0;
 
+  private testBoxFraction(origin: THREE.Vector3, box: THREE.Box3, closest: number): number {
+    let tMin = 0;
+    let tMax = 1;
+    if (!this.slabAxis(origin.x, this.rayDir.x, box.min.x - OBSTACLE_PADDING, box.max.x + OBSTACLE_PADDING)) return closest;
+    if (this.slabMin > tMin) tMin = this.slabMin;
+    if (this.slabMax < tMax) tMax = this.slabMax;
+    if (!this.slabAxis(origin.y, this.rayDir.y, box.min.y - OBSTACLE_PADDING, box.max.y + OBSTACLE_PADDING)) return closest;
+    if (this.slabMin > tMin) tMin = this.slabMin;
+    if (this.slabMax < tMax) tMax = this.slabMax;
+    if (!this.slabAxis(origin.z, this.rayDir.z, box.min.z - OBSTACLE_PADDING, box.max.z + OBSTACLE_PADDING)) return closest;
+    if (this.slabMin > tMin) tMin = this.slabMin;
+    if (this.slabMax < tMax) tMax = this.slabMax;
+    return tMin <= tMax && tMin > 0 && tMin < closest ? tMin : closest;
+  }
+
   private computeObstacleFraction(origin: THREE.Vector3, target: THREE.Vector3): number {
     this.rayDir.subVectors(target, origin);
-    if (this.rayDir.lengthSq() < 1e-6 || this.obstacles.length === 0) return 1;
+    if (this.rayDir.lengthSq() < 1e-6) return 1;
 
     let closest = 1;
     for (let i = 0; i < this.obstacles.length; i += 1) {
-      const box = this.obstacles[i];
-      let tMin = 0;
-      let tMax = 1;
-
-      if (!this.slabAxis(origin.x, this.rayDir.x, box.min.x - OBSTACLE_PADDING, box.max.x + OBSTACLE_PADDING)) continue;
-      if (this.slabMin > tMin) tMin = this.slabMin;
-      if (this.slabMax < tMax) tMax = this.slabMax;
-
-      if (!this.slabAxis(origin.y, this.rayDir.y, box.min.y - OBSTACLE_PADDING, box.max.y + OBSTACLE_PADDING)) continue;
-      if (this.slabMin > tMin) tMin = this.slabMin;
-      if (this.slabMax < tMax) tMax = this.slabMax;
-
-      if (!this.slabAxis(origin.z, this.rayDir.z, box.min.z - OBSTACLE_PADDING, box.max.z + OBSTACLE_PADDING)) continue;
-      if (this.slabMin > tMin) tMin = this.slabMin;
-      if (this.slabMax < tMax) tMax = this.slabMax;
-
-      if (tMin <= tMax && tMin > 0 && tMin < closest) closest = tMin;
+      closest = this.testBoxFraction(origin, this.obstacles[i], closest);
     }
-
-    return Math.max(closest, this.isAiming ? 0.35 : 0.22);
+    for (let i = 0; i < this.dynamicBoxes.length; i += 1) {
+      if (this.dynamicBoxes[i].active) closest = this.testBoxFraction(origin, this.dynamicBoxes[i].box, closest);
+    }
+    return Math.max(closest, this.isAiming ? 0.25 : 0.16);
   }
 
   private slabAxis(o: number, d: number, min: number, max: number): boolean {

@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 
+import {
+  isTouchOrMobile,
+  loadGraphicsQuality,
+  resolvePixelRatio,
+  saveGraphicsQuality,
+  type GraphicsQuality,
+} from './GraphicsSettings';
+
 export type UpdateCallback = (deltaSeconds: number, elapsedSeconds: number) => void;
 
 export interface EngineOptions {
@@ -18,12 +26,14 @@ export class Engine {
   public readonly renderer: THREE.WebGLRenderer;
   public readonly scene: THREE.Scene;
   public readonly camera: THREE.PerspectiveCamera;
+  public readonly initialAntialias: boolean;
 
   private readonly container: HTMLElement;
   private readonly maxPixelRatio: number;
   private readonly maxDeltaSeconds: number;
   private readonly updateCallbacks = new Set<UpdateCallback>();
 
+  private graphicsQuality: GraphicsQuality;
   private rafId: number | null = null;
   private lastTimestamp = 0;
   private elapsedSeconds = 0;
@@ -35,6 +45,7 @@ export class Engine {
     this.container = options.container;
     this.maxPixelRatio = options.maxPixelRatio ?? DEFAULT_MAX_PIXEL_RATIO;
     this.maxDeltaSeconds = options.maxDeltaSeconds ?? DEFAULT_MAX_DELTA_SECONDS;
+    this.graphicsQuality = loadGraphicsQuality();
 
     const { width, height } = this.measureContainer();
 
@@ -43,23 +54,24 @@ export class Engine {
     this.camera = new THREE.PerspectiveCamera(
       options.fov ?? 60,
       width / Math.max(height, 1),
-      options.near ?? 0.1,
-      options.far ?? 400,
+      options.near ?? 0.25,
+      options.far ?? 320,
     );
     this.camera.position.set(14, 9.5, 18);
     this.camera.lookAt(0, 1.2, 0);
 
+    this.initialAntialias = !isTouchOrMobile() && this.graphicsQuality === 'sharp';
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: this.initialAntialias,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxPixelRatio));
+    this.renderer.setPixelRatio(Math.min(resolvePixelRatio(this.graphicsQuality), this.maxPixelRatio));
     this.renderer.setSize(width, height, true);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.BasicShadowMap;
 
     this.container.appendChild(this.renderer.domElement);
 
@@ -70,6 +82,18 @@ export class Engine {
       this.resizeObserver = new ResizeObserver(() => this.handleResize());
       this.resizeObserver.observe(this.container);
     }
+  }
+
+  public getGraphicsQuality(): GraphicsQuality {
+    return this.graphicsQuality;
+  }
+
+  public setGraphicsQuality(quality: GraphicsQuality): { antialiasPendingReload: boolean } {
+    this.graphicsQuality = quality;
+    saveGraphicsQuality(quality);
+    this.handleResize();
+    const desiredAA = !isTouchOrMobile() && quality === 'sharp';
+    return { antialiasPendingReload: desiredAA !== this.initialAntialias };
   }
 
   public onUpdate(callback: UpdateCallback): () => void {
@@ -149,7 +173,7 @@ export class Engine {
     const { width, height } = this.measureContainer();
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxPixelRatio));
+    this.renderer.setPixelRatio(Math.min(resolvePixelRatio(this.graphicsQuality), this.maxPixelRatio));
     this.renderer.setSize(width, height, true);
   };
 

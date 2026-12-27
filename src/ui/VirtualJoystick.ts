@@ -1,6 +1,9 @@
 import { createControlIcon } from './ControlIcons';
 
-/** Self-contained multi-touch left-thumb virtual joystick with BGMI-style Auto-Sprint Lock tab directly above it. */
+const LOCK_RADIUS_MULT = 1.45;
+const LOCK_HOLD_MS = 150;
+
+/** Multi-touch virtual joystick with high-clearance Auto-Sprint Lock (1.45x outer radius + 150ms continuous hold). */
 export class VirtualJoystick {
   public readonly element: HTMLDivElement;
   public x = 0;
@@ -14,8 +17,10 @@ export class VirtualJoystick {
   private originX = 0;
   private originY = 0;
   private maxRadius = 40;
+  private outerRadius = 56;
   private elementScale = 1;
   private readyToLock = false;
+  private lockTimer: number | null = null;
 
   constructor(parent: HTMLElement) {
     this.element = document.createElement('div');
@@ -26,7 +31,7 @@ export class VirtualJoystick {
     this.lockTab.type = 'button';
     this.lockTab.className = 'oz-sprint-lock';
     this.lockTab.setAttribute('aria-label', 'Auto-Sprint Lock');
-    this.lockTab.title = 'Slide up to lock sprint (tap to cancel)';
+    this.lockTab.title = 'Drag up & hold briefly to lock sprint (tap to toggle)';
     this.lockTab.appendChild(createControlIcon('sprintLock', 'oz-sprint-lock__icon'));
     this.element.appendChild(this.lockTab);
 
@@ -48,6 +53,7 @@ export class VirtualJoystick {
   }
 
   public cancelAutoSprint(): void {
+    this.clearLockTimer();
     if (!this.autoSprintLocked && !this.readyToLock) return;
     this.autoSprintLocked = false;
     this.readyToLock = false;
@@ -60,13 +66,14 @@ export class VirtualJoystick {
   }
 
   public reset(): void {
+    this.clearLockTimer();
     this.pointerId = null;
     this.readyToLock = false;
     this.element.classList.remove('oz-joystick--active');
     if (this.autoSprintLocked) {
       this.x = 0;
       this.y = 1;
-      const offsetY = -this.maxRadius * 0.92 / (this.elementScale || 1);
+      const offsetY = (-this.maxRadius * 0.92) / (this.elementScale || 1);
       this.knob.style.transform = `translate3d(0, ${offsetY.toFixed(1)}px, 0)`;
     } else {
       this.x = 0;
@@ -77,22 +84,33 @@ export class VirtualJoystick {
   }
 
   public dispose(): void {
+    this.clearLockTimer();
     for (let i = 0; i < this.cleanups.length; i += 1) this.cleanups[i]();
     this.cleanups.length = 0;
     this.element.remove();
   }
 
+  private clearLockTimer(): void {
+    if (this.lockTimer !== null) {
+      window.clearTimeout(this.lockTimer);
+      this.lockTimer = null;
+    }
+  }
+
   private readonly onLockTap = (e: PointerEvent): void => {
     e.preventDefault();
     e.stopPropagation();
+    this.clearLockTimer();
     if (this.autoSprintLocked) {
       this.cancelAutoSprint();
     } else {
       this.autoSprintLocked = true;
       this.x = 0;
       this.y = 1;
-      this.elementScale = this.element.offsetWidth > 0 ? this.element.getBoundingClientRect().width / this.element.offsetWidth : 1;
-      this.maxRadius = this.element.getBoundingClientRect().width * 0.34 || 36;
+      const rect = this.element.getBoundingClientRect();
+      this.elementScale = this.element.offsetWidth > 0 ? rect.width / this.element.offsetWidth : 1;
+      this.outerRadius = rect.width * 0.5 || 56;
+      this.maxRadius = rect.width * 0.34 || 36;
       const offsetY = (-this.maxRadius * 0.92) / (this.elementScale || 1);
       this.knob.style.transform = `translate3d(0, ${offsetY.toFixed(1)}px, 0)`;
       this.syncLockClasses();
@@ -113,7 +131,8 @@ export class VirtualJoystick {
     this.elementScale = this.element.offsetWidth > 0 ? rect.width / this.element.offsetWidth : 1;
     this.originX = rect.left + rect.width * 0.5;
     this.originY = rect.top + rect.height * 0.5;
-    this.maxRadius = rect.width * 0.34;
+    this.outerRadius = rect.width * 0.5 || 56;
+    this.maxRadius = rect.width * 0.34 || 36;
     this.element.classList.add('oz-joystick--active');
     this.updateKnob(e.clientX, e.clientY);
   };
@@ -126,9 +145,8 @@ export class VirtualJoystick {
 
   private readonly onEnd = (e: PointerEvent): void => {
     if (e.pointerId !== this.pointerId) return;
-    if (this.readyToLock) {
-      this.autoSprintLocked = true;
-    }
+    this.clearLockTimer();
+    this.readyToLock = false;
     this.reset();
   };
 
@@ -137,13 +155,27 @@ export class VirtualJoystick {
     const rawDy = clientY - this.originY;
     const dist = Math.hypot(rawDx, rawDy);
 
-    // BGMI-style Auto-Sprint Lock zone: slide straight up past the outer ring
-    const upwardLockZone = rawDy <= -this.maxRadius * 1.12 && Math.abs(rawDx) <= this.maxRadius * 0.72;
-    this.readyToLock = upwardLockZone;
-    if (upwardLockZone) {
-      this.autoSprintLocked = true;
-    } else if (this.autoSprintLocked && rawDy > -this.maxRadius * 0.45) {
-      this.autoSprintLocked = false;
+    // Require dragging straight up past 1.45x outer joystick radius and holding continuously for 150ms
+    const lockThreshold = this.outerRadius * LOCK_RADIUS_MULT;
+    const inLockZone = rawDy <= -lockThreshold && Math.abs(rawDx) <= this.outerRadius * 0.72;
+
+    if (inLockZone) {
+      if (!this.readyToLock && !this.autoSprintLocked) {
+        this.readyToLock = true;
+        this.lockTimer = window.setTimeout(() => {
+          this.lockTimer = null;
+          if (this.pointerId !== null && this.readyToLock) {
+            this.autoSprintLocked = true;
+            this.syncLockClasses();
+          }
+        }, LOCK_HOLD_MS);
+      }
+    } else {
+      this.readyToLock = false;
+      this.clearLockTimer();
+      if (this.autoSprintLocked && rawDy > -this.maxRadius * 0.45) {
+        this.autoSprintLocked = false;
+      }
     }
     this.syncLockClasses();
 

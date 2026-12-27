@@ -30,8 +30,21 @@ export function stepNpcEntity(e: NPCEntity, dt: number, speedScale: number): voi
   }
 
   const step = Math.min(dist, e.def.walkSpeed * speedScale * dt);
-  e.x = THREE.MathUtils.clamp(e.x + (dx / dist) * step, -YARD_CLAMP, YARD_CLAMP);
-  e.z = THREE.MathUtils.clamp(e.z + (dz / dist) * step, -YARD_CLAMP, YARD_CLAMP);
+  let nx = THREE.MathUtils.clamp(e.x + (dx / dist) * step, -YARD_CLAMP, YARD_CLAMP);
+  let nz = THREE.MathUtils.clamp(e.z + (dz / dist) * step, -YARD_CLAMP, YARD_CLAMP);
+
+  // Keep NPCs outside the park fountain stone rim (center 0, 32, clearance 3.0m)
+  const fx = nx;
+  const fz = nz - 32;
+  const fDistSq = fx * fx + fz * fz;
+  if (fDistSq < 3.0 * 3.0 && fDistSq > 1e-4) {
+    const fDist = Math.sqrt(fDistSq);
+    nx = (fx / fDist) * 3.0;
+    nz = 32 + (fz / fDist) * 3.0;
+  }
+
+  e.x = nx;
+  e.z = nz;
   e.yaw = Math.atan2(dx, dz);
   e.moving = true;
 }

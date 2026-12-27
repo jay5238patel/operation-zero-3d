@@ -48,20 +48,16 @@ export function createZoneSign(
   tex.colorSpace = THREE.SRGBColorSpace;
 
   const faceGeo = new THREE.PlaneGeometry(width, height);
-  const faceMat = new THREE.MeshStandardMaterial({
+  const faceMat = new THREE.MeshLambertMaterial({
     map: tex,
-    roughness: 0.45,
-    metalness: 0.1,
     transparent: true,
     opacity: 1,
     side: THREE.DoubleSide,
   });
 
   const frameGeo = new THREE.BoxGeometry(width + 0.14, height + 0.14, 0.08);
-  const frameMat = new THREE.MeshStandardMaterial({
+  const frameMat = new THREE.MeshLambertMaterial({
     color: 0x262e36,
-    roughness: 0.52,
-    metalness: 0.45,
     transparent: true,
     opacity: 1,
   });
@@ -69,11 +65,10 @@ export function createZoneSign(
   const postHeight = Math.max(0.4, centerY - height * 0.5 + 0.04);
   const postGeo = new THREE.CylinderGeometry(0.055, 0.065, postHeight, 8);
   const plinthGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.12, 8);
-  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x767a7d, roughness: 0.9 });
+  const plinthMat = new THREE.MeshLambertMaterial({ color: 0x767a7d });
 
   const frameMesh = new THREE.Mesh(frameGeo, frameMat);
   frameMesh.position.y = centerY;
-  frameMesh.castShadow = true;
 
   const faceFront = new THREE.Mesh(faceGeo, faceMat);
   faceFront.position.set(0, centerY, 0.045);
@@ -84,10 +79,8 @@ export function createZoneSign(
   const offsetX = Math.max(0.35, width * 0.38);
   const postL = new THREE.Mesh(postGeo, frameMat);
   postL.position.set(-offsetX, postHeight * 0.5, 0);
-  postL.castShadow = true;
   const postR = new THREE.Mesh(postGeo, frameMat);
   postR.position.set(offsetX, postHeight * 0.5, 0);
-  postR.castShadow = true;
 
   const plinthL = new THREE.Mesh(plinthGeo, plinthMat);
   plinthL.position.set(-offsetX, 0.06, 0);
@@ -121,18 +114,17 @@ export class OfficeStatusSign {
     this.texture.colorSpace = THREE.SRGBColorSpace;
 
     const frameGeo = new THREE.BoxGeometry(2.96, 1.12, 0.09);
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: 0x222c36, roughness: 0.45, metalness: 0.5, transparent: true, opacity: 1,
+    const frameMat = new THREE.MeshLambertMaterial({
+      color: 0x222c36, transparent: true, opacity: 1,
     });
     const frame = new THREE.Mesh(frameGeo, frameMat);
 
     const geo = new THREE.PlaneGeometry(2.8, 0.96);
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshLambertMaterial({
       map: this.texture,
       emissive: 0xffffff,
       emissiveMap: this.texture,
       emissiveIntensity: 0.32,
-      roughness: 0.4,
       transparent: true,
       opacity: 1,
       side: THREE.DoubleSide,

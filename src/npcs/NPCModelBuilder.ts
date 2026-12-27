@@ -14,7 +14,9 @@ export interface NPCSharedResources {
   shoeGeo: THREE.CapsuleGeometry;
   badgeGeo: THREE.RingGeometry;
   badgeMat: THREE.MeshBasicMaterial;
-  shoeMat: THREE.MeshStandardMaterial;
+  shadowGeo: THREE.CircleGeometry;
+  shadowMat: THREE.MeshBasicMaterial;
+  shoeMat: THREE.MeshLambertMaterial;
   dispose: () => void;
 }
 
@@ -35,8 +37,8 @@ export function createNPCSharedResources(): NPCSharedResources {
   const neckGeo = new THREE.CylinderGeometry(0.055, 0.068, 0.08, 8);
   const headGeo = new THREE.SphereGeometry(0.135, 12, 10);
   const hairGeo = new THREE.SphereGeometry(0.142, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  const shoulderGeo = new THREE.SphereGeometry(0.065, 8, 6);
-  const armGeo = new THREE.CapsuleGeometry(0.048, 0.34, 4, 8);
+  const shoulderGeo = new THREE.SphereGeometry(0.068, 8, 6);
+  const armGeo = new THREE.CapsuleGeometry(0.048, 0.32, 4, 8);
   const handGeo = new THREE.SphereGeometry(0.044, 7, 6);
   const legGeo = new THREE.CapsuleGeometry(0.068, 0.42, 4, 8);
   const shoeGeo = new THREE.CapsuleGeometry(0.055, 0.09, 4, 7);
@@ -44,15 +46,19 @@ export function createNPCSharedResources(): NPCSharedResources {
   const badgeMat = new THREE.MeshBasicMaterial({
     color: 0x38d39f, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false,
   });
-  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x262a2e, roughness: 0.78 });
+  const shadowGeo = new THREE.CircleGeometry(0.38, 12);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: 0x090e12, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
+  });
+  const shoeMat = new THREE.MeshLambertMaterial({ color: 0x262a2e });
 
   return {
     torsoGeo, pelvisGeo, neckGeo, headGeo, hairGeo, shoulderGeo, armGeo, handGeo, legGeo, shoeGeo,
-    badgeGeo, badgeMat, shoeMat,
+    badgeGeo, badgeMat, shadowGeo, shadowMat, shoeMat,
     dispose: () => {
       torsoGeo.dispose(); pelvisGeo.dispose(); neckGeo.dispose(); headGeo.dispose(); hairGeo.dispose();
       shoulderGeo.dispose(); armGeo.dispose(); handGeo.dispose(); legGeo.dispose(); shoeGeo.dispose();
-      badgeGeo.dispose(); badgeMat.dispose(); shoeMat.dispose();
+      badgeGeo.dispose(); badgeMat.dispose(); shadowGeo.dispose(); shadowMat.dispose(); shoeMat.dispose();
     },
   };
 }
@@ -68,10 +74,10 @@ export function buildNPCModelRig(
   const bodyGroup = new THREE.Group();
   bodyGroup.position.y = 0.745;
 
-  const shirtMat = new THREE.MeshStandardMaterial({ color: def.shirtColor, roughness: 0.82 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: def.pantsColor, roughness: 0.88 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: def.skinColor, roughness: 0.76 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: def.hairColor, roughness: 0.88 });
+  const shirtMat = new THREE.MeshLambertMaterial({ color: def.shirtColor });
+  const pantsMat = new THREE.MeshLambertMaterial({ color: def.pantsColor });
+  const skinMat = new THREE.MeshLambertMaterial({ color: def.skinColor });
+  const hairMat = new THREE.MeshLambertMaterial({ color: def.hairColor });
   disposables.push(shirtMat, pantsMat, skinMat, hairMat);
 
   const pelvis = new THREE.Mesh(shared.pelvisGeo, pantsMat);
@@ -81,7 +87,6 @@ export function buildNPCModelRig(
   const torso = new THREE.Mesh(shared.torsoGeo, shirtMat);
   torso.position.y = 0.31;
   torso.scale.set(1.12, 1, 0.72);
-  torso.castShadow = true;
   torso.receiveShadow = true;
 
   const neck = new THREE.Mesh(shared.neckGeo, skinMat);
@@ -90,33 +95,31 @@ export function buildNPCModelRig(
   const head = new THREE.Mesh(shared.headGeo, skinMat);
   head.position.y = 0.71;
   head.scale.set(0.95, 1.05, 1.0);
-  head.castShadow = true;
 
   const hair = new THREE.Mesh(shared.hairGeo, hairMat);
   hair.position.set(0, 0.725, -0.01);
   hair.scale.set(0.99, 1.02, 1.04);
 
+  // Arms seated flush against the rounded torso shoulder line with matching sleeve color
   const buildArm = (x: number): THREE.Group => {
     const pivot = new THREE.Group();
-    pivot.position.set(x, 0.45, 0);
+    pivot.position.set(x, 0.43, 0);
     const sh = new THREE.Mesh(shared.shoulderGeo, shirtMat);
     const limb = new THREE.Mesh(shared.armGeo, shirtMat);
-    limb.position.y = -0.22;
-    limb.castShadow = true;
+    limb.position.y = -0.19;
     const hand = new THREE.Mesh(shared.handGeo, skinMat);
-    hand.position.y = -0.45;
+    hand.position.y = -0.39;
     pivot.add(sh, limb, hand);
     return pivot;
   };
-  const armL = buildArm(-0.25);
-  const armR = buildArm(0.25);
+  const armL = buildArm(-0.205);
+  const armR = buildArm(0.205);
 
   const buildLeg = (x: number): THREE.Group => {
     const pivot = new THREE.Group();
     pivot.position.set(x, -0.02, 0);
     const limb = new THREE.Mesh(shared.legGeo, pantsMat);
     limb.position.y = -0.34;
-    limb.castShadow = true;
     const shoe = new THREE.Mesh(shared.shoeGeo, shared.shoeMat);
     shoe.position.set(0, -0.68, 0.04); // NPC forward is +Z
     shoe.rotation.x = Math.PI / 2;
@@ -129,11 +132,15 @@ export function buildNPCModelRig(
 
   bodyGroup.add(pelvis, torso, neck, head, hair, armL, armR, legL, legR);
 
+  const shadow = new THREE.Mesh(shared.shadowGeo, shared.shadowMat);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.056;
+
   const badge = new THREE.Mesh(shared.badgeGeo, shared.badgeMat);
   badge.rotation.x = -Math.PI / 2;
-  badge.position.y = 0.03;
+  badge.position.y = 0.062;
   badge.visible = false;
 
-  group.add(bodyGroup, badge);
+  group.add(bodyGroup, shadow, badge);
   return { group, bodyGroup, armL, armR, legL, legR, badge };
 }

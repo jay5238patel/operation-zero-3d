@@ -20,7 +20,7 @@ export class DebugHUD {
     statusDot.setAttribute('aria-hidden', 'true');
 
     const statusText = document.createElement('span');
-    statusText.textContent = 'Piece 6.5: BGMI UI & Visuals Ready';
+    statusText.textContent = 'Piece 6.6: Smooth & Enterable';
 
     statusLine.append(statusDot, statusText);
 

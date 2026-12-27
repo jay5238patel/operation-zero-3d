@@ -25,6 +25,7 @@ export class WorldTextures {
   public readonly sidewalk: THREE.CanvasTexture;
   public readonly roadH: THREE.CanvasTexture;
   public readonly roadV: THREE.CanvasTexture;
+  public readonly intersection: THREE.CanvasTexture;
   public readonly marketPlaza: THREE.CanvasTexture;
   public readonly stuccoWall: THREE.CanvasTexture;
   public readonly officeFacade: THREE.CanvasTexture;
@@ -39,13 +40,14 @@ export class WorldTextures {
     this.sidewalk = this.buildSidewalk();
     this.roadH = this.buildRoad(true);
     this.roadV = this.buildRoad(false);
+    this.intersection = this.buildIntersection();
     this.marketPlaza = this.buildMarketPlaza();
     this.stuccoWall = finalizeTexture(paintStuccoWallCanvas(), 1, 1);
     this.officeFacade = finalizeTexture(paintOfficeFacadeCanvas(), 1, 1);
     this.roofTile = finalizeTexture(paintRoofTileCanvas(), 2, 2);
     this.bark = finalizeTexture(paintBarkCanvas(), 1, 2);
     this.all = [
-      this.grass, this.concretePad, this.sidewalk, this.roadH, this.roadV,
+      this.grass, this.concretePad, this.sidewalk, this.roadH, this.roadV, this.intersection,
       this.marketPlaza, this.stuccoWall, this.officeFacade, this.roofTile, this.bark,
     ];
   }
@@ -131,6 +133,26 @@ export class WorldTextures {
         ctx.fillRect(124, 20, 8, 88);
         ctx.fillRect(124, 148, 8, 88);
       }
+    }
+    return finalizeTexture(c, 1, 1);
+  }
+
+  private buildIntersection(): THREE.CanvasTexture {
+    const [c, ctx] = makeTexCanvas(256, 256);
+    if (ctx) {
+      ctx.fillStyle = '#363a3e';
+      ctx.fillRect(0, 0, 256, 256);
+      sprinkleNoise(ctx, 256, 256, 950, 199, 'rgba(22, 24, 28, 0.3)', 'rgba(110, 116, 122, 0.16)', 2);
+      // Subtle crisp corner stop-bar edge markings (no clashing lane stripes)
+      ctx.fillStyle = 'rgba(232, 234, 228, 0.45)';
+      ctx.fillRect(10, 0, 6, 14);
+      ctx.fillRect(240, 0, 6, 14);
+      ctx.fillRect(10, 242, 6, 14);
+      ctx.fillRect(240, 242, 6, 14);
+      ctx.fillRect(0, 10, 14, 6);
+      ctx.fillRect(0, 240, 14, 6);
+      ctx.fillRect(242, 10, 14, 6);
+      ctx.fillRect(242, 240, 14, 6);
     }
     return finalizeTexture(c, 1, 1);
   }

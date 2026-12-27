@@ -38,8 +38,16 @@ function bootstrap(): void {
   const playerModel = new PlayerModel();
   engine.scene.add(playerModel.group);
 
-  const playerController = new PlayerController(testGround.group);
-  const thirdPersonCamera = new ThirdPersonCamera(engine.camera, playerController.obstacles);
+  const playerController = new PlayerController(
+    testGround.group,
+    townDistrict.circleColliders,
+    townDistrict.enterables.dynamicColliders,
+  );
+  const thirdPersonCamera = new ThirdPersonCamera(
+    engine.camera,
+    playerController.obstacles,
+    townDistrict.enterables.dynamicColliders,
+  );
   const touchControls = new TouchControls(container);
 
   const memoryStore = new MemoryStore();
@@ -48,7 +56,10 @@ function bootstrap(): void {
   const healthSystem = new HealthSystem(memoryStore, () => survivalSystem.getIllnessSeconds());
   const layoutStore = new ButtonLayoutStore(memoryStore);
   const survivalModal = new SurvivalModalUI(container, survivalSystem);
-  const layoutCustomizer = new LayoutCustomizerUI(container, layoutStore);
+  const layoutCustomizer = new LayoutCustomizerUI(container, layoutStore, {
+    getQuality: () => engine.getGraphicsQuality(),
+    setQuality: (q) => engine.setGraphicsQuality(q),
+  });
   const livingWorld = new LivingWorldWiring(container, engine.renderer, engine.scene, testGround.group, townDistrict, memoryStore);
 
   const isOverlayOpen = (): boolean =>
@@ -59,7 +70,12 @@ function bootstrap(): void {
     livingWorld.isOverlayOpen();
 
   const triggerStationInteract = (): void => {
-    if (isOverlayOpen() || livingWorld.tryInspectNpc()) return;
+    if (isOverlayOpen()) return;
+    if (livingWorld.tryInteractDoor(playerController.state.position)) {
+      survivalHud.setDoorFeedback(livingWorld.getDoorFeedback());
+      return;
+    }
+    if (livingWorld.tryInspectNpc()) return;
     const prompt = survivalStations.getActivePrompt();
     if (!prompt) return;
     if (prompt.id === 'oddjob_pickup') survivalSystem.pickupCrate();
@@ -106,10 +122,10 @@ function bootstrap(): void {
       getOfficeOpen: () => livingWorld.isOfficeOpen(),
     },
   );
-  miniMap.attachLogbookButton(spyLogbook.getToggleButton());
+  livingWorld.attachTopBarActions(spyLogbook.getToggleButton(), miniMap.getSettingsButton());
   livingWorld.bindJumpRedraw(() => {
     livingWorld.syncStatic(playerController.state);
-    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt()));
+    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position));
     miniMap.forceRedraw(playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
   });
 
@@ -127,7 +143,7 @@ function bootstrap(): void {
     playerModel.update(0.016, playerController.state);
     survivalStations.update(0.016, playerController.state, survivalSystem.isCarryingCrate());
     livingWorld.syncStatic(playerController.state);
-    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt()));
+    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position));
     thirdPersonCamera.snap(playerController.state);
     survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
@@ -193,16 +209,15 @@ function bootstrap(): void {
     playerModel.update(deltaSeconds, playerController.state);
     thirdPersonCamera.update(deltaSeconds, playerController.state);
     livingWorld.update(deltaSeconds, playerController.state, engine.camera);
-    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt()));
+    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position));
+    survivalHud.setDoorFeedback(livingWorld.getDoorFeedback());
     survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
     miniMap.update(deltaSeconds, playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
     debugHud.update(deltaSeconds);
   });
 
-  const handleVisibilityChange = (): void => {
-    if (document.hidden) void memoryStore.flush(true);
-  };
+  const handleVisibilityChange = (): void => { if (document.hidden) void memoryStore.flush(true); };
   document.addEventListener('visibilitychange', handleVisibilityChange);
   engine.start();
 
@@ -210,29 +225,14 @@ function bootstrap(): void {
     disposed = true;
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     window.removeEventListener('keydown', handleInteractKey);
-    unsubscribeSurvivalHud();
-    unsubscribeHealthHud();
-    unsubscribeLayouts();
+    unsubscribeSurvivalHud(); unsubscribeHealthHud(); unsubscribeLayouts();
     void memoryStore.flush(true);
-    livingWorld.dispose();
-    layoutCustomizer.dispose();
-    miniMap.dispose();
-    healthBar.dispose();
-    healthSystem.dispose();
-    layoutStore.dispose();
-    survivalModal.dispose();
-    survivalHud.dispose();
-    survivalSystem.dispose();
-    survivalStations.dispose();
-    spyLogbook.dispose();
-    memoryStore.dispose();
-    touchControls.dispose();
-    thirdPersonCamera.dispose();
-    playerController.dispose();
-    playerModel.dispose();
-    debugHud.dispose();
-    testGround.dispose();
-    engine.dispose();
+    const disposables = [
+      livingWorld, layoutCustomizer, miniMap, healthBar, healthSystem, layoutStore,
+      survivalModal, survivalHud, survivalSystem, survivalStations, spyLogbook, memoryStore,
+      touchControls, thirdPersonCamera, playerController, playerModel, debugHud, testGround, engine,
+    ];
+    for (let i = 0; i < disposables.length; i += 1) disposables[i].dispose();
   });
 }
 

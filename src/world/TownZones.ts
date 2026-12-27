@@ -116,13 +116,13 @@ export const MARKET_WAYPOINTS: ReadonlyArray<ZonePoint> = [
   { x: 8.5, z: -27.0 },
 ];
 
-/** Clear benches/paths inside Public Park. */
+/** Clear benches/paths inside Public Park (offset away from bench seats and fountain rim). */
 export const PARK_WAYPOINTS: ReadonlyArray<ZonePoint> = [
-  { x: -9.5, z: 27.5 },
-  { x: -6.0, z: 35.5 },
-  { x: 0.0, z: 26.5 },
-  { x: 6.0, z: 35.5 },
-  { x: 9.5, z: 27.5 },
+  { x: -9.5, z: 27.2 },
+  { x: -6.5, z: 33.4 },
+  { x: 0.0, z: 26.2 },
+  { x: 6.5, z: 33.4 },
+  { x: 9.5, z: 27.2 },
 ];
 
 /** Open walkway transit hub on the outer yard ring to avoid central obstacles. */

@@ -10,15 +10,22 @@ import {
   type ProfileLayout,
 } from './ButtonLayoutDefaults';
 import type { ButtonLayoutStore } from './ButtonLayoutStore';
+import type { GraphicsQuality } from '../core/GraphicsSettings';
 import { createControlIcon } from './ControlIcons';
 import { buildCustomizerPanel, type CustomizerPanelRefs } from './CustomizerPanel';
 import { el } from './LogbookBackupTab';
+
+export interface GraphicsToggleHooks {
+  getQuality: () => GraphicsQuality;
+  setQuality: (quality: GraphicsQuality) => { antialiasPendingReload: boolean };
+}
 
 const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'wheel'];
 
 /** BGMI-style interactive drag-and-drop Controls Layout Customizer with On-Foot, Car, and Aeroplane profiles. */
 export class LayoutCustomizerUI {
   private readonly store: ButtonLayoutStore;
+  private readonly graphicsHooks?: GraphicsToggleHooks;
   private readonly overlay: HTMLDivElement;
   private readonly stage: HTMLDivElement;
   private readonly panel: CustomizerPanelRefs;
@@ -36,8 +43,9 @@ export class LayoutCustomizerUI {
   private dragOffsetX = 0;
   private dragOffsetY = 0;
 
-  constructor(container: HTMLElement, store: ButtonLayoutStore) {
+  constructor(container: HTMLElement, store: ButtonLayoutStore, graphicsHooks?: GraphicsToggleHooks) {
     this.store = store;
+    this.graphicsHooks = graphicsHooks;
 
     this.overlay = el('div', 'oz-cust-overlay');
     this.overlay.setAttribute('role', 'dialog');
@@ -55,18 +63,18 @@ export class LayoutCustomizerUI {
       onSelectProfile: (id) => this.switchProfile(id),
       onChangeScale: (val) => this.updateSelected('scale', val),
       onChangeOpacity: (val) => this.updateSelected('opacity', val),
+      onToggleGraphics: (q) => this.handleGraphicsToggle(q),
       onReset: () => this.handleReset(),
       onSave: () => void this.handleSaveAndExit(),
     });
 
     this.overlay.append(this.stage, this.panel.panel);
     container.appendChild(this.overlay);
+    this.syncGraphicsButtons(false);
     this.bindEvents();
   }
 
-  public isOpen(): boolean {
-    return this.openState;
-  }
+  public isOpen(): boolean { return this.openState; }
 
   public open(profile: ControlProfileId = 'onFoot'): void {
     this.activeOrientation = this.store.currentOrientation;
@@ -79,7 +87,20 @@ export class LayoutCustomizerUI {
     this.openState = true;
     this.overlay.classList.add('oz-cust-overlay--open');
     window.dispatchEvent(new Event('blur'));
+    this.syncGraphicsButtons(false);
     this.switchProfile(profile);
+  }
+
+  private handleGraphicsToggle(quality: GraphicsQuality): void {
+    if (!this.graphicsHooks) return;
+    this.syncGraphicsButtons(this.graphicsHooks.setQuality(quality).antialiasPendingReload);
+  }
+
+  private syncGraphicsButtons(pendingReload: boolean): void {
+    const q = this.graphicsHooks?.getQuality() ?? 'smooth';
+    this.panel.gfxSmoothBtn.classList.toggle('oz-cust-tab--active', q === 'smooth');
+    this.panel.gfxSharpBtn.classList.toggle('oz-cust-tab--active', q === 'sharp');
+    this.panel.gfxHintEl.textContent = pendingReload ? 'Reload for AA change' : q === 'smooth' ? '1.0x DPR · Fast' : 'Up to 1.5x DPR';
   }
 
   public close(): void {
@@ -99,9 +120,7 @@ export class LayoutCustomizerUI {
 
   private switchProfile(profile: ControlProfileId): void {
     this.activeProfile = profile;
-    for (const [id, btn] of this.panel.tabBtns) {
-      btn.classList.toggle('oz-cust-tab--active', id === profile);
-    }
+    for (const [id, btn] of this.panel.tabBtns) btn.classList.toggle('oz-cust-tab--active', id === profile);
     const defs = PROFILE_CONTROL_DEFS[profile];
     this.selectedId = defs[0].id;
     this.renderStage(defs);
@@ -183,9 +202,7 @@ export class LayoutCustomizerUI {
   }
 
   private handleReset(): void {
-    this.drafts[this.activeProfile] = cloneProfileLayout(
-      this.store.getDefaultProfileLayout(this.activeProfile, this.activeOrientation),
-    );
+    this.drafts[this.activeProfile] = cloneProfileLayout(this.store.getDefaultProfileLayout(this.activeProfile, this.activeOrientation));
     this.renderStage(PROFILE_CONTROL_DEFS[this.activeProfile]);
     this.syncSliders();
   }
@@ -202,14 +219,12 @@ export class LayoutCustomizerUI {
       const pe = e as PointerEvent;
       if (this.dragPointerId === null || pe.pointerId !== this.dragPointerId || !this.dragId) return;
       pe.preventDefault();
-      const vw = Math.max(window.innerWidth, 1);
-      const vh = Math.max(window.innerHeight, 1);
       const current = this.drafts[this.activeProfile][this.dragId];
       if (!current) return;
       const next = clampPlacement({
         ...current,
-        x: ((pe.clientX - this.dragOffsetX) / vw) * 100,
-        y: ((pe.clientY - this.dragOffsetY) / vh) * 100,
+        x: ((pe.clientX - this.dragOffsetX) / Math.max(window.innerWidth, 1)) * 100,
+        y: ((pe.clientY - this.dragOffsetY) / Math.max(window.innerHeight, 1)) * 100,
       });
       this.drafts[this.activeProfile][this.dragId] = next;
       const node = this.itemEls.get(this.dragId);
@@ -220,12 +235,8 @@ export class LayoutCustomizerUI {
     };
     this.listen(window, 'pointerup', endDrag);
     this.listen(window, 'pointercancel', endDrag);
-    this.listen(window, 'keydown', (e) => {
-      if (this.openState && (e as KeyboardEvent).key === 'Escape') { e.preventDefault(); this.close(); }
-    });
-    this.listen(window, 'resize', () => {
-      if (this.openState && this.store.currentOrientation !== this.activeOrientation) this.open(this.activeProfile);
-    });
+    this.listen(window, 'keydown', (e) => { if (this.openState && (e as KeyboardEvent).key === 'Escape') { e.preventDefault(); this.close(); } });
+    this.listen(window, 'resize', () => { if (this.openState && this.store.currentOrientation !== this.activeOrientation) this.open(this.activeProfile); });
   }
 
   private listen(t: EventTarget, type: string, fn: EventListener): void {

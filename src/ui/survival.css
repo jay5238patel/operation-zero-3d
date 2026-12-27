@@ -151,26 +151,28 @@
 
 .oz-use-btn {
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 154px);
-  right: calc(env(safe-area-inset-right, 0px) + 16px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
   z-index: 42;
   display: none;
   align-items: center;
   justify-content: center;
   gap: 5px;
   min-width: 112px;
-  max-width: 162px;
-  padding: 7px 11px;
+  max-width: 210px;
+  padding: 6px 13px;
   border-radius: 999px;
-  border: 1.5px solid rgba(56, 211, 159, 0.72);
-  background: rgba(12, 22, 26, 0.86);
+  border: 1.5px solid rgba(56, 211, 159, 0.78);
+  background: rgba(12, 22, 26, 0.88);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #f4f7f9;
   font-family: inherit;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -178,8 +180,20 @@
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
-  transition: transform 0.08s ease, background-color 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.oz-use-btn--locked {
+  border-color: rgba(239, 83, 80, 0.82);
+  background: rgba(34, 14, 16, 0.9);
+  color: #ffb8b5;
+}
+
+.oz-use-btn--locked .oz-use-btn__icon {
+  color: #ef5350;
 }
 
 .oz-use-btn__icon {
@@ -195,8 +209,8 @@
 }
 
 .oz-use-btn--visible { display: flex; }
-.oz-use-btn:active { transform: scale(0.96); background: rgba(56, 211, 159, 0.3); }
-.oz-use-btn.oz-placed:active { transform: translate(-50%, -50%) scale(calc(var(--oz-scale, 1) * 0.94)); }
+.oz-use-btn:active { transform: translateX(-50%) scale(0.95); background: rgba(56, 211, 159, 0.3); }
+.oz-use-btn--locked:active { background: rgba(239, 83, 80, 0.28); }
 
 .oz-surv-overlay {
   position: fixed;
@@ -310,32 +324,33 @@
 
 @media (max-width: 480px) {
   .oz-surv-hud {
-    top: calc(max(10px, env(safe-area-inset-top)) + 80px);
-    left: max(10px, env(safe-area-inset-left));
-    width: 164px;
-    padding: 6px 8px;
-    gap: 4px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+    left: max(8px, env(safe-area-inset-left));
+    width: 158px;
+    padding: 5px 7px;
+    gap: 3px;
   }
 
   .oz-use-btn {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 146px);
-    right: calc(env(safe-area-inset-right, 0px) + 14px);
-    min-width: 132px;
-    font-size: 10px;
-    padding: 7px 10px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+    left: 50%;
+    right: auto;
+    min-width: 118px;
+    font-size: 9.8px;
+    padding: 6px 12px;
   }
 
   .oz-surv-toast {
-    top: calc(max(10px, env(safe-area-inset-top)) + 236px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 190px);
     max-width: calc(100vw - 24px);
   }
 }
 
 @media (max-height: 460px) {
   .oz-surv-hud {
-    top: calc(max(8px, env(safe-area-inset-top)) + 48px);
+    top: calc(max(8px, env(safe-area-inset-top)) + 44px);
     left: max(10px, env(safe-area-inset-left));
-    width: 204px;
+    width: 196px;
     padding: 4px 8px;
     gap: 3px;
     border-radius: 8px;
@@ -363,15 +378,16 @@
   .oz-surv-tag { font-size: 7.5px; padding: 1px 4px; }
 
   .oz-surv-toast {
-    top: calc(max(8px, env(safe-area-inset-top)) + 34px);
+    top: calc(max(8px, env(safe-area-inset-top)) + 36px);
     max-width: min(300px, calc(100vw - 490px));
   }
 
   .oz-use-btn {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 132px);
-    right: calc(env(safe-area-inset-right, 0px) + 14px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 64px);
+    left: 50%;
+    right: auto;
     min-width: 112px;
-    padding: 6px 10px;
+    padding: 5px 12px;
     font-size: 9.5px;
   }
 

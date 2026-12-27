@@ -14,6 +14,7 @@ export interface SpyWatchCallbacks {
 export class SpyWatchUI {
   private readonly clock: CalendarClock;
   private readonly callbacks: SpyWatchCallbacks;
+  private readonly topBar: HTMLDivElement;
   private readonly pillBtn: HTMLButtonElement;
   private readonly pillDot: HTMLSpanElement;
   private readonly pillText: HTMLSpanElement;
@@ -37,6 +38,7 @@ export class SpyWatchUI {
     this.clock = clock;
     this.callbacks = callbacks;
 
+    this.topBar = el('div', 'oz-top-bar');
     this.pillBtn = el('button', 'oz-watch-pill');
     this.pillBtn.type = 'button';
     this.pillBtn.setAttribute('aria-haspopup', 'dialog');
@@ -46,6 +48,7 @@ export class SpyWatchUI {
     this.pillText = el('span', '', 'SAT · 12:00 PM');
     this.pillMode = el('span', 'oz-watch-pill__mode', 'REAL');
     this.pillBtn.append(this.pillDot, this.pillText, this.pillMode);
+    this.topBar.appendChild(this.pillBtn);
 
     this.overlay = el('div', 'oz-watch-overlay');
     this.overlay.setAttribute('role', 'dialog');
@@ -99,7 +102,7 @@ export class SpyWatchUI {
     body.append(readout, modeRow, presetGrid, syncBtn, this.modalPopEl);
     modal.append(header, body);
     this.overlay.appendChild(modal);
-    container.append(this.pillBtn, this.overlay);
+    container.append(this.topBar, this.overlay);
 
     const stop = (e: Event): void => e.stopPropagation();
     for (let i = 0; i < STOP_EVENTS.length; i += 1) {
@@ -125,6 +128,12 @@ export class SpyWatchUI {
     this.refresh(true);
     this.positionPill();
     window.requestAnimationFrame(this.positionPill);
+  }
+
+  /** Attaches LOGBOOK and settings buttons beside the Spy Watch pill inside the compact top bar. */
+  public attachTopBarActions(logbookBtn: HTMLButtonElement, settingsBtn: HTMLButtonElement): void {
+    this.topBar.append(logbookBtn, settingsBtn);
+    this.positionPill();
   }
 
   public isOpen(): boolean {
@@ -179,7 +188,7 @@ export class SpyWatchUI {
   public dispose(): void {
     for (let i = 0; i < this.cleanups.length; i += 1) this.cleanups[i]();
     this.cleanups.length = 0;
-    this.pillBtn.remove();
+    this.topBar.remove();
     this.overlay.remove();
   }
 
@@ -188,16 +197,16 @@ export class SpyWatchUI {
     window.requestAnimationFrame(this.positionPill);
   };
 
-  /** Places Watch pill cleanly at top-center in landscape, or just below HUD columns in narrow portrait. */
+  /** Places top pill bar centered at top edge in landscape, or cleanly beneath top HUD row in portrait. */
   private readonly positionPill = (): void => {
     if (window.innerWidth >= 560) {
-      this.pillBtn.style.top = '';
+      this.topBar.style.top = '';
       return;
     }
     const survRect = document.querySelector<HTMLElement>('.oz-surv-hud')?.getBoundingClientRect();
-    const statusRect = document.querySelector<HTMLElement>('.oz-status')?.getBoundingClientRect();
-    const bottom = Math.max(survRect?.bottom ?? 228, statusRect?.bottom ?? 232);
-    this.pillBtn.style.top = `${Math.ceil(bottom + 8)}px`;
+    const mapRect = document.querySelector<HTMLElement>('.oz-minimap')?.getBoundingClientRect();
+    const bottom = Math.max(survRect?.bottom ?? 162, mapRect?.bottom ?? 120);
+    this.topBar.style.top = `${Math.ceil(bottom + 6)}px`;
   };
 
   private listen(t: EventTarget, type: string, fn: EventListener): void {
