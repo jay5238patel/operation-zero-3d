@@ -32,6 +32,7 @@ Before pushing any commit:
 4. **Zero-Money Survival** — Stamina, hunger, cash-free survival loop, basic world interactions *(Complete after Piece 4 commit)*
 5. **BGMI Tactical HUD, Mini-Map & Customizer** — Health/Boost bar, icon-only SVG action controls, live Mini-Map & full tactical map, drag-and-drop button layout customizer (On-Foot, Car, Aeroplane profiles) *(Complete after Piece 5 commit)*
 6. **Real-Calendar NPCs** — Time-of-day / calendar-driven NPC schedules and state machines *(Complete after Piece 6 commit)*
+6.5. **BGMI Controls, HUD Fixes & Realistic 3D Visuals** — Authentic translucent BGMI controls with Auto-Sprint Lock, landscape overlap fix, grounded fading entrance signs, high-contrast HP bar, ACES/sky dome/fog atmosphere, procedural CanvasTextures, smooth articulated player/NPC humanoids, and upgraded TownDistrict *(Complete after Piece 6.5 commit)*
 7. **Stealth Training** — Crouch/sneak, line-of-sight cones, noise/alert detection, training drills
 8. **Realistic Vehicle Driving School** — Car physics, steering/pedals/handbrake, driving yard & lessons
 9. **Realistic Flying School** — Aircraft physics, HUD instruments, runway takeoff/landing lessons

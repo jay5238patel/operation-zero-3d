@@ -309,24 +309,33 @@
 }
 
 @media (max-width: 480px) {
+  .oz-surv-hud {
+    top: calc(max(10px, env(safe-area-inset-top)) + 80px);
+    left: max(10px, env(safe-area-inset-left));
+    width: 164px;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
   .oz-use-btn {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 146px);
     right: calc(env(safe-area-inset-right, 0px) + 14px);
-    min-width: 148px;
-    font-size: 10.5px;
-    padding: 8px 10px;
+    min-width: 132px;
+    font-size: 10px;
+    padding: 7px 10px;
   }
 
   .oz-surv-toast {
-    top: calc(max(12px, env(safe-area-inset-top)) + 258px);
-    max-width: calc(100vw - 28px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 236px);
+    max-width: calc(100vw - 24px);
   }
 }
 
 @media (max-height: 460px) {
   .oz-surv-hud {
+    top: calc(max(8px, env(safe-area-inset-top)) + 48px);
     left: max(10px, env(safe-area-inset-left));
-    width: 206px;
+    width: 204px;
     padding: 4px 8px;
     gap: 3px;
     border-radius: 8px;
@@ -354,8 +363,8 @@
   .oz-surv-tag { font-size: 7.5px; padding: 1px 4px; }
 
   .oz-surv-toast {
-    top: max(8px, env(safe-area-inset-top));
-    max-width: min(300px, calc(100vw - 500px));
+    top: calc(max(8px, env(safe-area-inset-top)) + 34px);
+    max-width: min(300px, calc(100vw - 490px));
   }
 
   .oz-use-btn {

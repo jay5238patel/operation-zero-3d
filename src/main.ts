@@ -33,7 +33,7 @@ function bootstrap(): void {
 
   // Build stations & town colliders BEFORE PlayerController so BoxGeometry props become colliders
   const survivalStations = new SurvivalStations(engine.scene, testGround.group);
-  const townDistrict = new TownDistrict(engine.scene, testGround.group);
+  const townDistrict = new TownDistrict(engine.scene, testGround.group, testGround.textures);
 
   const playerModel = new PlayerModel();
   engine.scene.add(playerModel.group);
@@ -49,7 +49,7 @@ function bootstrap(): void {
   const layoutStore = new ButtonLayoutStore(memoryStore);
   const survivalModal = new SurvivalModalUI(container, survivalSystem);
   const layoutCustomizer = new LayoutCustomizerUI(container, layoutStore);
-  const livingWorld = new LivingWorldWiring(container, engine.scene, testGround.group, townDistrict, memoryStore);
+  const livingWorld = new LivingWorldWiring(container, engine.renderer, engine.scene, testGround.group, townDistrict, memoryStore);
 
   const isOverlayOpen = (): boolean =>
     spyLogbook.isOpen() ||
@@ -189,11 +189,11 @@ function bootstrap(): void {
     survivalSystem.update(deltaSeconds, playerController.state);
     healthSystem.update(deltaSeconds, survivalSystem.getIllnessSeconds());
     survivalStations.update(deltaSeconds, playerController.state, survivalSystem.isCarryingCrate());
-    livingWorld.update(deltaSeconds, playerController.state);
-    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt()));
     movementHook.update(deltaSeconds, playerController.state);
     playerModel.update(deltaSeconds, playerController.state);
     thirdPersonCamera.update(deltaSeconds, playerController.state);
+    livingWorld.update(deltaSeconds, playerController.state, engine.camera);
+    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt()));
     survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
     miniMap.update(deltaSeconds, playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());

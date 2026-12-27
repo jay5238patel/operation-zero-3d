@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WorldTextures } from './WorldTextures';
 
 interface ObstacleSpec {
   name: string;
@@ -9,63 +10,29 @@ interface ObstacleSpec {
   metalness: number;
 }
 
-const YARD_SIZE = 100;
-const GRID_REPEAT = 50; // 2m x 2m tactical grid cells
-const SKY_COLOR = 0xc5d8e8;
+const WORLD_GROUND_SIZE = 280;
+const YARD_PAD_SIZE = 28;
 
 const OBSTACLE_SPECS: readonly ObstacleSpec[] = [
-  {
-    name: 'CoverWallLow',
-    size: [5.5, 1.35, 0.85],
-    position: [-5.5, 0.675, 4.2],
-    color: 0x8f9496,
-    roughness: 0.9,
-    metalness: 0.05,
-  },
-  {
-    name: 'SupplyCrateA',
-    size: [2.2, 2.2, 2.2],
-    position: [4.8, 1.1, 3.6],
-    color: 0xc27b38,
-    roughness: 0.78,
-    metalness: 0.1,
-  },
-  {
-    name: 'TacticalContainer',
-    size: [6.2, 2.7, 2.6],
-    position: [-6.2, 1.35, -4.8],
-    color: 0x3b5868,
-    roughness: 0.55,
-    metalness: 0.35,
-  },
-  {
-    name: 'ObservationTowerBlock',
-    size: [3.2, 6.2, 3.2],
-    position: [6.0, 3.1, -6.5],
-    color: 0x6f777d,
-    roughness: 0.85,
-    metalness: 0.1,
-  },
-  {
-    name: 'ConcreteBarricade',
-    size: [3.4, 1.8, 1.8],
-    position: [0.2, 0.9, -1.2],
-    color: 0xa49b89,
-    roughness: 0.92,
-    metalness: 0.02,
-  },
+  { name: 'CoverWallLow', size: [5.5, 1.35, 0.85], position: [-5.5, 0.675, 4.2], color: 0x9b9e9c, roughness: 0.9, metalness: 0.04 },
+  { name: 'SupplyCrateA', size: [2.2, 2.2, 2.2], position: [4.8, 1.1, 3.6], color: 0xb9763a, roughness: 0.82, metalness: 0.08 },
+  { name: 'TacticalContainer', size: [6.2, 2.7, 2.6], position: [-6.2, 1.35, -4.8], color: 0x3b5868, roughness: 0.56, metalness: 0.34 },
+  { name: 'ObservationTowerBlock', size: [3.2, 6.2, 3.2], position: [6.0, 3.1, -6.5], color: 0x7a8084, roughness: 0.86, metalness: 0.08 },
+  { name: 'ConcreteBarricade', size: [3.4, 1.8, 1.8], position: [0.2, 0.9, -1.2], color: 0xb2a896, roughness: 0.92, metalness: 0.02 },
 ];
 
+/** Builds the natural grassy terrain, concrete yard pad, dashed asphalt road network, sidewalks, and training obstacles. */
 export class TestGround {
   public readonly group = new THREE.Group();
+  public readonly textures: WorldTextures;
   private readonly disposables: Array<{ dispose: () => void }> = [];
 
   constructor(scene: THREE.Scene) {
     this.group.name = 'TestGround';
+    this.textures = new WorldTextures();
 
-    this.configureAtmosphere(scene);
-    this.buildLighting();
-    this.buildFloor();
+    this.buildTerrain();
+    this.buildRoadsAndSidewalks();
     this.buildObstacles();
 
     scene.add(this.group);
@@ -73,114 +40,127 @@ export class TestGround {
 
   public dispose(): void {
     this.group.removeFromParent();
-    for (const resource of this.disposables) {
-      resource.dispose();
-    }
+    for (let i = 0; i < this.disposables.length; i += 1) this.disposables[i].dispose();
     this.disposables.length = 0;
+    this.textures.dispose();
   }
 
-  private configureAtmosphere(scene: THREE.Scene): void {
-    scene.background = new THREE.Color(SKY_COLOR);
-    scene.fog = new THREE.Fog(SKY_COLOR, 42, 130);
-  }
+  private buildTerrain(): void {
+    // Invisible 100x100 bounds marker keeps PlayerController playable extent at exactly [-49.2, 49.2]
+    const boundsGeo = new THREE.PlaneGeometry(100, 100);
+    const boundsMat = new THREE.MeshBasicMaterial({ visible: false });
+    const boundsMesh = new THREE.Mesh(boundsGeo, boundsMat);
+    boundsMesh.name = 'TrainingYardFloor';
+    boundsMesh.rotation.x = -Math.PI / 2;
+    this.group.add(boundsMesh);
+    this.disposables.push(boundsGeo, boundsMat);
 
-  private buildLighting(): void {
-    const skyAmbient = new THREE.HemisphereLight(0xeef6ff, 0x4b4f4a, 1.15);
-    skyAmbient.position.set(0, 40, 0);
-    this.group.add(skyAmbient);
-
-    const sunLight = new THREE.DirectionalLight(0xfff1d6, 2.3);
-    sunLight.position.set(22, 34, 18);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
-    sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 90;
-    const frustumHalf = 26;
-    sunLight.shadow.camera.left = -frustumHalf;
-    sunLight.shadow.camera.right = frustumHalf;
-    sunLight.shadow.camera.top = frustumHalf;
-    sunLight.shadow.camera.bottom = -frustumHalf;
-    sunLight.shadow.bias = -0.0005;
-    sunLight.shadow.normalBias = 0.03;
-    this.group.add(sunLight);
-  }
-
-  private createGridFloorTexture(): THREE.CanvasTexture {
-    const size = 256;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      // Matte concrete base
-      ctx.fillStyle = '#606b72';
-      ctx.fillRect(0, 0, size, size);
-
-      // Subtle inner tile shading for depth perception
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
-      ctx.fillRect(0, 0, size / 2, size / 2);
-      ctx.fillRect(size / 2, size / 2, size / 2, size / 2);
-
-      // Minor sub-grid line
-      ctx.strokeStyle = 'rgba(28, 36, 42, 0.28)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(size / 2, 0);
-      ctx.lineTo(size / 2, size);
-      ctx.moveTo(0, size / 2);
-      ctx.lineTo(size, size / 2);
-      ctx.stroke();
-
-      // Major 2m grid border
-      ctx.strokeStyle = 'rgba(220, 232, 240, 0.34)';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(0, 0, size, size);
-    }
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(GRID_REPEAT, GRID_REPEAT);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    return texture;
-  }
-
-  private buildFloor(): void {
-    const floorTexture = this.createGridFloorTexture();
-    const floorGeometry = new THREE.PlaneGeometry(YARD_SIZE, YARD_SIZE);
-    const floorMaterial = new THREE.MeshStandardMaterial({
-      map: floorTexture,
-      roughness: 0.92,
-      metalness: 0.04,
+    // Wide grassy terrain extends seamlessly into horizon fog
+    const grassGeo = new THREE.PlaneGeometry(WORLD_GROUND_SIZE, WORLD_GROUND_SIZE);
+    const grassMat = new THREE.MeshStandardMaterial({
+      map: this.textures.grass,
+      roughness: 0.96,
+      metalness: 0.0,
     });
-    const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
-    floorMesh.name = 'TrainingYardFloor';
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.receiveShadow = true;
-    this.group.add(floorMesh);
+    const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+    grassMesh.name = 'WorldGrassTerrain';
+    grassMesh.rotation.x = -Math.PI / 2;
+    grassMesh.receiveShadow = true;
+    this.group.add(grassMesh);
+    this.disposables.push(grassGeo, grassMat);
 
-    const padGeometry = new THREE.RingGeometry(2.6, 2.82, 48);
-    const padMaterial = new THREE.MeshBasicMaterial({
-      color: 0xe6edf2,
+    // Concrete training yard slab replacing old grey grid
+    const yardGeo = new THREE.PlaneGeometry(YARD_PAD_SIZE, YARD_PAD_SIZE);
+    const yardMat = new THREE.MeshStandardMaterial({
+      map: this.textures.concretePad,
+      roughness: 0.9,
+      metalness: 0.03,
+    });
+    const yardMesh = new THREE.Mesh(yardGeo, yardMat);
+    yardMesh.rotation.x = -Math.PI / 2;
+    yardMesh.position.y = 0.008;
+    yardMesh.receiveShadow = true;
+    this.group.add(yardMesh);
+
+    // Subtle crisp training center ring
+    const ringGeo = new THREE.RingGeometry(2.55, 2.74, 48);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xeef3f6,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.62,
       side: THREE.DoubleSide,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
-    const centerMarker = new THREE.Mesh(padGeometry, padMaterial);
+    const centerMarker = new THREE.Mesh(ringGeo, ringMat);
     centerMarker.rotation.x = -Math.PI / 2;
-    centerMarker.position.y = 0.02;
+    centerMarker.position.y = 0.022;
     this.group.add(centerMarker);
+    this.disposables.push(yardGeo, yardMat, ringGeo, ringMat);
+  }
 
-    this.disposables.push(floorTexture, floorGeometry, floorMaterial, padGeometry, padMaterial);
+  private buildRoadsAndSidewalks(): void {
+    const sidewalkMatBase = this.textures.sidewalk;
+
+    // Loop roads encircling the central training yard (x = ±20, z = ±20) + connector spurs
+    this.addRoadStrip(6.2, 46, -20, 0, false); // West avenue (Houses <-> Loop)
+    this.addRoadStrip(6.2, 46, 20, 0, false); // East avenue (Office <-> Loop)
+    this.addRoadStrip(46, 6.2, 0, -20, true); // North avenue (Market <-> Loop)
+    this.addRoadStrip(46, 6.2, 0, 20, true); // South avenue (Park <-> Loop)
+
+    // Sidewalk apron strips lining the outer yard ring
+    this.addSidewalk(2.2, 32, -16.1, 0, sidewalkMatBase);
+    this.addSidewalk(2.2, 32, 16.1, 0, sidewalkMatBase);
+    this.addSidewalk(34, 2.2, 0, -16.1, sidewalkMatBase);
+    this.addSidewalk(34, 2.2, 0, 16.1, sidewalkMatBase);
+
+    // Outer crosswalk/connector slabs linking avenues cleanly to the 4 district pads
+    this.addSidewalk(4.2, 7.2, -24.5, 0, sidewalkMatBase);
+    this.addSidewalk(4.2, 7.2, 24.5, 0, sidewalkMatBase);
+    this.addSidewalk(7.2, 4.2, 0, -24.2, sidewalkMatBase);
+    this.addSidewalk(7.2, 4.2, 0, 24.2, sidewalkMatBase);
+  }
+
+  private addRoadStrip(w: number, d: number, x: number, z: number, horizontal: boolean): void {
+    const base = horizontal ? this.textures.roadH : this.textures.roadV;
+    const tex = base.clone();
+    tex.needsUpdate = true;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    if (horizontal) tex.repeat.set(Math.max(1, Math.round(w / 7)), 1);
+    else tex.repeat.set(1, Math.max(1, Math.round(d / 7)));
+
+    const geo = new THREE.PlaneGeometry(w, d);
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, metalness: 0.04 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.012, z);
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    this.disposables.push(tex, geo, mat);
+  }
+
+  private addSidewalk(w: number, d: number, x: number, z: number, base: THREE.CanvasTexture): void {
+    const tex = base.clone();
+    tex.needsUpdate = true;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(Math.max(1, Math.round(w / 2.2)), Math.max(1, Math.round(d / 2.2)));
+
+    const geo = new THREE.PlaneGeometry(w, d);
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.016, z);
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    this.disposables.push(tex, geo, mat);
   }
 
   private buildObstacles(): void {
-    for (const spec of OBSTACLE_SPECS) {
+    for (let i = 0; i < OBSTACLE_SPECS.length; i += 1) {
+      const spec = OBSTACLE_SPECS[i];
       const geometry = new THREE.BoxGeometry(spec.size[0], spec.size[1], spec.size[2]);
       const material = new THREE.MeshStandardMaterial({
         color: spec.color,
@@ -193,7 +173,6 @@ export class TestGround {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
-
       this.disposables.push(geometry, material);
     }
   }

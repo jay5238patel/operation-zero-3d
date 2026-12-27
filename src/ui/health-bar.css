@@ -50,20 +50,20 @@
 .oz-hp-fill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #f4f8fa 0%, #d8f7ea 100%);
+  background: #f3f6f8;
   transition: width 0.16s ease, background-color 0.2s ease;
-  box-shadow: 0 0 8px rgba(244, 248, 250, 0.28);
+  box-shadow: 0 0 6px rgba(243, 246, 248, 0.38);
 }
 
 .oz-hp-fill--mid {
-  background: linear-gradient(90deg, #f5b942 0%, #ffd26e 100%);
-  box-shadow: 0 0 8px rgba(245, 185, 66, 0.4);
+  background: linear-gradient(90deg, #f5a623 0%, #ffcb57 100%);
+  box-shadow: 0 0 8px rgba(245, 166, 35, 0.48);
 }
 
 .oz-hp-fill--low {
-  background: linear-gradient(90deg, #ef5350 0%, #ff8582 100%);
-  animation: oz-hp-pulse 0.85s ease-in-out infinite;
-  box-shadow: 0 0 10px rgba(239, 83, 80, 0.65);
+  background: linear-gradient(90deg, #e53935 0%, #ff6b6b 100%);
+  animation: oz-hp-pulse 0.8s ease-in-out infinite;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.72);
 }
 
 .oz-hp-meta {

@@ -85,13 +85,13 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
   if (orientation === 'portrait') {
     return {
       onFoot: {
-        joystick: p(18, 78, 1, 0.92),
-        use: p(77, 65.5, 1, 0.95),
-        aim: p(62, 74, 1, 0.9),
-        sprint: p(77, 74, 1, 0.9),
-        jump: p(92, 74, 1, 0.92),
-        prone: p(77, 81.5, 1, 0.9),
-        crouch: p(92, 81.5, 1, 0.92),
+        joystick: p(18, 76, 1, 0.94),
+        use: p(76, 65.5, 1, 0.96),
+        aim: p(61, 74, 1, 0.94),
+        sprint: p(76, 74, 1, 0.94),
+        jump: p(91, 74, 1, 0.96),
+        prone: p(76, 82, 1, 0.94),
+        crouch: p(91, 82, 1, 0.96),
       },
       car: {
         steerLeft: p(15, 79, 1, 0.9),
@@ -116,13 +116,13 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
 
   return {
     onFoot: {
-      joystick: p(10, 73, 1, 0.92),
-      use: p(86, 52, 1, 0.95),
-      aim: p(79, 68, 1, 0.9),
-      sprint: p(86, 68, 1, 0.9),
-      jump: p(93, 68, 1, 0.92),
-      prone: p(86, 84, 1, 0.9),
-      crouch: p(93, 84, 1, 0.92),
+      joystick: p(10.5, 74, 1, 0.94),
+      use: p(84.5, 49, 1, 0.96),
+      aim: p(76.5, 66, 1, 0.94),
+      sprint: p(84.5, 66, 1, 0.94),
+      jump: p(92.5, 66, 1, 0.96),
+      prone: p(84.5, 83, 1, 0.94),
+      crouch: p(92.5, 83, 1, 0.96),
     },
     car: {
       steerLeft: p(9, 77, 1, 0.9),

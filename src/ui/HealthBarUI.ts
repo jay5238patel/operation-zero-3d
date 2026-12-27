@@ -75,7 +75,7 @@ export class HealthBarUI {
       this.hpVal.textContent = `HP ${hpInt}`;
     }
 
-    const tier = hpInt < 25 ? 'low' : hpInt < 50 ? 'mid' : 'high';
+    const tier = hpInt < 25 ? 'low' : hpInt <= 50 ? 'mid' : 'high';
     if (tier !== this.lastTier) {
       this.lastTier = tier;
       this.hpFill.className =

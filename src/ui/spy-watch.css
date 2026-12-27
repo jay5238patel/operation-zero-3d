@@ -238,19 +238,47 @@
   color: #a8d6ff;
 }
 
-/* Keep DebugHUD compact enough in 390px portrait and keep toasts below Spy Watch pill */
+/* Keep DebugHUD compact enough in 390px portrait and keep Spy Watch pill clear of DebugHUD & MiniMap */
 @media (max-width: 480px) {
+  .debug-hud {
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    min-width: 0;
+    max-width: calc(100vw - 144px);
+    padding: 6px 8px;
+    gap: 2px;
+  }
+
   .debug-hud__status {
-    font-size: 10.5px;
+    font-size: 9.2px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .debug-hud__metrics {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .debug-hud__row {
+    gap: 4px;
+    font-size: 9px;
   }
 
   .oz-watch-pill {
-    font-size: 10.5px;
-    padding: 4px 10px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+    left: max(10px, env(safe-area-inset-left));
+    transform: none;
+    font-size: 10px;
+    padding: 4px 9px;
+  }
+
+  .oz-watch-pill:active {
+    transform: scale(0.95);
   }
 
   .oz-surv-toast {
-    top: calc(max(12px, env(safe-area-inset-top)) + 278px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 236px);
   }
 }
 
@@ -262,7 +290,7 @@
   }
 
   .oz-surv-toast {
-    top: calc(max(8px, env(safe-area-inset-top)) + 36px);
+    top: calc(max(8px, env(safe-area-inset-top)) + 34px);
   }
 
   .oz-watch-modal {

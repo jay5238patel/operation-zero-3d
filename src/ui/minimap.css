@@ -211,28 +211,26 @@
   display: inline-block;
 }
 
-@media (max-height: 460px) {
+@media (max-width: 480px) {
   .oz-top-right-dock {
-    top: max(8px, env(safe-area-inset-top));
+    top: max(10px, env(safe-area-inset-top));
     right: max(10px, env(safe-area-inset-right));
     gap: 5px;
   }
 
   .oz-minimap {
-    width: 104px;
-    height: 104px;
+    width: 118px;
+    height: 118px;
   }
 
   .oz-dock-actions {
-    width: 104px;
+    width: 118px;
     gap: 4px;
   }
 
   .oz-dock-actions .oz-logbook-toggle {
-    font-size: 8.5px;
-    letter-spacing: 0.02em;
-    padding: 4px 4px;
-    gap: 3px;
+    font-size: 9px;
+    padding: 4px 5px;
   }
 
   .oz-dock-actions .oz-logbook-toggle__dot {
@@ -240,15 +238,62 @@
   }
 
   .oz-settings-btn {
-    width: 26px;
-    height: 23px;
+    width: 28px;
+    height: 24px;
+  }
+
+  .oz-status {
+    top: calc(max(10px, env(safe-area-inset-top)) + 157px);
+    right: max(10px, env(safe-area-inset-right));
+    width: 118px;
+    padding: 5px 7px;
+  }
+}
+
+@media (max-height: 460px) {
+  .oz-top-right-dock {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    gap: 4px;
+  }
+
+  .oz-minimap {
+    width: 96px;
+    height: 96px;
+  }
+
+  .oz-dock-actions {
+    width: 96px;
+    gap: 4px;
+  }
+
+  .oz-dock-actions .oz-logbook-toggle {
+    font-size: 8px;
+    letter-spacing: 0.02em;
+    padding: 3px 3px;
+    height: 22px;
+    gap: 2px;
+  }
+
+  .oz-dock-actions .oz-logbook-toggle__dot {
+    display: none;
+  }
+
+  .oz-settings-btn {
+    width: 24px;
+    height: 22px;
+  }
+
+  .oz-settings-btn svg {
+    width: 13px;
+    height: 13px;
   }
 
   .oz-status {
     top: max(8px, env(safe-area-inset-top));
-    right: 122px;
-    width: 126px;
-    padding: 5px 8px;
+    right: 114px;
+    width: 120px;
+    padding: 5px 7px;
   }
 
   .oz-map-modal {

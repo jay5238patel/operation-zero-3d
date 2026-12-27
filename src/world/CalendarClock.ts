@@ -199,8 +199,8 @@ export class CalendarClock {
 
   private applyLighting(alpha: number): void {
     const pal = DAYLIGHT_PALETTES[this.snapshot.phase];
-    if (this.scene.background instanceof THREE.Color) this.scene.background.lerp(pal.sky, alpha);
-    if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.lerp(pal.sky, alpha);
+    if (this.scene.background instanceof THREE.Color) this.scene.background.lerp(pal.horizon, alpha);
+    if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.lerp(pal.horizon, alpha);
     if (this.hemiLight) {
       this.hemiLight.color.lerp(pal.hemiSky, alpha);
       this.hemiLight.groundColor.lerp(pal.hemiGround, alpha);

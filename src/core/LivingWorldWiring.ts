@@ -6,6 +6,7 @@ import type { PlayerState } from '../player/PlayerController';
 import type { StationPrompt } from '../training/survival/SurvivalStations';
 import { NPCInspectUI } from '../ui/NPCInspectUI';
 import { SpyWatchUI } from '../ui/SpyWatchUI';
+import { Atmosphere } from '../world/Atmosphere';
 import { CalendarClock } from '../world/CalendarClock';
 import { TownDistrict } from '../world/TownDistrict';
 
@@ -13,10 +14,11 @@ export type ActiveInteractPrompt =
   | StationPrompt
   | { readonly id: string; readonly label: string; readonly actionLabel: string };
 
-/** Wires Piece #6 CalendarClock, TownDistrict, NPCManager, SpyWatchUI, and NPCInspectUI cleanly. */
+/** Wires Piece #6 CalendarClock, Atmosphere, TownDistrict, NPCManager, SpyWatchUI, and NPCInspectUI cleanly. */
 export class LivingWorldWiring {
   public readonly clock: CalendarClock;
   public readonly npcs: NPCManager;
+  public readonly atmosphere: Atmosphere;
   private readonly district: TownDistrict;
   private readonly spyWatch: SpyWatchUI;
   private readonly npcInspect: NPCInspectUI;
@@ -24,6 +26,7 @@ export class LivingWorldWiring {
 
   constructor(
     container: HTMLElement,
+    renderer: THREE.WebGLRenderer,
     scene: THREE.Scene,
     worldGroup: THREE.Group,
     district: TownDistrict,
@@ -35,13 +38,20 @@ export class LivingWorldWiring {
       memoryStore.markDirty(false);
       if (flushNow) void memoryStore.flush(false);
     });
-    this.district.setOfficeOpen(this.clock.getSnapshot().officeOpen);
-    this.npcs = new NPCManager(scene, memoryStore, this.clock.getSnapshot());
+    const initSnap = this.clock.getSnapshot();
+    this.atmosphere = new Atmosphere(renderer, scene, initSnap.phase);
+    this.district.setOfficeOpen(initSnap.officeOpen);
+    this.district.setNightGlow(this.atmosphere.nightGlow);
+
+    this.npcs = new NPCManager(scene, memoryStore, initSnap);
     this.npcInspect = new NPCInspectUI(container);
     this.spyWatch = new SpyWatchUI(container, this.clock, {
       getPopulationCounts: () => this.npcs.getPopulationCounts(),
       onTimeJump: () => {
-        this.district.setOfficeOpen(this.clock.getSnapshot().officeOpen);
+        const snap = this.clock.getSnapshot();
+        this.atmosphere.applyPhase(snap.phase, 1);
+        this.district.setOfficeOpen(snap.officeOpen);
+        this.district.setNightGlow(this.atmosphere.nightGlow);
         this.onJumpRedraw?.();
       },
     });
@@ -66,22 +76,35 @@ export class LivingWorldWiring {
   public applySavedMemory(memory: CharacterMemory, playerState: PlayerState): void {
     this.clock.applySavedState(memory.watchState);
     const snap = this.clock.getSnapshot();
+    this.atmosphere.applyPhase(snap.phase, 1);
     this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setNightGlow(this.atmosphere.nightGlow);
     this.npcs.update(0, snap, playerState);
     this.spyWatch.refresh(true);
   }
 
-  public update(deltaSeconds: number, playerState: PlayerState): void {
+  public update(deltaSeconds: number, playerState: PlayerState, camera: THREE.PerspectiveCamera): void {
     this.clock.update(deltaSeconds);
     const snap = this.clock.getSnapshot();
+    const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
+    this.atmosphere.applyPhase(snap.phase, 1 - Math.exp(-3.2 * dt));
+    this.atmosphere.followCamera(camera);
     this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setNightGlow(this.atmosphere.nightGlow);
+    this.district.updateSigns(camera);
     this.npcs.update(deltaSeconds, snap, playerState);
     this.spyWatch.refresh(false);
   }
 
-  public syncStatic(playerState: PlayerState): void {
+  public syncStatic(playerState: PlayerState, camera?: THREE.PerspectiveCamera): void {
     const snap = this.clock.getSnapshot();
+    this.atmosphere.applyPhase(snap.phase, 1);
     this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setNightGlow(this.atmosphere.nightGlow);
+    if (camera) {
+      this.atmosphere.followCamera(camera);
+      this.district.updateSigns(camera);
+    }
     this.npcs.update(0, snap, playerState);
     this.spyWatch.refresh(false);
   }
@@ -107,5 +130,6 @@ export class LivingWorldWiring {
     this.npcInspect.dispose();
     this.npcs.dispose();
     this.district.dispose();
+    this.atmosphere.dispose();
   }
 }

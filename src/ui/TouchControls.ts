@@ -100,9 +100,10 @@ export class TouchControls {
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) kbY += 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) kbY -= 1;
 
-    this.inputBuffer.moveX = this.joystick.active ? this.joystick.x : kbX;
-    this.inputBuffer.moveY = this.joystick.active ? this.joystick.y : kbY;
-    this.inputBuffer.sprint = this.sprintToggled || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    const locked = this.joystick.autoSprintLocked;
+    this.inputBuffer.moveX = this.joystick.active ? this.joystick.x : kbX !== 0 ? kbX : 0;
+    this.inputBuffer.moveY = this.joystick.active ? this.joystick.y : kbY !== 0 ? kbY : locked ? 1 : 0;
+    this.inputBuffer.sprint = locked || this.sprintToggled || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
     this.inputBuffer.aiming = this.aimToggled || this.rightMouseAim;
     this.inputBuffer.jumpPressed = this.jumpQueued;
     this.inputBuffer.crouchPressed = this.crouchQueued;
@@ -130,7 +131,7 @@ export class TouchControls {
       this.lastAimActive = state.aiming;
       this.aimBtn.classList.toggle('oz-btn--active', state.aiming);
     }
-    const sprintActive = this.sprintToggled || state.sprinting;
+    const sprintActive = this.joystick.autoSprintLocked || this.sprintToggled || state.sprinting;
     if (sprintActive !== this.lastSprintActive) {
       this.lastSprintActive = sprintActive;
       this.sprintBtn.classList.toggle('oz-btn--active', sprintActive);
@@ -180,18 +181,22 @@ export class TouchControls {
     this.listen(this.lookZone, 'lostpointercapture', endLook);
 
     this.bindBtn(this.aimBtn, () => { this.aimToggled = !this.aimToggled; });
-    this.bindBtn(this.sprintBtn, () => { this.sprintToggled = !this.sprintToggled; });
+    this.bindBtn(this.sprintBtn, () => {
+      if (this.joystick.autoSprintLocked) { this.joystick.cancelAutoSprint(); this.sprintToggled = false; }
+      else { this.sprintToggled = !this.sprintToggled; }
+    });
     this.bindBtn(this.jumpBtn, () => { this.jumpQueued = true; });
-    this.bindBtn(this.crouchBtn, () => { this.sprintToggled = false; this.crouchQueued = true; });
-    this.bindBtn(this.proneBtn, () => { this.sprintToggled = false; this.proneQueued = true; });
+    this.bindBtn(this.crouchBtn, () => { this.joystick.cancelAutoSprint(); this.sprintToggled = false; this.crouchQueued = true; });
+    this.bindBtn(this.proneBtn, () => { this.joystick.cancelAutoSprint(); this.sprintToggled = false; this.proneQueued = true; });
 
     this.listen(window, 'keydown', (e) => {
       if (e.repeat && /^(Space|Key[CZXQF])$/.test(e.code)) return;
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
       this.keys.add(e.code);
       if (e.code === 'Space') this.jumpQueued = true;
-      else if (e.code === 'KeyC') { this.sprintToggled = false; this.crouchQueued = true; }
-      else if (e.code === 'KeyZ' || e.code === 'KeyX') { this.sprintToggled = false; this.proneQueued = true; }
+      else if (e.code === 'KeyS' || e.code === 'ArrowDown') this.joystick.cancelAutoSprint();
+      else if (e.code === 'KeyC') { this.joystick.cancelAutoSprint(); this.sprintToggled = false; this.crouchQueued = true; }
+      else if (e.code === 'KeyZ' || e.code === 'KeyX') { this.joystick.cancelAutoSprint(); this.sprintToggled = false; this.proneQueued = true; }
       else if (e.code === 'KeyQ' || e.code === 'KeyF') this.aimToggled = !this.aimToggled;
     });
     this.listen(window, 'keyup', (e) => { this.keys.delete(e.code); });
@@ -200,6 +205,7 @@ export class TouchControls {
       this.keys.clear();
       this.rightMouseAim = false;
       this.lookPointerId = null;
+      this.joystick.cancelAutoSprint();
       this.joystick.reset();
     };
     this.listen(window, 'blur', resetAll);

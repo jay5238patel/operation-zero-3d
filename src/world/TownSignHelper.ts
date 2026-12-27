@@ -4,59 +4,146 @@ export interface Disposable {
   dispose: () => void;
 }
 
-/** Creates a crisp CanvasTexture sign panel for town zone headers. */
+export interface SignFadeEntry {
+  target: THREE.Object3D;
+  materials: THREE.Material[];
+  worldPos: THREE.Vector3;
+}
+
+const FADE_START = 9.0;
+const FADE_HIDE = 4.4;
+const FADE_RANGE = FADE_START - FADE_HIDE;
+const NEAR_MARGIN = 1.4;
+
+/** Creates a grounded architectural entrance sign with twin posts, plinths, and bezel frame. */
 export function createZoneSign(
   text: string,
   accentHex: string,
   width: number,
   height: number,
+  centerY: number,
   disposables: Disposable[],
-): THREE.Mesh {
+  fadeRegistry: SignFadeEntry[],
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = `ZoneSign_${text.replace(/\s+/g, '_')}`;
+
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#111b24';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 10;
-    ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
-    ctx.fillStyle = '#f2f6fa';
-    ctx.font = '800 50px sans-serif';
+    ctx.fillStyle = '#141e27';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(0, 0, 512, 10);
+    ctx.fillRect(0, 118, 512, 10);
+    ctx.fillStyle = '#eef3f7';
+    ctx.font = '700 44px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, canvas.width * 0.5, canvas.height * 0.54);
+    ctx.fillText(text, 256, 66);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const geo = new THREE.PlaneGeometry(width, height);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
-  disposables.push(tex, geo, mat);
-  return new THREE.Mesh(geo, mat);
+
+  const faceGeo = new THREE.PlaneGeometry(width, height);
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.45,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 1,
+    side: THREE.DoubleSide,
+  });
+
+  const frameGeo = new THREE.BoxGeometry(width + 0.14, height + 0.14, 0.08);
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x262e36,
+    roughness: 0.52,
+    metalness: 0.45,
+    transparent: true,
+    opacity: 1,
+  });
+
+  const postHeight = Math.max(0.4, centerY - height * 0.5 + 0.04);
+  const postGeo = new THREE.CylinderGeometry(0.055, 0.065, postHeight, 8);
+  const plinthGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.12, 8);
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x767a7d, roughness: 0.9 });
+
+  const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+  frameMesh.position.y = centerY;
+  frameMesh.castShadow = true;
+
+  const faceFront = new THREE.Mesh(faceGeo, faceMat);
+  faceFront.position.set(0, centerY, 0.045);
+  const faceBack = new THREE.Mesh(faceGeo, faceMat);
+  faceBack.position.set(0, centerY, -0.045);
+  faceBack.rotation.y = Math.PI;
+
+  const offsetX = Math.max(0.35, width * 0.38);
+  const postL = new THREE.Mesh(postGeo, frameMat);
+  postL.position.set(-offsetX, postHeight * 0.5, 0);
+  postL.castShadow = true;
+  const postR = new THREE.Mesh(postGeo, frameMat);
+  postR.position.set(offsetX, postHeight * 0.5, 0);
+  postR.castShadow = true;
+
+  const plinthL = new THREE.Mesh(plinthGeo, plinthMat);
+  plinthL.position.set(-offsetX, 0.06, 0);
+  const plinthR = new THREE.Mesh(plinthGeo, plinthMat);
+  plinthR.position.set(offsetX, 0.06, 0);
+
+  group.add(frameMesh, faceFront, faceBack, postL, postR, plinthL, plinthR);
+  disposables.push(tex, faceGeo, faceMat, frameGeo, frameMat, postGeo, plinthGeo, plinthMat);
+  fadeRegistry.push({
+    target: group,
+    materials: [faceMat, frameMat],
+    worldPos: new THREE.Vector3(),
+  });
+  return group;
 }
 
-/** Dynamic OPEN / CLOSED billboard texture helper for the Office Complex. */
+/** Dynamic compact OPEN / CLOSED directory plaque for the Office Complex. */
 export class OfficeStatusSign {
-  public readonly mesh: THREE.Mesh;
+  public readonly group = new THREE.Group();
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly texture: THREE.CanvasTexture;
   private lastOpen: boolean | null = null;
 
-  constructor(disposables: Disposable[]) {
+  constructor(disposables: Disposable[], fadeRegistry: SignFadeEntry[]) {
     this.canvas = document.createElement('canvas');
     this.canvas.width = 512;
-    this.canvas.height = 192;
+    this.canvas.height = 176;
     this.ctx = this.canvas.getContext('2d');
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
 
-    const geo = new THREE.PlaneGeometry(6.2, 2.3);
-    const mat = new THREE.MeshBasicMaterial({ map: this.texture, side: THREE.DoubleSide });
-    this.mesh = new THREE.Mesh(geo, mat);
-    this.mesh.name = 'OfficeStatusBillboard';
-    disposables.push(this.texture, geo, mat);
+    const frameGeo = new THREE.BoxGeometry(2.96, 1.12, 0.09);
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x222c36, roughness: 0.45, metalness: 0.5, transparent: true, opacity: 1,
+    });
+    const frame = new THREE.Mesh(frameGeo, frameMat);
+
+    const geo = new THREE.PlaneGeometry(2.8, 0.96);
+    const mat = new THREE.MeshStandardMaterial({
+      map: this.texture,
+      emissive: 0xffffff,
+      emissiveMap: this.texture,
+      emissiveIntensity: 0.32,
+      roughness: 0.4,
+      transparent: true,
+      opacity: 1,
+      side: THREE.DoubleSide,
+    });
+    const face = new THREE.Mesh(geo, mat);
+    face.position.z = 0.05;
+    face.name = 'OfficeStatusBillboard';
+
+    this.group.add(frame, face);
+    disposables.push(this.texture, geo, mat, frameGeo, frameMat);
+    fadeRegistry.push({ target: this.group, materials: [mat, frameMat], worldPos: new THREE.Vector3() });
     this.setOpen(true);
   }
 
@@ -65,29 +152,60 @@ export class OfficeStatusSign {
     this.lastOpen = isOpen;
     const ctx = this.ctx;
     if (!ctx) return;
-
     const w = this.canvas.width;
     const h = this.canvas.height;
     const accent = isOpen ? '#38d39f' : '#ef5350';
     ctx.fillStyle = isOpen ? '#0c231c' : '#261113';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 12;
-    ctx.strokeRect(6, 6, w - 12, h - 12);
-
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
     ctx.fillStyle = accent;
-    ctx.font = '800 78px sans-serif';
+    ctx.font = '800 68px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isOpen ? 'OPEN' : 'CLOSED', w * 0.5, 76);
-
+    ctx.fillText(isOpen ? 'OPEN' : 'CLOSED', w * 0.5, 68);
     ctx.fillStyle = '#e5eef4';
-    ctx.font = '600 24px ui-monospace, monospace';
-    ctx.fillText(
-      isOpen ? 'MON-FRI 9-5 · SAT 9-1' : 'CLOSED · REOPENS 9:00 AM',
-      w * 0.5,
-      146,
-    );
+    ctx.font = '600 22px ui-monospace, monospace';
+    ctx.fillText(isOpen ? 'MON-FRI 9-5 · SAT 9-1' : 'REOPENS 9:00 AM', w * 0.5, 134);
     this.texture.needsUpdate = true;
+  }
+}
+
+/** Smoothly fades/hides grounded zone signs when close to the camera so they never clutter behind HUD cards. */
+export function updateZoneSignsVisibility(
+  entries: ReadonlyArray<SignFadeEntry>,
+  camera: THREE.PerspectiveCamera,
+  camForward: THREE.Vector3,
+): void {
+  const camPos = camera.position;
+  camera.getWorldDirection(camForward);
+  const fx = camForward.x;
+  const fy = camForward.y;
+  const fz = camForward.z;
+  const minDepth = camera.near + NEAR_MARGIN;
+
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
+    entry.target.getWorldPosition(entry.worldPos);
+    const dx = entry.worldPos.x - camPos.x;
+    const dy = entry.worldPos.y - camPos.y;
+    const dz = entry.worldPos.z - camPos.z;
+    const depth = dx * fx + dy * fy + dz * fz;
+    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+    let alpha = 1;
+    if (depth <= minDepth || dist <= FADE_HIDE) alpha = 0;
+    else if (dist < FADE_START) {
+      const t = (dist - FADE_HIDE) / FADE_RANGE;
+      alpha = t * t * (3 - 2 * t);
+    }
+
+    const visible = alpha > 0.02;
+    for (let m = 0; m < entry.materials.length; m += 1) {
+      const mat = entry.materials[m];
+      mat.opacity = alpha;
+      mat.visible = visible;
+    }
   }
 }
