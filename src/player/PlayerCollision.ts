@@ -1,18 +1,33 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
+import { resolveCircleVsObbAxis } from '../world/DoorCollisionHelper';
 
 export interface CircleCollider {
-  readonly x: number;
-  readonly z: number;
+  x: number;
+  z: number;
   readonly radius: number;
   readonly maxY?: number;
+  active?: boolean;
+  readonly isNpc?: boolean;
+}
+
+export interface OrientedBoxData {
+  cx: number;
+  cz: number;
+  halfW: number;
+  halfD: number;
+  cos: number;
+  sin: number;
+  minY: number;
+  maxY: number;
 }
 
 export interface DynamicBoxCollider {
   readonly box: THREE.Box3;
   active: boolean;
+  obb?: OrientedBoxData;
 }
 
-/** Resolves planar circle-vs-AABB and circle-vs-circle collisions along one axis. */
+/** Resolves planar circle-vs-AABB, circle-vs-OBB (doors), and circle-vs-circle collisions along one axis. */
 export function resolveCollisionAxis(
   nextX: number,
   nextZ: number,
@@ -44,6 +59,13 @@ export function resolveCollisionAxis(
   for (let i = 0; i < dynamicBoxes.length; i += 1) {
     const entry = dynamicBoxes[i];
     if (!entry.active) continue;
+    if (entry.obb) {
+      if (py >= entry.obb.maxY + 0.5 || py < entry.obb.minY - 1.6) continue;
+      const curX = isX ? result : nextX;
+      const curZ = isX ? nextZ : result;
+      result = resolveCircleVsObbAxis(curX, curZ, isX, playerRadius, entry.obb);
+      continue;
+    }
     const box = entry.box;
     if (py >= box.max.y + 0.5 || py < box.min.y - 1.6) continue;
     const xMin = box.min.x - playerRadius;
@@ -59,6 +81,7 @@ export function resolveCollisionAxis(
 
   for (let i = 0; i < circles.length; i += 1) {
     const c = circles[i];
+    if (c.active === false) continue;
     if (c.maxY !== undefined && py >= c.maxY + 0.5) continue;
     const minDist = c.radius + playerRadius;
     const curX = isX ? result : nextX;

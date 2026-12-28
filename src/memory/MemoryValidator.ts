@@ -98,6 +98,7 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
   if (raw.graphicsQuality === 'smooth' || raw.graphicsQuality === 'balanced' || raw.graphicsQuality === 'sharp') {
     base.graphicsQuality = raw.graphicsQuality;
   }
+  base.showFps = raw.showFps !== false;
   base.schemaVersion = SCHEMA_VERSION;
   return base;
 }

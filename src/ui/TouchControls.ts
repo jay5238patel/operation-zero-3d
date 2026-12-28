@@ -26,15 +26,9 @@ export class TouchControls {
   private readonly jumpBtn: HTMLButtonElement;
 
   private readonly inputBuffer: FrameControlInput = {
-    moveX: 0,
-    moveY: 0,
-    sprint: false,
-    aiming: false,
-    jumpPressed: false,
-    crouchPressed: false,
-    pronePressed: false,
-    lookDeltaX: 0,
-    lookDeltaY: 0,
+    moveX: 0, moveY: 0, sprint: false, aiming: false,
+    jumpPressed: false, crouchPressed: false, pronePressed: false,
+    lookDeltaX: 0, lookDeltaY: 0,
   };
 
   private readonly keys = new Set<string>();
@@ -92,14 +86,13 @@ export class TouchControls {
     applyPlacementToElement(this.crouchBtn, layout.crouch);
   }
 
+  public getStatusElement(): HTMLElement { return this.hud.getStatusElement(); }
+
   public setOnFootVisible(visible: boolean): void {
     const disp = visible ? '' : 'none';
     this.joystick.element.style.display = disp;
     this.actions.style.display = disp;
-    if (!visible) {
-      this.joystick.cancelAutoSprint();
-      this.joystick.reset();
-    }
+    if (!visible) { this.sprintToggled = false; this.joystick.cancelAutoSprint(); this.joystick.reset(); }
   }
 
   public consumeInput(): FrameControlInput {
@@ -143,7 +136,7 @@ export class TouchControls {
       this.lastAimActive = state.aiming;
       this.aimBtn.classList.toggle('oz-btn--active', state.aiming);
     }
-    const sprintActive = this.joystick.autoSprintLocked || this.sprintToggled || state.sprinting;
+    const sprintActive = state.sprinting && state.moving;
     if (sprintActive !== this.lastSprintActive) {
       this.lastSprintActive = sprintActive;
       this.sprintBtn.classList.toggle('oz-btn--active', sprintActive);
@@ -217,6 +210,7 @@ export class TouchControls {
       this.keys.clear();
       this.rightMouseAim = false;
       this.lookPointerId = null;
+      this.sprintToggled = false;
       this.joystick.cancelAutoSprint();
       this.joystick.reset();
     };

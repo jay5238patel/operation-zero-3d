@@ -187,7 +187,7 @@
 
 @media (max-width: 480px) {
   .oz-veh-dash {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 70px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
     gap: 5px;
     padding: 4px 7px;
   }

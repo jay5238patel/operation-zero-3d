@@ -89,6 +89,10 @@ export class MiniMapUI {
     return this.settingsBtn;
   }
 
+  public getMiniMapElement(): HTMLElement {
+    return this.dock;
+  }
+
   /** Legacy no-op kept for clean wiring compatibility. */
   public attachLogbookButton(_btn: HTMLButtonElement): void {
     // Mounted inside SpyWatchUI top bar in Piece 6.6

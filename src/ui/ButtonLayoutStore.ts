@@ -13,10 +13,11 @@ import {
   type LayoutOrientation,
   type ProfileLayout,
 } from './ButtonLayoutDefaults';
+import { migrateLegacyUsePlacement } from './HudLayoutDefaults';
 
 export type LayoutListener = (orientation: LayoutOrientation, layouts: ButtonLayouts) => void;
 
-/** Persists and applies per-orientation button layouts (On-Foot, Car, Aeroplane) inside MemoryStore. */
+/** Persists and applies per-orientation layouts (On-Foot, HUD, Car, Aeroplane) inside MemoryStore. */
 export class ButtonLayoutStore {
   private readonly store: MemoryStore;
   private readonly listeners = new Set<LayoutListener>();
@@ -35,16 +36,22 @@ export class ButtonLayoutStore {
     window.addEventListener('orientationchange', this.handleViewportChange, { passive: true });
   }
 
-  public get currentOrientation(): LayoutOrientation {
-    return this.orientation;
+  public get currentOrientation(): LayoutOrientation { return this.orientation; }
+
+  public getShowFps(): boolean {
+    return this.store.data.showFps !== false;
+  }
+
+  public async setShowFps(visible: boolean): Promise<boolean> {
+    this.store.data.showFps = visible;
+    this.emit();
+    return this.store.saveNow();
   }
 
   public subscribe(listener: LayoutListener): () => void {
     this.listeners.add(listener);
     listener(this.orientation, this.ensureLayouts());
-    return () => {
-      this.listeners.delete(listener);
-    };
+    return () => { this.listeners.delete(listener); };
   }
 
   public getProfileLayout(
@@ -59,11 +66,13 @@ export class ButtonLayoutStore {
     return {
       portrait: {
         onFoot: cloneProfileLayout(src.portrait.onFoot),
+        hud: cloneProfileLayout(src.portrait.hud),
         car: cloneProfileLayout(src.portrait.car),
         aeroplane: cloneProfileLayout(src.portrait.aeroplane),
       },
       landscape: {
         onFoot: cloneProfileLayout(src.landscape.onFoot),
+        hud: cloneProfileLayout(src.landscape.hud),
         car: cloneProfileLayout(src.landscape.car),
         aeroplane: cloneProfileLayout(src.landscape.aeroplane),
       },
@@ -80,6 +89,7 @@ export class ButtonLayoutStore {
   public async saveProfileLayouts(
     orientation: LayoutOrientation,
     updates: Partial<Record<ControlProfileId, ProfileLayout>>,
+    showFps?: boolean,
   ): Promise<boolean> {
     const layouts = this.ensureLayouts();
     const target = layouts[orientation];
@@ -97,7 +107,12 @@ export class ButtonLayoutStore {
       target[profileId] = sanitized;
     }
 
+    // Keep `use` button strictly single-source-of-truth synced between onFoot and hud
+    if (updates.onFoot?.use) target.hud.use = clampPlacement(updates.onFoot.use);
+    else if (updates.hud?.use) target.onFoot.use = clampPlacement(updates.hud.use);
+
     this.store.data.buttonLayouts = layouts;
+    if (typeof showFps === 'boolean') this.store.data.showFps = showFps;
     this.emit();
     return this.store.saveNow();
   }
@@ -124,6 +139,10 @@ export class ButtonLayoutStore {
       this.store.data.buttonLayouts = sanitizeButtonLayouts(this.store.data.buttonLayouts);
     }
     migrateLandscapeCarLayout(this.store.data.buttonLayouts.landscape.car);
+    migrateLegacyUsePlacement('portrait', this.store.data.buttonLayouts.portrait.onFoot);
+    migrateLegacyUsePlacement('landscape', this.store.data.buttonLayouts.landscape.onFoot);
+    this.store.data.buttonLayouts.portrait.hud.use = { ...this.store.data.buttonLayouts.portrait.onFoot.use };
+    this.store.data.buttonLayouts.landscape.hud.use = { ...this.store.data.buttonLayouts.landscape.onFoot.use };
     return this.store.data.buttonLayouts;
   }
 
@@ -138,9 +157,7 @@ export class ButtonLayoutStore {
 
   private emit(): void {
     const layouts = this.ensureLayouts();
-    for (const listener of this.listeners) {
-      listener(this.orientation, layouts);
-    }
+    for (const listener of this.listeners) listener(this.orientation, layouts);
   }
 }
 
@@ -155,8 +172,6 @@ export function applyPlacementToElement(el: HTMLElement, placement: ButtonPlacem
   el.style.opacity = String(p.opacity);
 }
 
-// Reference landscape viewport matches minimap.css (@media max-height: 460px):
-// top: 8px, right: 10px, width: 94px, height: 94px -> bottom: 102px (+ 16px gap = 118px).
 const REF_LAND_W = 844;
 const REF_LAND_H = 390;
 const MINIMAP_LEFT_PX = REF_LAND_W - 10 - 94;

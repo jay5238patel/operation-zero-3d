@@ -65,6 +65,10 @@ export class LivingWorldWiring {
     this.spyWatch.attachTopBarActions(logbookBtn, settingsBtn);
   }
 
+  public getTopBarElement(): HTMLElement {
+    return this.spyWatch.getTopBarElement();
+  }
+
   public getNpcBlips(): ReadonlyArray<NPCMapBlip> {
     return this.npcs.getMapBlips();
   }
@@ -88,8 +92,8 @@ export class LivingWorldWiring {
     this.atmosphere.followPlayer(playerState.position);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
-    this.district.enterables.update(0.016, playerState.position, snap.officeOpen);
-    this.npcs.update(0, snap, playerState);
+    this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
+    this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
     this.spyWatch.refresh(true);
   }
 
@@ -108,9 +112,10 @@ export class LivingWorldWiring {
       snap.officeOpen,
       this.npcs.isOfficeNpcNearDoor(),
       (dx, dz) => this.npcs.isNpcNearDoor(dx, dz),
+      this.atmosphere.nightGlow,
     );
     this.district.updateSigns(camera);
-    this.npcs.update(deltaSeconds, snap, playerState);
+    this.npcs.update(deltaSeconds, snap, playerState, this.district.enterables.dynamicColliders);
     this.spyWatch.refresh(false);
   }
 
@@ -120,12 +125,12 @@ export class LivingWorldWiring {
     this.atmosphere.followPlayer(playerState.position);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
-    this.district.enterables.update(0.016, playerState.position, snap.officeOpen);
+    this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
     if (camera) {
       this.atmosphere.followCamera(camera);
       this.district.updateSigns(camera);
     }
-    this.npcs.update(0, snap, playerState);
+    this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
     this.spyWatch.refresh(false);
   }
 

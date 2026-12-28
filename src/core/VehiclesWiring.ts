@@ -47,6 +47,7 @@ export class VehiclesWiring {
     memoryStore: MemoryStore,
     onToggleOnFootHUD: (visible: boolean) => void,
     onExitPlayerPos: () => THREE.Vector3,
+    npcColliders: readonly CircleCollider[] = [],
   ) {
     this.playerModel = playerModel;
     this.thirdPersonCamera = thirdPersonCamera;
@@ -63,6 +64,7 @@ export class VehiclesWiring {
       worldDynBoxes,
       (impactKmh) => this.school.recordImpact(impactKmh),
       (msg) => this.pushNotice(msg),
+      npcColliders,
     );
 
     this.controlsUI = new VehicleControlsUI(container, {

@@ -59,11 +59,11 @@
 
 .oz-cust-panel {
   position: fixed;
-  top: max(10px, env(safe-area-inset-top));
+  top: 44%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   z-index: 260;
-  width: min(460px, calc(100vw - 16px));
+  width: min(370px, calc(100vw - 16px));
   padding: 9px 11px;
   border-radius: 12px;
   background: rgba(14, 22, 30, 0.94);
@@ -106,16 +106,76 @@
   gap: 4px;
 }
 
+.oz-cust-tabs--five {
+  grid-template-columns: repeat(5, auto);
+}
+
+.oz-cust-hud-tools {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oz-cust-fps-btn {
+  min-width: 76px;
+  padding: 4px 9px;
+}
+
+.oz-cust-profile {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oz-cust-profile__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.oz-cust-input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f7f9;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 9px;
+  outline: none;
+}
+
+.oz-cust-input:focus {
+  border-color: #38d39f;
+  background: rgba(56, 211, 159, 0.12);
+}
+
+.oz-cust-profile__hint {
+  font-size: 9px;
+  color: rgba(214, 224, 232, 0.65);
+}
+
+.oz-hud-placed {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform-origin: center center;
+}
+
 .oz-cust-tab {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 7px;
-  padding: 5px 6px;
+  padding: 5px 4px;
   background: rgba(255, 255, 255, 0.05);
   color: rgba(214, 224, 232, 0.78);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .oz-cust-tab--active {
@@ -277,10 +337,22 @@
 
 @media (max-height: 460px) {
   .oz-cust-panel {
-    top: 6px;
-    width: min(440px, calc(100vw - 24px));
-    padding: 6px 10px;
-    gap: 5px;
+    top: 53%;
+    left: 42%;
+    transform: translate(-50%, -50%);
+    width: min(304px, calc(100vw - 24px));
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .oz-cust-tabs--five .oz-cust-tab {
+    font-size: 8.6px;
+    padding: 4px 5px;
+  }
+
+  .oz-cust-btn {
+    font-size: 9.5px;
+    padding: 4px 8px;
   }
 
   .oz-cust-ghost--map {

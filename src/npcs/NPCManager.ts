@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { MemoryStore } from '../memory/MemoryStore';
+import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
 import type { PlayerState } from '../player/PlayerController';
 import type { ClockSnapshot } from '../world/CalendarClock';
 import { INTERIOR_FLOOR_Y } from '../world/EnterableFurniture';
@@ -43,10 +44,12 @@ export interface ZonePopulationCounts {
 }
 
 const INSPECT_RADIUS_SQ = 2.85 * 2.85;
+const NPC_COLLIDER_RADIUS = 0.42;
 
-/** Manages 10 autonomous scheduled civilian NPCs, proximity inspection, Intel logging, and map blips. */
+/** Manages 10 autonomous scheduled civilian NPCs, solid cylinder colliders, bench seating, and Intel logging. */
 export class NPCManager {
   public readonly group = new THREE.Group();
+  public readonly npcColliders: CircleCollider[] = [];
   private readonly store: MemoryStore;
   private readonly shared: NPCSharedResources;
   private readonly disposables: Array<{ dispose: () => void }> = [];
@@ -71,18 +74,15 @@ export class NPCManager {
       const def = NPC_ROSTER[i];
       const rig = buildNPCModelRig(def, this.shared, this.disposables);
       const target: NPCRoutineTarget = {
-        zoneId: 'houses',
-        zoneLabel: 'Residential Houses',
-        label: 'Initializing',
-        x: -30,
-        z: 0,
-        isSleeping: false,
+        zoneId: 'houses', zoneLabel: 'Residential Houses', label: 'Initializing',
+        x: -30, z: 0, isSleeping: false, isSeated: false,
       };
       resolveNpcSchedule(def, initialClock.dayOfWeek, initialClock.hour, initialClock.minute, target);
       const sleepingPose = target.isSleeping && isInsideSafeHouse(target.x, target.z);
+      const seatedPose = !sleepingPose && Boolean(target.isSeated);
       const y = sleepingPose && target.y !== undefined ? target.y
         : isInsideOffice(target.x, target.z) || isInsideSafeHouse(target.x, target.z) ? INTERIOR_FLOOR_Y : 0;
-      const yaw = sleepingPose && target.facingYaw !== undefined ? target.facingYaw
+      const yaw = (sleepingPose || seatedPose) && target.facingYaw !== undefined ? target.facingYaw
         : def.workplace === 'office' && isInsideOffice(target.x, target.z)
           ? OFFICE_WORK_FACINGS[def.workSlot % OFFICE_WORK_FACINGS.length] : 0;
       rig.group.position.set(target.x, y, target.z);
@@ -90,8 +90,9 @@ export class NPCManager {
       this.group.add(rig.group);
 
       this.entities.push({
-        def, rig, x: target.x, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false, sleepingPose,
+        def, rig, x: target.x, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false, sleepingPose, seatedPose,
       });
+      this.npcColliders.push({ x: target.x, z: target.z, radius: NPC_COLLIDER_RADIUS, maxY: 1.9, active: !sleepingPose, isNpc: true });
       this.mapBlips.push({ x: target.x, z: target.z, color: def.mapColor, sleeping: target.isSleeping });
     }
 
@@ -113,7 +114,12 @@ export class NPCManager {
     return false;
   }
 
-  public update(deltaSeconds: number, clock: Readonly<ClockSnapshot>, playerState: PlayerState): void {
+  public update(
+    deltaSeconds: number,
+    clock: Readonly<ClockSnapshot>,
+    playerState: PlayerState,
+    doorColliders?: readonly DynamicBoxCollider[],
+  ): void {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     const snapped = clock.jumpVersion !== this.lastJumpVersion;
     if (snapped) this.lastJumpVersion = clock.jumpVersion;
@@ -136,12 +142,13 @@ export class NPCManager {
       if (snapped) {
         e.x = e.target.x; e.z = e.target.z; e.moving = false;
         e.sleepingPose = e.target.isSleeping && isInsideSafeHouse(e.x, e.z);
-        if (e.sleepingPose && e.target.facingYaw !== undefined) e.yaw = e.target.facingYaw;
+        e.seatedPose = !e.sleepingPose && Boolean(e.target.isSeated);
+        if ((e.sleepingPose || e.seatedPose) && e.target.facingYaw !== undefined) e.yaw = e.target.facingYaw;
         else if (e.def.workplace === 'office' && isInsideOffice(e.x, e.z)) {
           e.yaw = OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length];
         }
       } else {
-        stepNpcEntity(e, dt, speedScale, clock.officeOpen);
+        stepNpcEntity(e, dt, speedScale, clock.officeOpen, doorColliders);
       }
 
       if (e.moving && Math.hypot(e.x - 31.41, e.z - 6.0) < 2.2) doorBusy = true;
@@ -151,6 +158,11 @@ export class NPCManager {
       e.rig.group.position.set(e.x, y, e.z);
       e.rig.group.rotation.y = e.yaw;
       animateNpcEntity(e, dt, speedScale);
+
+      const col = this.npcColliders[i];
+      col.x = e.x;
+      col.z = e.z;
+      col.active = !e.sleepingPose;
 
       const blip = this.mapBlips[i];
       blip.x = e.x; blip.z = e.z; blip.sleeping = e.target.isSleeping;
@@ -178,13 +190,9 @@ export class NPCManager {
       if (newlyLogged) void this.store.flush(false);
     }
     return {
-      name: e.def.name,
-      job: e.def.job,
-      routineLabel: e.target.label,
-      zoneLabel: e.target.zoneLabel,
-      isSleeping: e.target.isSleeping,
-      newlyLogged,
-      timeStampLabel: this.lastClockLabel,
+      name: e.def.name, job: e.def.job, routineLabel: e.target.label,
+      zoneLabel: e.target.zoneLabel, isSleeping: e.target.isSleeping,
+      newlyLogged, timeStampLabel: this.lastClockLabel,
     };
   }
 
@@ -197,25 +205,19 @@ export class NPCManager {
 
   private updatePromptSelection(bestIdx: number): void {
     for (let i = 0; i < this.entities.length; i += 1) {
-      this.entities[i].rig.badge.visible = i === bestIdx;
+      // Never show cyan ground highlight ring under sleeping NPCs so it never clips across beds
+      this.entities[i].rig.badge.visible = i === bestIdx && !this.entities[i].sleepingPose;
     }
     this.nearestIndex = bestIdx;
     if (bestIdx < 0) {
-      this.nearestPrompt = null;
-      this.lastPromptId = '';
-      this.lastPromptRoutine = '';
-      return;
+      this.nearestPrompt = null; this.lastPromptId = ''; this.lastPromptRoutine = ''; return;
     }
     const e = this.entities[bestIdx];
     if (e.def.id !== this.lastPromptId || e.target.label !== this.lastPromptRoutine) {
-      this.lastPromptId = e.def.id;
-      this.lastPromptRoutine = e.target.label;
+      this.lastPromptId = e.def.id; this.lastPromptRoutine = e.target.label;
       this.nearestPrompt = {
-        id: e.def.id,
-        name: e.def.name,
-        job: e.def.job,
-        routineLabel: e.target.label,
-        zoneLabel: e.target.zoneLabel,
+        id: e.def.id, name: e.def.name, job: e.def.job,
+        routineLabel: e.target.label, zoneLabel: e.target.zoneLabel,
         actionLabel: `OBSERVE · ${e.def.name.split(' ')[0].toUpperCase()}`,
       };
     }
@@ -230,9 +232,7 @@ export class NPCManager {
       else if (z === 'market') market += 1;
       else park += 1;
     }
-    this.counts.houses = houses;
-    this.counts.office = office;
-    this.counts.market = market;
-    this.counts.park = park;
+    this.counts.houses = houses; this.counts.office = office;
+    this.counts.market = market; this.counts.park = park;
   }
 }

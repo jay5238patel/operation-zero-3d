@@ -27,6 +27,7 @@ export class SpyLogbookUI {
   private readonly externalToggle: boolean;
   private readonly toggleBtn: HTMLButtonElement;
   private readonly closeBtn: HTMLButtonElement;
+  private readonly subtitleEl: HTMLDivElement;
   private readonly overlay: HTMLDivElement;
   private readonly body: HTMLDivElement;
   private readonly tabButtons = new Map<TabId, HTMLButtonElement>();
@@ -61,7 +62,8 @@ export class SpyLogbookUI {
     const modal = el('div', 'oz-logbook__modal');
     const header = el('div', 'oz-logbook__header');
     const titleWrap = el('div', '');
-    titleWrap.append(el('div', 'oz-logbook__title', 'Spy Logbook'), el('div', 'oz-logbook__subtitle', 'Permanent Character Memory'));
+    this.subtitleEl = el('div', 'oz-logbook__subtitle', `${store.data.profile.codename} · Permanent Memory`);
+    titleWrap.append(el('div', 'oz-logbook__title', 'Spy Logbook'), this.subtitleEl);
     const headerRight = el('div', 'oz-lb-btn-row');
     if (options.onOpenControls) {
       const ctrlBtn = el('button', 'oz-lb-btn', 'Controls');
@@ -88,7 +90,8 @@ export class SpyLogbookUI {
     this.overlay.appendChild(modal);
     container.append(...(this.externalToggle ? [this.overlay] : [this.toggleBtn, this.overlay]));
     this.bindEvents();
-    this.unsubscribe = this.store.subscribe(() => {
+    this.unsubscribe = this.store.subscribe((m) => {
+      this.subtitleEl.textContent = `${m.profile.codename} · Permanent Memory`;
       if (this.openState && this.activeTab !== 'intel' && this.activeTab !== 'backup') this.renderActiveTab();
     });
     if (!this.externalToggle) { this.positionToggle(); window.requestAnimationFrame(() => this.positionToggle()); }
@@ -99,10 +102,8 @@ export class SpyLogbookUI {
   public open(): void {
     if (this.openState) return;
     this.openState = true;
-    this.confirmingReset = false;
-    this.statusMessage = '';
-    this.statusIsError = false;
-    this.exportPreview = '';
+    this.confirmingReset = false; this.statusMessage = ''; this.statusIsError = false; this.exportPreview = '';
+    this.subtitleEl.textContent = `${this.store.data.profile.codename} · Permanent Memory`;
     this.toggleBtn.setAttribute('aria-expanded', 'true');
     this.overlay.classList.add('oz-logbook__overlay--open');
     window.dispatchEvent(new Event('blur'));

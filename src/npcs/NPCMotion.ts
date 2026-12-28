@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { DynamicBoxCollider } from '../player/PlayerCollision';
+import { resolveCircleVsObbAxis } from '../world/DoorCollisionHelper';
 import {
   findHouseIndexAt,
   getHouseDoorPoints,
@@ -23,23 +25,24 @@ export interface NPCEntity {
   target: NPCRoutineTarget;
   moving: boolean;
   sleepingPose: boolean;
+  seatedPose: boolean;
 }
 
 const YARD_CLAMP = 46;
-const STAND_Y = 0.745;
+const STAND_Y = 0.74;
+const SEAT_HIP_Y = 0.485;
+const NPC_RADIUS = 0.36;
 
 function pickNavWaypoint(e: NPCEntity, officeOpen: boolean): ZonePoint {
   const fromHouse = findHouseIndexAt(e.x, e.z);
   const toHouse = findHouseIndexAt(e.target.x, e.target.z);
 
-  // Exiting a residential house through its front doorway
   if (fromHouse >= 0 && fromHouse !== toHouse) {
     const door = getHouseDoorPoints(fromHouse);
     if (Math.abs(e.z - door.doorZ) > 0.65 && e.x < door.inside.x + 0.6) return door.inside;
     return door.out;
   }
 
-  // Entering a residential house through its front doorway
   if (toHouse >= 0 && fromHouse !== toHouse) {
     const door = getHouseDoorPoints(toHouse);
     if (e.x <= door.out.x + 0.3 && Math.abs(e.z - door.doorZ) <= 0.85 && e.x > door.inside.x) return door.inside;
@@ -62,7 +65,6 @@ function pickNavWaypoint(e: NPCEntity, officeOpen: boolean): ZonePoint {
     return OFFICE_DOOR_OUT;
   }
 
-  // Both inside office: route cleanly around Reception Desk (x:[34.625, 35.875], z:[4.0, 8.0])
   if (fromIn && toIn) {
     if (e.x < 36.25 && e.target.x > 35.9 && Math.abs(e.target.z - 6.0) < 2.2) {
       if (e.x < 34.5 && e.z > 3.3 && e.z < 8.7) return { x: 33.5, z: 2.7 };
@@ -78,8 +80,14 @@ function pickNavWaypoint(e: NPCEntity, officeOpen: boolean): ZonePoint {
   return pickZoneCorridorWaypoint(e.x, e.z, e.target.x, e.target.z) ?? e.target;
 }
 
-/** Advances one NPC smoothly toward its target waypoint through doorways and around obstacles. */
-export function stepNpcEntity(e: NPCEntity, dt: number, speedScale: number, officeOpen = true): void {
+/** Advances one NPC smoothly toward its target waypoint through doorways, blocking on open door slabs. */
+export function stepNpcEntity(
+  e: NPCEntity,
+  dt: number,
+  speedScale: number,
+  officeOpen = true,
+  doorColliders?: readonly DynamicBoxCollider[],
+): void {
   const dest = pickNavWaypoint(e, officeOpen);
   const dx = dest.x - e.x;
   const dz = dest.z - e.z;
@@ -88,19 +96,25 @@ export function stepNpcEntity(e: NPCEntity, dt: number, speedScale: number, offi
 
   if (isFinal && dist < 0.25) {
     e.moving = false;
-    const desiredYaw = e.target.isSleeping && e.target.facingYaw !== undefined
+    e.sleepingPose = e.target.isSleeping && findHouseIndexAt(e.x, e.z) >= 0;
+    e.seatedPose = !e.sleepingPose && Boolean(e.target.isSeated);
+    if (e.seatedPose || e.sleepingPose) {
+      e.x = e.target.x;
+      e.z = e.target.z;
+    }
+    const desiredYaw = (e.sleepingPose || e.seatedPose) && e.target.facingYaw !== undefined
       ? e.target.facingYaw
       : e.def.workplace === 'office' && isInsideOffice(e.x, e.z)
         ? OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length]
         : null;
-    e.sleepingPose = e.target.isSleeping && findHouseIndexAt(e.x, e.z) >= 0;
     if (desiredYaw !== null) {
-      e.yaw = e.sleepingPose ? desiredYaw : THREE.MathUtils.lerp(e.yaw, desiredYaw, 1 - Math.exp(-6 * dt));
+      e.yaw = (e.sleepingPose || e.seatedPose) ? desiredYaw : THREE.MathUtils.lerp(e.yaw, desiredYaw, 1 - Math.exp(-6 * dt));
     }
     return;
   }
 
   e.sleepingPose = false;
+  e.seatedPose = false;
   if (dist < 0.08) {
     e.moving = false;
     return;
@@ -120,13 +134,25 @@ export function stepNpcEntity(e: NPCEntity, dt: number, speedScale: number, offi
     nz = 32 + (fz / fDist) * 3.0;
   }
 
+  // Prevent NPCs from walking through swung-open wooden door slabs (closed doors auto-open ahead)
+  if (doorColliders) {
+    for (let i = 0; i < doorColliders.length; i += 1) {
+      const dc = doorColliders[i];
+      if (!dc.active || !dc.obb) continue;
+      if (Math.abs(dc.obb.sin) > 0.35) {
+        nx = resolveCircleVsObbAxis(nx, nz, true, NPC_RADIUS, dc.obb);
+        nz = resolveCircleVsObbAxis(nx, nz, false, NPC_RADIUS, dc.obb);
+      }
+    }
+  }
+
   e.x = nx;
   e.z = nz;
   e.yaw = Math.atan2(dx, dz);
   e.moving = true;
 }
 
-/** Smooth procedural arm/leg swing, subtle torso bob, idle sway, and flat back-sleeping posture on bed. */
+/** Smooth procedural walk, idle, flat back-sleeping posture, and seated park bench posture. */
 export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): void {
   const blend = 1 - Math.exp(-10 * dt);
   const rig = e.rig;
@@ -134,6 +160,8 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
   let armTargetR = 0;
   let legTargetL = 0;
   let legTargetR = 0;
+  let shinTargetL = 0.02;
+  let shinTargetR = 0.02;
   let bodyY = STAND_Y;
   let bodyPitch = 0;
 
@@ -142,8 +170,18 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
     bodyPitch = -Math.PI / 2;
     armTargetL = 0.1;
     armTargetR = 0.1;
-    legTargetL = 0;
-    legTargetR = 0;
+    shinTargetL = 0;
+    shinTargetR = 0;
+    rig.shadow.visible = false;
+  } else if (e.seatedPose) {
+    bodyY = SEAT_HIP_Y;
+    bodyPitch = -0.06;
+    legTargetL = -1.44;
+    legTargetR = -1.44;
+    shinTargetL = 1.44;
+    shinTargetR = 1.44;
+    armTargetL = -0.34;
+    armTargetR = -0.34;
     rig.shadow.visible = false;
   } else if (e.moving) {
     rig.shadow.visible = true;
@@ -153,6 +191,8 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
     armTargetR = -swing;
     legTargetL = -swing * 0.92;
     legTargetR = swing * 0.92;
+    shinTargetL = Math.max(0, swing) * 0.44;
+    shinTargetR = Math.max(0, -swing) * 0.44;
     bodyY = STAND_Y + Math.abs(Math.cos(e.walkPhase)) * 0.035;
     bodyPitch = 0.06;
   } else {
@@ -164,10 +204,13 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
     armTargetR = -breath * 0.03;
   }
 
-  rig.bodyGroup.position.y = THREE.MathUtils.lerp(rig.bodyGroup.position.y, bodyY, e.sleepingPose ? 1 : blend);
-  rig.bodyGroup.rotation.x = THREE.MathUtils.lerp(rig.bodyGroup.rotation.x, bodyPitch, e.sleepingPose ? 1 : blend);
+  const snapNow = e.sleepingPose || e.seatedPose;
+  rig.bodyGroup.position.y = THREE.MathUtils.lerp(rig.bodyGroup.position.y, bodyY, snapNow ? 1 : blend);
+  rig.bodyGroup.rotation.x = THREE.MathUtils.lerp(rig.bodyGroup.rotation.x, bodyPitch, snapNow ? 1 : blend);
   rig.armL.rotation.x = THREE.MathUtils.lerp(rig.armL.rotation.x, armTargetL, blend);
   rig.armR.rotation.x = THREE.MathUtils.lerp(rig.armR.rotation.x, armTargetR, blend);
-  rig.legL.rotation.x = THREE.MathUtils.lerp(rig.legL.rotation.x, legTargetL, blend);
-  rig.legR.rotation.x = THREE.MathUtils.lerp(rig.legR.rotation.x, legTargetR, blend);
+  rig.legL.rotation.x = THREE.MathUtils.lerp(rig.legL.rotation.x, legTargetL, snapNow ? 1 : blend);
+  rig.legR.rotation.x = THREE.MathUtils.lerp(rig.legR.rotation.x, legTargetR, snapNow ? 1 : blend);
+  rig.shinL.rotation.x = THREE.MathUtils.lerp(rig.shinL.rotation.x, shinTargetL, snapNow ? 1 : blend);
+  rig.shinR.rotation.x = THREE.MathUtils.lerp(rig.shinR.rotation.x, shinTargetR, snapNow ? 1 : blend);
 }

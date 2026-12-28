@@ -1,4 +1,6 @@
-export type ControlProfileId = 'onFoot' | 'car' | 'aeroplane';
+import { createDefaultHudLayout, HUD_CONTROL_DEFS } from './HudLayoutDefaults';
+
+export type ControlProfileId = 'onFoot' | 'hud' | 'car' | 'aeroplane';
 export type LayoutOrientation = 'portrait' | 'landscape';
 
 export type OnFootControlId = 'joystick' | 'aim' | 'sprint' | 'jump' | 'crouch' | 'prone' | 'use';
@@ -16,6 +18,7 @@ export type ProfileLayout = Record<string, ButtonPlacement>;
 
 export interface OrientationLayouts {
   onFoot: ProfileLayout;
+  hud: ProfileLayout;
   car: ProfileLayout;
   aeroplane: ProfileLayout;
 }
@@ -39,10 +42,11 @@ export const SCALE_MAX = 1.4;
 export const OPACITY_MIN = 0.35;
 export const OPACITY_MAX = 1.0;
 
-export const PROFILE_IDS: readonly ControlProfileId[] = ['onFoot', 'car', 'aeroplane'];
+export const PROFILE_IDS: readonly ControlProfileId[] = ['onFoot', 'hud', 'car', 'aeroplane'];
 
 export const PROFILE_LABELS: Record<ControlProfileId, string> = {
   onFoot: 'On-Foot',
+  hud: 'HUD',
   car: 'Car',
   aeroplane: 'Aeroplane',
 };
@@ -55,8 +59,9 @@ export const PROFILE_CONTROL_DEFS: Record<ControlProfileId, ReadonlyArray<Contro
     { id: 'jump', label: 'Jump', icon: 'jump', shape: 'circle', w: 50, h: 50 },
     { id: 'crouch', label: 'Crouch', icon: 'crouch', shape: 'circle', w: 50, h: 50 },
     { id: 'prone', label: 'Prone', icon: 'prone', shape: 'circle', w: 50, h: 50 },
-    { id: 'use', label: 'Use', icon: 'use', shape: 'pill', w: 132, h: 38 },
+    { id: 'use', label: 'Use', icon: 'use', shape: 'pill', w: 126, h: 34 },
   ],
+  hud: HUD_CONTROL_DEFS,
   car: [
     { id: 'steerLeft', label: 'Left', icon: 'steerLeft', shape: 'circle', w: 58, h: 58 },
     { id: 'steerRight', label: 'Right', icon: 'steerRight', shape: 'circle', w: 58, h: 58 },
@@ -86,13 +91,14 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
     return {
       onFoot: {
         joystick: p(18, 76, 1, 0.94),
-        use: p(76, 65.5, 1, 0.96),
+        use: p(46, 66.5, 1, 0.96),
         aim: p(61, 74, 1, 0.94),
         sprint: p(76, 74, 1, 0.94),
         jump: p(91, 74, 1, 0.96),
         prone: p(76, 82, 1, 0.94),
         crouch: p(91, 82, 1, 0.96),
       },
+      hud: createDefaultHudLayout('portrait'),
       car: {
         steerLeft: p(15, 79, 1, 0.9),
         steerRight: p(35, 79, 1, 0.9),
@@ -117,13 +123,14 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
   return {
     onFoot: {
       joystick: p(10.5, 74, 1, 0.94),
-      use: p(84.5, 49, 1, 0.96),
+      use: p(67.5, 52, 1, 0.96),
       aim: p(76.5, 66, 1, 0.94),
       sprint: p(84.5, 66, 1, 0.94),
       jump: p(92.5, 66, 1, 0.96),
       prone: p(84.5, 83, 1, 0.94),
       crouch: p(92.5, 83, 1, 0.96),
     },
+    hud: createDefaultHudLayout('landscape'),
     car: {
       steerLeft: p(9, 77, 1, 0.9),
       steerRight: p(20, 77, 1, 0.9),
@@ -163,7 +170,7 @@ export function detectLayoutOrientation(): LayoutOrientation {
 export function clampPlacement(input: ButtonPlacement): ButtonPlacement {
   return {
     x: round1(clamp(input.x, 4, 96)),
-    y: round1(clamp(input.y, 6, 94)),
+    y: round1(clamp(input.y, 4, 96)),
     scale: round2(clamp(input.scale, SCALE_MIN, SCALE_MAX)),
     opacity: round2(clamp(input.opacity, OPACITY_MIN, OPACITY_MAX)),
   };
@@ -208,6 +215,7 @@ export function sanitizeButtonLayouts(raw: unknown): ButtonLayouts {
         });
       }
     }
+    if (base[ori].onFoot.use) base[ori].hud.use = { ...base[ori].onFoot.use };
   }
   return base;
 }
@@ -224,10 +232,5 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(Math.max(v, min), max);
 }
 
-function round1(v: number): number {
-  return Math.round(v * 10) / 10;
-}
-
-function round2(v: number): number {
-  return Math.round(v * 100) / 100;
-}
+function round1(v: number): number { return Math.round(v * 10) / 10; }
+function round2(v: number): number { return Math.round(v * 100) / 100; }

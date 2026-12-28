@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CircleCollider } from '../player/PlayerCollision';
+import { PARK_BENCH_SEAT_Y, PARK_BENCHES } from './ParkBenchSlots';
 import { createZoneSign, type Disposable, type SignFadeEntry } from './TownSignHelper';
 import { MARKET_SLOTS } from './TownZones';
 import type { WorldTextures } from './WorldTextures';
@@ -102,31 +103,30 @@ export function buildPublicPark(ctx: TownBuildCtx): void {
     ctx.circleColliders.push({ x: tx, z: tz, radius: 0.34, maxY: 3.5 });
   }
 
-  // Park benches (solid BoxGeometry colliders + flat contact shadows, no castShadow)
-  const benchGeo = new THREE.BoxGeometry(2.2, 0.55, 0.65);
+  // Park benches (solid BoxGeometry colliders + flat contact shadows, 0.46m seat top matching NPC seated pose)
+  const benchGeo = new THREE.BoxGeometry(2.2, PARK_BENCH_SEAT_Y, 0.65);
   const benchMat = new THREE.MeshLambertMaterial({ color: 0x7a5236 });
   const legGeo = new THREE.BoxGeometry(0.1, 0.42, 0.56);
-  const backGeo = new THREE.BoxGeometry(2.2, 0.38, 0.08);
+  const backGeo = new THREE.BoxGeometry(2.2, 0.42, 0.08);
   const ironMat = new THREE.MeshLambertMaterial({ color: 0x2a3136 });
   ctx.disposables.push(benchGeo, benchMat, legGeo, backGeo, ironMat);
 
-  const benches = [[-6.5, 29.0], [6.5, 29.0], [-6.5, 35.0], [6.5, 35.0]];
-  for (let i = 0; i < benches.length; i += 1) {
-    const [bx, bz] = benches[i];
+  for (let i = 0; i < PARK_BENCHES.length; i += 1) {
+    const b = PARK_BENCHES[i];
     const bench = new THREE.Mesh(benchGeo, benchMat);
     bench.name = `ParkBench_${i}`;
-    bench.position.set(bx, 0.275, bz);
+    bench.position.set(b.x, PARK_BENCH_SEAT_Y * 0.5, b.z);
     bench.receiveShadow = true;
     ctx.colliderGroup.add(bench);
 
     const back = new THREE.Mesh(backGeo, benchMat);
-    back.position.set(bx, 0.72, bz + (bz > 32 ? 0.28 : -0.28));
+    back.position.set(b.x, PARK_BENCH_SEAT_Y + 0.24, b.z + b.backOffsetZ);
     const legL = new THREE.Mesh(legGeo, ironMat);
-    legL.position.set(bx - 0.9, 0.21, bz);
+    legL.position.set(b.x - 0.9, 0.21, b.z);
     const legR = new THREE.Mesh(legGeo, ironMat);
-    legR.position.set(bx + 0.9, 0.21, bz);
+    legR.position.set(b.x + 0.9, 0.21, b.z);
     ctx.visualGroup.add(back, legL, legR);
-    addContactShadow(ctx, shadowGeo, shadowMat, bx, bz, 1.32, 0.55, 0.036);
+    addContactShadow(ctx, shadowGeo, shadowMat, b.x, b.z, 1.32, 0.55, 0.036);
   }
 
   const sign = createZoneSign('PUBLIC PARK', '#5ec478', 2.6, 0.62, 2.15, ctx.disposables, ctx.fadeRegistry);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { resolveCollisionAxis, type CircleCollider, type DynamicBoxCollider } from '../player/PlayerCollision';
+import { resolveVehicleVsNpcs, type VehicleNpcHit } from './VehicleNpcCollision';
 import type { Gear, VehicleControlInput, VehicleId, VehicleRig, VehicleSpec } from './VehicleTypes';
 
 export interface VehicleEntity {
@@ -31,7 +32,9 @@ export function updateVehicleColliderBox(e: VehicleEntity): void {
   e.collider.box.max.set(e.x + hx, 1.5, e.z + hz);
 }
 
-/** Advances vehicle kinematics, steering, banking lean, and solid collision (including parked vehicles). */
+const npcHitScratch: VehicleNpcHit = { hit: false, pushX: 0, pushZ: 0 };
+
+/** Advances vehicle kinematics, steering, banking lean, and solid collision (including NPCs & parked vehicles). */
 export function stepVehiclePhysics(
   e: VehicleEntity,
   input: VehicleControlInput,
@@ -42,6 +45,7 @@ export function stepVehiclePhysics(
   vehicleDynBoxes: readonly DynamicBoxCollider[],
   onHint: (text: string, warn: boolean) => void,
   onImpact?: (speedKmh: number, id: VehicleId) => void,
+  npcColliders?: readonly CircleCollider[],
 ): void {
   const s = e.spec;
   const steerTarget = -input.steer * MAX_STEER_RAD;
@@ -84,11 +88,23 @@ export function stepVehiclePhysics(
   nx = resolveCollisionAxis(nx, nz, prevX, prevZ, 0, true, s.collisionRadius, [], [], vehicleDynBoxes);
   nz = resolveCollisionAxis(nx, nz, prevX, prevZ, 0, false, s.collisionRadius, [], [], vehicleDynBoxes);
 
+  let hitNpc = false;
+  if (npcColliders && resolveVehicleVsNpcs(nx, nz, e.yaw, s.halfWidth, s.halfLength, npcColliders, npcHitScratch)) {
+    nx += npcHitScratch.pushX;
+    nz += npcHitScratch.pushZ;
+    hitNpc = true;
+  }
+
   const hitWall = Math.abs(nx - propX) > 0.008 || Math.abs(nz - propZ) > 0.008;
   nx = THREE.MathUtils.clamp(nx, -hitLimit, hitLimit);
   nz = THREE.MathUtils.clamp(nz, -hitLimit, hitLimit);
 
-  if (hitWall || Math.abs(nx - propX) > 0.05 || Math.abs(nz - propZ) > 0.05) {
+  if (hitNpc) {
+    const impactKmh = Math.abs(e.speed) * 3.6;
+    if (impactKmh > 6) onImpact?.(impactKmh, s.id);
+    onHint('Watch out! Pedestrian ahead', true);
+    e.speed = 0;
+  } else if (hitWall || Math.abs(nx - propX) > 0.05 || Math.abs(nz - propZ) > 0.05) {
     const impactKmh = Math.abs(e.speed) * 3.6;
     if (impactKmh > 10) onImpact?.(impactKmh, s.id);
     e.speed = Math.abs(e.speed) > 2.2 ? -e.speed * 0.14 : 0;

@@ -136,6 +136,10 @@ export class SpyWatchUI {
     this.positionPill();
   }
 
+  public getTopBarElement(): HTMLElement {
+    return this.topBar;
+  }
+
   public isOpen(): boolean {
     return this.openState;
   }
@@ -200,6 +204,7 @@ export class SpyWatchUI {
 
   /** Places top pill bar centered at top edge in landscape, or cleanly beneath top HUD row in portrait. */
   private readonly positionPill = (): void => {
+    if (this.topBar.classList.contains('oz-hud-placed')) return;
     if (window.innerWidth >= 560) {
       this.topBar.style.top = '';
       return;

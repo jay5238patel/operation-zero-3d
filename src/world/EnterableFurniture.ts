@@ -139,7 +139,7 @@ export function buildSafeHouseFurniture(ctx: FurnitureCtx, hx: number, hz: numbe
 }
 
 /** Builds bright modern office interior walls, ceiling, lighting, and furniture centered at (ox, 0, oz). */
-export function buildOfficeFurniture(ctx: FurnitureCtx, ox: number, oz: number): void {
+export function buildOfficeFurniture(ctx: FurnitureCtx, ox: number, oz: number): THREE.PointLight {
   const fy = INTERIOR_FLOOR_Y;
   // Solid polished lobby floor slab (bottom y=0, top y=0.09) + doorway threshold + entry runner (top y=0.13)
   addFloorSlab(ctx, 10.18, 17.68, ox, oz, 0xd4dbe0);
@@ -184,6 +184,7 @@ export function buildOfficeFurniture(ctx: FurnitureCtx, ox: number, oz: number):
   const lobbyLight = new THREE.PointLight(0xf2f7ff, 2.2, 18, 1.0);
   lobbyLight.position.set(ox, 3.5, oz);
   lobbyLight.castShadow = false;
+  lobbyLight.visible = false;
   ctx.visualGroup.add(lobbyLight);
 
   // Reception desk facing West doorway (leaves 2.325m open aisle behind for working NPCs)
@@ -204,4 +205,5 @@ export function buildOfficeFurniture(ctx: FurnitureCtx, ox: number, oz: number):
 
   // Waiting bench along South-West lobby wall
   addSolidBox(ctx, 'OfficeWaitingBench', 0.7, 0.46, 2.8, ox - 4.2, fy + 0.23, oz + 4.8, 0x4b5c6b);
+  return lobbyLight;
 }

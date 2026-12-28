@@ -75,7 +75,7 @@ export const DAYLIGHT_PALETTES: Record<DaylightPhase, PhasePalette> = {
     sunGlow: new THREE.Color(0xffbe7d),
     hemiSky: new THREE.Color(0xffcca8),
     hemiGround: new THREE.Color(0x403b3e),
-    hemiIntensity: 0.92,
+    hemiIntensity: 0.98,
     sunColor: new THREE.Color(0xff995e),
     sunIntensity: 1.9,
     sunX: -28,

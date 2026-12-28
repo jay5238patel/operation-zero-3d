@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { INTERIOR_FLOOR_Y, type FurnitureCtx } from './EnterableFurniture';
+import { buildHouseDoorNameplate, buildIndoorCeilingLamp, createHouseLampAssets, type HouseSharedLampAssets } from './HouseDetailsHelper';
 import type { Disposable } from './TownSignHelper';
 
 interface SharedHouseInteriorAssets {
   floorGeo: THREE.BoxGeometry;
   thresholdGeo: THREE.BoxGeometry;
   rugGeo: THREE.BoxGeometry;
-  lightGeo: THREE.PlaneGeometry;
   bedFrameGeo: THREE.BoxGeometry;
   mattressGeo: THREE.BoxGeometry;
   blanketGeo: THREE.BoxGeometry;
@@ -19,7 +19,6 @@ interface SharedHouseInteriorAssets {
   chairBackGeo: THREE.BoxGeometry;
   woodFloorMat: THREE.MeshLambertMaterial;
   thresholdMat: THREE.MeshLambertMaterial;
-  lightMat: THREE.MeshBasicMaterial;
   bedFrameMat: THREE.MeshLambertMaterial;
   sheetMat: THREE.MeshLambertMaterial;
   pillowMat: THREE.MeshLambertMaterial;
@@ -34,7 +33,6 @@ function createSharedAssets(disposables: Disposable[]): SharedHouseInteriorAsset
   const floorGeo = new THREE.BoxGeometry(6.32, fy, 6.12);
   const thresholdGeo = new THREE.BoxGeometry(0.34, fy + 0.004, 1.66);
   const rugGeo = new THREE.BoxGeometry(2.2, 0.04, 1.6);
-  const lightGeo = new THREE.PlaneGeometry(1.05, 0.42);
   const bedFrameGeo = new THREE.BoxGeometry(2.1, 0.4, 1.18);
   const mattressGeo = new THREE.BoxGeometry(1.98, 0.17, 1.08);
   const blanketGeo = new THREE.BoxGeometry(1.32, 0.11, 1.1);
@@ -48,7 +46,6 @@ function createSharedAssets(disposables: Disposable[]): SharedHouseInteriorAsset
 
   const woodFloorMat = new THREE.MeshLambertMaterial({ color: 0x8f6b47 });
   const thresholdMat = new THREE.MeshLambertMaterial({ color: 0x6e543b });
-  const lightMat = new THREE.MeshBasicMaterial({ color: 0xfff3d6 });
   const bedFrameMat = new THREE.MeshLambertMaterial({ color: 0x5c3e26 });
   const sheetMat = new THREE.MeshLambertMaterial({ color: 0xe7ecf0 });
   const pillowMat = new THREE.MeshLambertMaterial({ color: 0xf5f5f2 });
@@ -68,15 +65,15 @@ function createSharedAssets(disposables: Disposable[]): SharedHouseInteriorAsset
   ];
 
   disposables.push(
-    floorGeo, thresholdGeo, rugGeo, lightGeo, bedFrameGeo, mattressGeo, blanketGeo, pillowGeo,
+    floorGeo, thresholdGeo, rugGeo, bedFrameGeo, mattressGeo, blanketGeo, pillowGeo,
     cotMatGeo, cotBlanketGeo, cotPillowGeo, tableGeo, chairGeo, chairBackGeo,
-    woodFloorMat, thresholdMat, lightMat, bedFrameMat, sheetMat, pillowMat, tableMat, chairMat,
+    woodFloorMat, thresholdMat, bedFrameMat, sheetMat, pillowMat, tableMat, chairMat,
     ...blanketMats, ...rugMats,
   );
   return {
-    floorGeo, thresholdGeo, rugGeo, lightGeo, bedFrameGeo, mattressGeo, blanketGeo, pillowGeo,
+    floorGeo, thresholdGeo, rugGeo, bedFrameGeo, mattressGeo, blanketGeo, pillowGeo,
     cotMatGeo, cotBlanketGeo, cotPillowGeo, tableGeo, chairGeo, chairBackGeo,
-    woodFloorMat, thresholdMat, lightMat, bedFrameMat, sheetMat, pillowMat, tableMat, chairMat,
+    woodFloorMat, thresholdMat, bedFrameMat, sheetMat, pillowMat, tableMat, chairMat,
     blanketMats, rugMats,
   };
 }
@@ -84,9 +81,11 @@ function createSharedAssets(disposables: Disposable[]): SharedHouseInteriorAsset
 /** Lightweight shared-geometry interior builder for all 4 residential houses (elevated floor y=0.09, beds & cots). */
 export class ResidentialInteriorsBuilder {
   private readonly assets: SharedHouseInteriorAssets;
+  private readonly lampAssets: HouseSharedLampAssets;
 
   constructor(disposables: Disposable[]) {
     this.assets = createSharedAssets(disposables);
+    this.lampAssets = createHouseLampAssets(disposables);
   }
 
   public buildHouseInterior(ctx: FurnitureCtx, houseIndex: number, hx: number, hz: number): void {
@@ -104,10 +103,9 @@ export class ResidentialInteriorsBuilder {
     strip.receiveShadow = true;
     const rug = new THREE.Mesh(a.rugGeo, rugMat);
     rug.position.set(hx + 0.75, fy + 0.02, hz - 0.15);
-    const light = new THREE.Mesh(a.lightGeo, a.lightMat);
-    light.rotation.x = Math.PI / 2;
-    light.position.set(hx, 4.13, hz);
-    ctx.visualGroup.add(floor, strip, rug, light);
+    ctx.visualGroup.add(floor, strip, rug);
+    buildIndoorCeilingLamp(ctx.visualGroup, this.lampAssets, hx, hz);
+    buildHouseDoorNameplate(ctx.visualGroup, this.lampAssets, ctx.disposables, houseIndex, hx, hz);
 
     // Bed 0 (SW corner, solid collider) & Bed 1 (NW corner, solid collider) — pillow at West (hx-2.55)
     this.addRaisedBed(ctx, `House${houseIndex}_BedSW`, hx - 1.85, hz + 2.05, blanketMat);

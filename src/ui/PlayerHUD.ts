@@ -52,6 +52,8 @@ export class PlayerHUD {
     parent.append(this.reticle, this.statusRoot);
   }
 
+  public getStatusElement(): HTMLElement { return this.statusRoot; }
+
   public update(state: PlayerState, vehicleKind?: 'car' | 'bike' | null): void {
     const stanceUpper = vehicleKind === 'car' ? 'DRIVING' : vehicleKind === 'bike' ? 'RIDING' : state.stance.toUpperCase();
     if (stanceUpper !== this.lastStance) {

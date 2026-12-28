@@ -20,7 +20,7 @@ export class DebugHUD {
     statusDot.setAttribute('aria-hidden', 'true');
 
     const statusText = document.createElement('span');
-    statusText.textContent = 'Piece 7.1: Action Cam & Homes Ready';
+    statusText.textContent = 'Piece 7.2: Polish & Full Customizer';
 
     statusLine.append(statusDot, statusText);
 
@@ -39,6 +39,10 @@ export class DebugHUD {
 
     window.addEventListener('resize', this.updateOrientation, { passive: true });
     window.addEventListener('orientationchange', this.updateOrientation, { passive: true });
+  }
+
+  public getElement(): HTMLElement {
+    return this.root;
   }
 
   public update(deltaSeconds: number): void {

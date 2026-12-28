@@ -210,6 +210,7 @@
 
 .oz-use-btn--visible { display: flex; }
 .oz-use-btn:active { transform: translateX(-50%) scale(0.95); background: rgba(56, 211, 159, 0.3); }
+.oz-use-btn.oz-hud-placed:active { transform: translate(-50%, -50%) scale(calc(var(--oz-scale, 1) * 0.94)); }
 .oz-use-btn--locked:active { background: rgba(239, 83, 80, 0.28); }
 
 .oz-surv-overlay {
@@ -341,7 +342,14 @@
   }
 
   .oz-surv-toast {
-    top: calc(max(10px, env(safe-area-inset-top)) + 218px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 266px);
+    max-width: calc(100vw - 24px);
+  }
+}
+
+@media (max-width: 559px) and (min-width: 481px) {
+  .oz-surv-toast {
+    top: calc(max(10px, env(safe-area-inset-top)) + 266px);
     max-width: calc(100vw - 24px);
   }
 }

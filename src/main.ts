@@ -16,6 +16,7 @@ import { SurvivalHUD } from './ui/SurvivalHUD';
 import { SurvivalModalUI } from './ui/SurvivalModalUI';
 import { HealthBarUI } from './ui/HealthBarUI';
 import { ButtonLayoutStore } from './ui/ButtonLayoutStore';
+import { applyHudLayout } from './ui/HUDLayoutApplier';
 import { LayoutCustomizerUI } from './ui/LayoutCustomizerUI';
 import { MiniMapUI } from './ui/MiniMapUI';
 import { TownDistrict } from './world/TownDistrict';
@@ -30,20 +31,23 @@ function bootstrap(): void {
   const testGround = new TestGround(engine.scene);
   const debugHud = new DebugHUD(container);
 
-  // Build stations & town colliders BEFORE PlayerController so BoxGeometry props become colliders
   const survivalStations = new SurvivalStations(engine.scene, testGround.group);
   const townDistrict = new TownDistrict(engine.scene, testGround.group, testGround.textures);
   const dynamicBoxes = [...townDistrict.enterables.dynamicColliders];
+  const circleColliders = [...townDistrict.circleColliders];
 
   const playerModel = new PlayerModel();
   engine.scene.add(playerModel.group);
 
-  const playerController = new PlayerController(testGround.group, townDistrict.circleColliders, dynamicBoxes);
+  const memoryStore = new MemoryStore();
+  const livingWorld = new LivingWorldWiring(container, engine.renderer, engine.scene, testGround.group, townDistrict, memoryStore);
+  circleColliders.push(...livingWorld.npcs.npcColliders);
+
+  const playerController = new PlayerController(testGround.group, circleColliders, dynamicBoxes);
   const thirdPersonCamera = new ThirdPersonCamera(engine.camera, playerController.obstacles, dynamicBoxes);
   thirdPersonCamera.setInteriorBoundsProvider((pos) => townDistrict.enterables.getInteriorBounds(pos));
   const touchControls = new TouchControls(container);
 
-  const memoryStore = new MemoryStore();
   const movementHook = new MovementMemoryHook(memoryStore);
   const survivalSystem = new SurvivalSystem(memoryStore);
   const healthSystem = new HealthSystem(memoryStore, () => survivalSystem.getIllnessSeconds());
@@ -51,25 +55,23 @@ function bootstrap(): void {
   const survivalModal = new SurvivalModalUI(container, survivalSystem);
   const layoutCustomizer = new LayoutCustomizerUI(container, layoutStore, {
     getQuality: () => engine.getGraphicsQuality(),
-    setQuality: (q) => {
-      memoryStore.data.graphicsQuality = q;
-      memoryStore.markDirty(false);
-      return engine.setGraphicsQuality(q);
-    },
+    setQuality: (q) => { memoryStore.data.graphicsQuality = q; memoryStore.markDirty(false); return engine.setGraphicsQuality(q); },
+    getCodename: () => memoryStore.data.profile.codename,
+    getRank: () => memoryStore.data.profile.clearanceRank,
+    setCodename: (name) => { memoryStore.data.profile.codename = name; survivalHud.setCodename(name); memoryStore.markDirty(true); },
   });
-  const livingWorld = new LivingWorldWiring(container, engine.renderer, engine.scene, testGround.group, townDistrict, memoryStore);
   const vehicles = new VehiclesWiring(
     container, engine.scene, testGround.textures, playerController.obstacles,
     townDistrict.circleColliders, townDistrict.enterables.dynamicColliders,
     playerModel, thirdPersonCamera, memoryStore,
     (vis) => touchControls.setOnFootVisible(vis), () => playerController.state.position,
+    livingWorld.npcs.npcColliders,
   );
   dynamicBoxes.push(...vehicles.controller.dynamicColliders);
 
   const isOverlayOpen = (): boolean =>
     spyLogbook.isOpen() || survivalModal.isOpen() || layoutCustomizer.isOpen() ||
     miniMap.isFullMapOpen() || livingWorld.isOverlayOpen() || vehicles.isOverlayOpen();
-
   const pickActivePrompt = () =>
     vehicles.getPrompt(playerController.state.position) ??
     livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position);
@@ -77,10 +79,7 @@ function bootstrap(): void {
   const triggerStationInteract = (): void => {
     if (isOverlayOpen()) return;
     if (vehicles.tryInteract(playerController.state.position)) return;
-    if (livingWorld.tryInteractDoor(playerController.state.position)) {
-      survivalHud.setDoorFeedback(livingWorld.getDoorFeedback());
-      return;
-    }
+    if (livingWorld.tryInteractDoor(playerController.state.position)) { survivalHud.setDoorFeedback(livingWorld.getDoorFeedback()); return; }
     if (livingWorld.tryInspectNpc()) return;
     const prompt = survivalStations.getActivePrompt();
     if (!prompt) return;
@@ -90,43 +89,37 @@ function bootstrap(): void {
   };
 
   const survivalHud = new SurvivalHUD(container, triggerStationInteract);
-  const healthBar = new HealthBarUI(container, () => {
-    healthSystem.respawn();
-    survivalSystem.resetTransientState();
-  });
+  const healthBar = new HealthBarUI(container, () => { healthSystem.respawn(); survivalSystem.resetTransientState(); });
   const unsubscribeSurvivalHud = survivalSystem.subscribe((snap) => survivalHud.updateSnapshot(snap));
   const unsubscribeHealthHud = healthSystem.subscribe((snap) => healthBar.update(snap));
-  const unsubscribeLayouts = layoutStore.subscribe((orientation, layouts) => {
-    const ori = layouts[orientation];
-    touchControls.applyLayout(ori.onFoot);
-    survivalHud.applyUseButtonLayout(ori.onFoot.use);
-    vehicles.applyCarLayout(ori.car);
-  });
-
   const spyLogbook = new SpyLogbookUI(container, memoryStore, {
     externalToggle: true,
     onOpenControls: () => { layoutCustomizer.open(vehicles.isDriving ? 'car' : 'onFoot'); },
     onReset: () => {
-      survivalModal.close(); vehicles.reset();
-      survivalSystem.resetTransientState(); healthSystem.reset();
-      livingWorld.clock.syncRealTime(); movementHook.syncBaseline(playerController.state);
+      survivalModal.close(); vehicles.reset(); survivalSystem.resetTransientState();
+      healthSystem.reset(); livingWorld.clock.syncRealTime(); movementHook.syncBaseline(playerController.state);
     },
   });
 
   const miniMap = new MiniMapUI(
     container, playerController.obstacles,
-    () => {
-      spyLogbook.close(); survivalModal.close(); miniMap.closeFullMap(); vehicles.closeOverlay();
-      layoutCustomizer.open(vehicles.isDriving ? 'car' : 'onFoot');
-    },
-    {
-      getNpcBlips: () => livingWorld.getNpcBlips(),
-      getOfficeOpen: () => livingWorld.isOfficeOpen(),
-      getVehicleBlips: () => vehicles.getVehicleBlips(),
-      getLessonBeacon: () => vehicles.getLessonBeacon(),
-    },
+    () => { spyLogbook.close(); survivalModal.close(); miniMap.closeFullMap(); vehicles.closeOverlay(); layoutCustomizer.open(vehicles.isDriving ? 'car' : 'onFoot'); },
+    { getNpcBlips: () => livingWorld.getNpcBlips(), getOfficeOpen: () => livingWorld.isOfficeOpen(), getVehicleBlips: () => vehicles.getVehicleBlips(), getLessonBeacon: () => vehicles.getLessonBeacon() },
   );
   livingWorld.attachTopBarActions(spyLogbook.getToggleButton(), miniMap.getSettingsButton());
+
+  const hudTargets = {
+    minimapEl: miniMap.getMiniMapElement(), hpBarEl: healthBar.getElement(), survivalHudEl: survivalHud.getElement(),
+    topBarEl: livingWorld.getTopBarElement(), statusCardEl: touchControls.getStatusElement(), debugHudEl: debugHud.getElement(), useBtnEl: survivalHud.getUseButton(),
+  };
+  const unsubscribeLayouts = layoutStore.subscribe((orientation, layouts) => {
+    const ori = layouts[orientation];
+    touchControls.applyLayout(ori.onFoot);
+    survivalHud.applyUseButtonLayout(ori.onFoot.use);
+    vehicles.applyCarLayout(ori.car);
+    applyHudLayout(hudTargets, ori.hud, ori.onFoot.use, layoutStore.getShowFps());
+  });
+
   livingWorld.bindJumpRedraw(() => {
     livingWorld.syncStatic(playerController.state);
     vehicles.setNightGlow(livingWorld.atmosphere.nightGlow);
@@ -147,6 +140,7 @@ function bootstrap(): void {
   let disposed = false;
 
   const syncVisuals = (): void => {
+    survivalHud.setCodename(memoryStore.data.profile.codename);
     playerModel.update(0.016, playerController.state);
     survivalStations.update(0.016, playerController.state, survivalSystem.isCarryingCrate());
     livingWorld.syncStatic(playerController.state);

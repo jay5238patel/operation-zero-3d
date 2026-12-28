@@ -71,19 +71,23 @@ export class PlayerModel {
     let elbowR = elbowL;
 
     if (state.stance === 'crouch') {
-      targetBodyPitch = state.moving ? -0.36 : -0.3;
-      targetHeadPitch = -targetBodyPitch * 0.92;
-      targetHipY = CROUCH_HIP_Y + (state.moving ? Math.abs(swing) * 0.05 : 0.005);
-      const baseLeg = -targetBodyPitch + 1.18;
-      const step = swing * 0.16;
-      legL = baseLeg + step;
-      legR = baseLeg - step;
-      kneeL = 1.2 + step;
-      kneeR = 1.2 - step;
-      armL = 0.22 - swing * 0.24;
-      armR = 0.22 + swing * 0.24;
-      elbowL = 0.68;
-      elbowR = 0.68;
+      // Tactical BGMI crouch: pelvis over feet, ~22 deg forward torso lean, staggered grounded legs
+      targetBodyPitch = state.moving ? -0.42 : -0.38;
+      targetHeadPitch = -targetBodyPitch * 0.88;
+      targetHipY = CROUCH_HIP_Y + (state.moving ? Math.abs(swing) * 0.04 : 0.004);
+      const step = swing * 0.24;
+      const frontThighW = 1.04 + step;
+      const frontShinW = -0.52 + step * 0.45;
+      const rearThighW = 0.22 - step;
+      const rearShinW = -1.12 - step * 0.45;
+      legL = frontThighW - targetBodyPitch;
+      legR = rearThighW - targetBodyPitch;
+      kneeL = frontThighW - frontShinW;
+      kneeR = rearThighW - rearShinW;
+      armL = 0.96 - swing * 0.2;
+      armR = 1.04 + swing * 0.2;
+      elbowL = 0.86;
+      elbowR = 0.8;
     } else if (state.stance === 'prone') {
       targetHipY = PRONE_HIP_Y;
       targetBodyPitch = -1.49;

@@ -76,6 +76,10 @@ export class HealthBarUI {
     container.append(this.flashOverlay, this.root, this.koBanner);
   }
 
+  public getElement(): HTMLElement {
+    return this.root;
+  }
+
   public update(snap: Readonly<HealthSnapshot>): void {
     const hpInt = Math.round(snap.hp);
     if (hpInt !== this.lastHpInt) {

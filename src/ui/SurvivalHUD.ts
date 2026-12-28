@@ -3,6 +3,7 @@ import type { StationPrompt } from '../training/survival/SurvivalStations';
 import type { SurvivalSnapshot } from '../training/survival/SurvivalSystem';
 import type { ButtonPlacement } from './ButtonLayoutDefaults';
 import { createControlIcon } from './ControlIcons';
+import { applyHudPlacement } from './HudLayoutDefaults';
 import { el } from './LogbookBackupTab';
 
 interface BarRef {
@@ -18,6 +19,7 @@ const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel',
 /** Compact top-left survival strip, toast pill, and context-sensitive station USE button. */
 export class SurvivalHUD {
   private readonly root: HTMLDivElement;
+  private readonly codenameEl: HTMLSpanElement;
   private readonly moneyEl: HTMLSpanElement;
   private readonly tagsEl: HTMLDivElement;
   private readonly toastEl: HTMLDivElement;
@@ -42,8 +44,9 @@ export class SurvivalHUD {
     this.root.setAttribute('aria-label', 'Survival Status');
 
     const top = el('div', 'oz-surv-hud__top');
+    this.codenameEl = el('span', 'oz-surv-hud__label', 'Agent Zero');
     this.moneyEl = el('span', 'oz-surv-hud__money', '₹0');
-    top.append(el('span', 'oz-surv-hud__label', 'Funds'), this.moneyEl);
+    top.append(this.codenameEl, this.moneyEl);
 
     const barsWrap = el('div', 'oz-surv-hud__bars');
     const hunger = this.makeBar('Hung', 'oz-surv-bar__fill--hunger');
@@ -84,8 +87,17 @@ export class SurvivalHUD {
     window.requestAnimationFrame(this.positionBelowDebugHud);
   }
 
-  public applyUseButtonLayout(_placement: ButtonPlacement | undefined): void {
-    // Anchored centrally right above the bottom HP bar so right-thumb swipe area stays 100% open
+  public getElement(): HTMLElement { return this.root; }
+  public getUseButton(): HTMLButtonElement { return this.useBtn; }
+
+  public setCodename(name: string): void {
+    const clean = name.trim().slice(0, 18) || 'Agent Zero';
+    this.codenameEl.textContent = clean;
+  }
+
+  public applyUseButtonLayout(placement: ButtonPlacement | undefined): void {
+    if (!placement) return;
+    applyHudPlacement(this.useBtn, placement);
   }
 
   public updateSnapshot(snap: Readonly<SurvivalSnapshot>): void {
@@ -178,6 +190,7 @@ export class SurvivalHUD {
   };
 
   private readonly positionBelowDebugHud = (): void => {
+    if (this.root.classList.contains('oz-hud-placed')) return;
     const rect = document.querySelector<HTMLElement>('.debug-hud')?.getBoundingClientRect();
     if (rect && rect.height > 0 && rect.width > 0) {
       const compact = window.innerHeight <= 460 || window.innerWidth <= 480;

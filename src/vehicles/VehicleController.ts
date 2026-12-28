@@ -31,6 +31,7 @@ export class VehicleController {
   private readonly obstacles: readonly THREE.Box3[];
   private readonly circles: readonly CircleCollider[];
   private readonly worldDynBoxes: readonly DynamicBoxCollider[];
+  private readonly npcColliders: readonly CircleCollider[];
   private readonly onImpact?: (speedKmh: number, id: VehicleId) => void;
   private readonly onNotice?: (text: string, warn: boolean) => void;
 
@@ -49,9 +50,11 @@ export class VehicleController {
     worldDynBoxes: readonly DynamicBoxCollider[],
     onImpact?: (speedKmh: number, id: VehicleId) => void,
     onNotice?: (text: string, warn: boolean) => void,
+    npcColliders: readonly CircleCollider[] = [],
   ) {
     this.group.name = 'Vehicles';
     this.obstacles = obstacles; this.circles = circles; this.worldDynBoxes = worldDynBoxes;
+    this.npcColliders = npcColliders;
     this.onImpact = onImpact; this.onNotice = onNotice;
     this.addEntity(VEHICLE_SPECS.car, buildSedanCar());
     this.addEntity(VEHICLE_SPECS.bike, buildStreetBike());
@@ -114,7 +117,6 @@ export class VehicleController {
     const e = this.activeEntity;
     if (!e) return false;
     e.speed = 0; e.braking = false;
-    // Keep exiting vehicle collider inactive during search so only OTHER parked vehicles block exit spots
     placePlayerBesideVehicle(e, playerPos, this.obstacles, this.circles, this.worldDynBoxes, this.dynamicColliders);
     e.collider.active = true;
     updateVehicleColliderBox(e);
@@ -172,7 +174,7 @@ export class VehicleController {
     if (e) {
       stepVehiclePhysics(
         e, input, dt, this.obstacles, this.circles, this.worldDynBoxes, this.dynamicColliders,
-        this.handleHint, this.onImpact,
+        this.handleHint, this.onImpact, this.npcColliders,
       );
       const mutPos = playerState.position;
       mutPos.set(e.x, e.spec.kind === 'bike' ? 0.34 : 0, e.z);
@@ -217,8 +219,8 @@ export class VehicleController {
       e.rig.leanPivot.rotation.z = e.leanAngle;
       for (let p = 0; p < e.rig.frontSteerPivots.length; p += 1) e.rig.frontSteerPivots[p].rotation.y = e.steerAngle;
       for (let w = 0; w < e.rig.spinWheels.length; w += 1) e.rig.spinWheels[w].rotation.x = -e.wheelSpin;
-      e.rig.headlightMat.emissiveIntensity = e.engineOn ? 0.28 + this.nightGlow * 2.1 : this.nightGlow * 0.6;
-      e.rig.brakeLightMat.emissiveIntensity = e.braking || e.gear === 'R' ? 2.4 : e.engineOn ? 0.35 + this.nightGlow * 0.6 : 0.08;
+      e.rig.headlightMat.emissiveIntensity = e.engineOn ? 0.45 + this.nightGlow * 2.2 : 0.18 + this.nightGlow * 0.9;
+      e.rig.brakeLightMat.emissiveIntensity = e.braking || e.gear === 'R' ? 2.8 : 0.7 + this.nightGlow * 1.45;
     }
   }
 

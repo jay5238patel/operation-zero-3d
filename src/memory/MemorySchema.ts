@@ -107,6 +107,7 @@ export interface CharacterMemory {
   buttonLayouts?: ButtonLayouts;
   watchState?: WatchState;
   graphicsQuality?: GraphicsQuality;
+  showFps?: boolean;
 }
 
 export const MOVEMENT_STEP_DEFS: ReadonlyArray<{ id: MovementStepId; label: string }> = [

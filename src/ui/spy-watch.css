@@ -290,10 +290,6 @@
     font-size: 9.2px;
     padding: 0 8px;
   }
-
-  .oz-surv-toast {
-    top: calc(max(10px, env(safe-area-inset-top)) + 218px);
-  }
 }
 
 @media (max-height: 460px) {

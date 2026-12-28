@@ -1,10 +1,10 @@
+import { getBenchSeatForNpc } from '../world/ParkBenchSlots';
 import {
   getHouseBedSpot,
   getHouseRelaxSpot,
   MARKET_WAYPOINTS,
   OFFICE_COURTYARD_WAYPOINTS,
   OFFICE_WAYPOINTS,
-  PARK_WAYPOINTS,
   type TownZoneId,
   type ZonePoint,
 } from '../world/TownZones';
@@ -19,6 +19,7 @@ export interface NPCRoutineTarget {
   y?: number;
   facingYaw?: number;
   isSleeping: boolean;
+  isSeated?: boolean;
 }
 
 const RESIDENT_SLOTS = new Map<string, number>();
@@ -125,6 +126,7 @@ function writeSleep(out: NPCRoutineTarget, def: NPCDef): NPCRoutineTarget {
   out.y = bed.y;
   out.facingYaw = bed.yaw;
   out.isSleeping = true;
+  out.isSeated = false;
   return out;
 }
 
@@ -138,13 +140,14 @@ function writeHomeRelax(out: NPCRoutineTarget, def: NPCDef, label: string): NPCR
   out.y = undefined;
   out.facingYaw = undefined;
   out.isSleeping = false;
+  out.isSeated = false;
   return out;
 }
 
 function writeTarget(
   out: NPCRoutineTarget,
   zoneId: TownZoneId,
-  pt: ZonePoint,
+  pt: ZonePoint & { facingYaw?: number; isSeated?: boolean },
   label: string,
   isSleeping: boolean,
 ): NPCRoutineTarget {
@@ -154,19 +157,23 @@ function writeTarget(
   out.x = pt.x;
   out.z = pt.z;
   out.y = undefined;
-  out.facingYaw = undefined;
+  out.facingYaw = pt.facingYaw;
   out.isSleeping = isSleeping;
+  out.isSeated = Boolean(pt.isSeated);
   return out;
 }
 
-function pickWork(def: NPCDef, waitingOutside: boolean): { zone: TownZoneId; pt: ZonePoint } {
+function pickWork(def: NPCDef, waitingOutside: boolean): { zone: TownZoneId; pt: ZonePoint & { facingYaw?: number; isSeated?: boolean } } {
   if (def.workplace === 'office') {
     const list = waitingOutside ? OFFICE_COURTYARD_WAYPOINTS : OFFICE_WAYPOINTS;
     return { zone: 'office', pt: list[def.workSlot % list.length] };
   }
   if (def.workplace === 'market') return { zone: 'market', pt: MARKET_WAYPOINTS[def.workSlot % MARKET_WAYPOINTS.length] };
-  return { zone: 'park', pt: PARK_WAYPOINTS[def.workSlot % PARK_WAYPOINTS.length] };
+  return { zone: 'park', pt: pickPark(def) };
 }
 
 function pickMarket(def: NPCDef): ZonePoint { return MARKET_WAYPOINTS[def.marketSlot % MARKET_WAYPOINTS.length]; }
-function pickPark(def: NPCDef): ZonePoint { return PARK_WAYPOINTS[def.parkSlot % PARK_WAYPOINTS.length]; }
+function pickPark(def: NPCDef): ZonePoint & { facingYaw: number; isSeated: boolean } {
+  const seat = getBenchSeatForNpc(def.id, def.parkSlot);
+  return { x: seat.x, z: seat.z, facingYaw: seat.facingYaw, isSeated: true };
+}

@@ -1,0 +1,71 @@
+import type { ButtonPlacement, ControlDef, LayoutOrientation, ProfileLayout } from './ButtonLayoutDefaults';
+
+export const HUD_CONTROL_DEFS: ReadonlyArray<ControlDef> = [
+  { id: 'minimap', label: 'Mini-Map', icon: 'map', shape: 'paddle', w: 106, h: 106 },
+  { id: 'hpBar', label: 'HP Bar', icon: 'heart', shape: 'pill', w: 204, h: 34 },
+  { id: 'survivalHud', label: 'Funds Card', icon: 'wallet', shape: 'paddle', w: 176, h: 78 },
+  { id: 'topBar', label: 'Watch Bar', icon: 'clock', shape: 'pill', w: 248, h: 28 },
+  { id: 'statusCard', label: 'Stance', icon: 'stance', shape: 'pill', w: 136, h: 34 },
+  { id: 'debugHud', label: 'FPS Box', icon: 'fps', shape: 'paddle', w: 172, h: 38 },
+  { id: 'use', label: 'Use Btn', icon: 'use', shape: 'pill', w: 126, h: 34 },
+];
+
+export const HUD_DEFAULT_PORTRAIT: Record<string, ButtonPlacement> = {
+  minimap: { x: 82.5, y: 8.5, scale: 1, opacity: 1 },
+  hpBar: { x: 50, y: 94, scale: 1, opacity: 1 },
+  survivalHud: { x: 25.5, y: 15.5, scale: 1, opacity: 1 },
+  topBar: { x: 50, y: 29, scale: 1, opacity: 1 },
+  statusCard: { x: 50, y: 24.5, scale: 1, opacity: 1 },
+  debugHud: { x: 26, y: 4.5, scale: 1, opacity: 1 },
+  use: { x: 46, y: 66.5, scale: 1, opacity: 0.96 },
+};
+
+export const HUD_DEFAULT_LANDSCAPE: Record<string, ButtonPlacement> = {
+  minimap: { x: 93.2, y: 14, scale: 1, opacity: 1 },
+  hpBar: { x: 50, y: 91.5, scale: 1, opacity: 1 },
+  survivalHud: { x: 13, y: 25, scale: 1, opacity: 1 },
+  topBar: { x: 49, y: 5.5, scale: 1, opacity: 1 },
+  statusCard: { x: 79, y: 7.5, scale: 1, opacity: 1 },
+  debugHud: { x: 13.5, y: 6.5, scale: 1, opacity: 1 },
+  use: { x: 67.5, y: 52, scale: 1, opacity: 0.96 },
+};
+
+export function createDefaultHudLayout(orientation: LayoutOrientation): ProfileLayout {
+  const src = orientation === 'portrait' ? HUD_DEFAULT_PORTRAIT : HUD_DEFAULT_LANDSCAPE;
+  const out: ProfileLayout = {};
+  const keys = Object.keys(src);
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i];
+    out[k] = { ...src[k] };
+  }
+  return out;
+}
+
+/** One-time safe migration: only moves legacy Piece 7.1 default `use` button positions to up-left of AIM. */
+export function migrateLegacyUsePlacement(orientation: LayoutOrientation, onFootLayout: ProfileLayout): void {
+  const u = onFootLayout.use;
+  if (!u) return;
+  if (orientation === 'portrait') {
+    if (Math.abs(u.x - 76) <= 1 && Math.abs(u.y - 65.5) <= 1.2) {
+      onFootLayout.use = { ...u, x: 46, y: 66.5 };
+    }
+  } else {
+    if (Math.abs(u.x - 84.5) <= 1 && Math.abs(u.y - 49) <= 1.2) {
+      onFootLayout.use = { ...u, x: 67.5, y: 52 };
+    }
+  }
+}
+
+/** Safe helper to apply center-anchored percentage position, scale, and opacity to a HUD element. */
+export function applyHudPlacement(el: HTMLElement | null | undefined, placement: ButtonPlacement | undefined): void {
+  if (!el || !placement) return;
+  el.classList.add('oz-hud-placed');
+  el.style.left = `${placement.x}%`;
+  el.style.top = `${placement.y}%`;
+  el.style.right = 'auto';
+  el.style.bottom = 'auto';
+  el.style.setProperty('--oz-scale', String(placement.scale));
+  el.style.transform = `translate(-50%, -50%) scale(${placement.scale})`;
+  el.style.transformOrigin = 'center center';
+  el.style.opacity = String(placement.opacity);
+}

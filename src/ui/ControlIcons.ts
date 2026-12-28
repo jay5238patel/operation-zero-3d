@@ -53,6 +53,15 @@ const SVG_PATHS: Record<string, string> = {
     + '<path d="M6.5 8.5h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".65"/>',
   gearDown: '<circle cx="12" cy="17.5" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'
     + '<path d="M12 4.5v10M8.5 7.5h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  heart: '<path d="M12 20s-7.2-4.6-9-8.8C1.7 8 3.6 4.8 7 4.8c2 0 3.7 1.1 5 2.8 1.3-1.7 3-2.8 5-2.8 3.4 0 5.3 3.2 4 6.4-1.8 4.2-9 8.8-9 8.8Z"/>',
+  wallet: '<rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/>'
+    + '<path d="M16 12h2.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  clock: '<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.9"/>'
+    + '<path d="M12 7v5.2l3.4 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  stance: '<circle cx="12" cy="5.2" r="2.1"/>'
+    + '<path d="M9 10.5h6l-1 5 2 5h-2.2l-1.8-4-1.8 4H8l2-5-1-5Z"/>',
+  fps: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>'
+    + '<path d="M6.5 14.5v-5h3m-3 2.5h2.2M12 14.5v-5h2.4a1.25 1.25 0 0 1 0 2.5H12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
