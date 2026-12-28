@@ -4,7 +4,6 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 38;
-  isolation: isolate;
   pointer-events: none;
   width: 210px;
   display: flex;
@@ -12,10 +11,9 @@
   gap: 3px;
   padding: 5px 8px;
   border-radius: 7px;
-  background: rgba(10, 16, 22, 0.68);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  background: rgba(10, 16, 22, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
 }
 
 .oz-boost-row {
@@ -47,41 +45,46 @@
 .oz-hp-track {
   box-sizing: border-box;
   position: relative;
-  display: block;
+  display: flex;
+  align-items: stretch;
   width: 100%;
   height: 10px;
   min-height: 10px;
   padding: 1px;
   flex-shrink: 0;
   border-radius: 3px;
-  background: rgba(10, 15, 20, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  overflow: hidden;
+  background: #141c24;
+  border: 1px solid rgba(255, 255, 255, 0.42);
 }
 
 .oz-hp-fill {
+  position: relative;
+  z-index: 2;
   display: block;
-  height: 100%;
+  flex: 0 0 auto;
+  height: 6px;
   min-height: 6px;
   width: 100%;
   border-radius: 2px;
-  background: #f4f7fb;
-  background-color: #f4f7fb;
+  background-color: #f5f7fa;
+  background-image: linear-gradient(90deg, #f5f7fa 0%, #e7eef6 100%);
+  opacity: 1;
+  visibility: visible;
   transition: width 0.16s ease, background-color 0.2s ease;
-  box-shadow: 0 0 6px rgba(244, 247, 251, 0.55);
+  box-shadow: 0 0 6px rgba(245, 247, 250, 0.6);
 }
 
 .oz-hp-fill--mid {
-  background: linear-gradient(90deg, #f5a623 0%, #ffcb57 100%);
   background-color: #f5a623;
-  box-shadow: 0 0 8px rgba(245, 166, 35, 0.55);
+  background-image: linear-gradient(90deg, #f5a623 0%, #ffcb57 100%);
+  box-shadow: 0 0 8px rgba(245, 166, 35, 0.6);
 }
 
 .oz-hp-fill--low {
-  background: linear-gradient(90deg, #e53935 0%, #ff6b6b 100%);
   background-color: #e53935;
+  background-image: linear-gradient(90deg, #e53935 0%, #ff6b6b 100%);
   animation: oz-hp-pulse 0.8s ease-in-out infinite;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.78);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.82);
 }
 
 .oz-hp-meta {

@@ -1,4 +1,6 @@
 import {
+  DRIVING_SKILL_ID,
+  DRIVING_STEP_DEFS,
   FIELD_MOVEMENT_ID,
   getSkillStepStatus,
   MOVEMENT_STEP_DEFS,
@@ -26,6 +28,7 @@ const STATUS_BADGE: Record<SkillStepStatus, { cls: string; label: string; barCls
 export function buildSkillsTab(container: HTMLElement, memory: CharacterMemory): void {
   renderSkillGroup(container, 'Field Movement Mastery', memory.skills[FIELD_MOVEMENT_ID], MOVEMENT_STEP_DEFS);
   renderSkillGroup(container, 'Zero-Money Survival Mastery', memory.skills[SURVIVAL_SKILL_ID], SURVIVAL_STEP_DEFS);
+  renderSkillGroup(container, 'Vehicle Driving Mastery', memory.skills[DRIVING_SKILL_ID], DRIVING_STEP_DEFS);
 }
 
 function renderSkillGroup<Id extends string>(

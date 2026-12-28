@@ -92,6 +92,16 @@ export class TouchControls {
     applyPlacementToElement(this.crouchBtn, layout.crouch);
   }
 
+  public setOnFootVisible(visible: boolean): void {
+    const disp = visible ? '' : 'none';
+    this.joystick.element.style.display = disp;
+    this.actions.style.display = disp;
+    if (!visible) {
+      this.joystick.cancelAutoSprint();
+      this.joystick.reset();
+    }
+  }
+
   public consumeInput(): FrameControlInput {
     let kbX = 0;
     let kbY = 0;

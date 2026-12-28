@@ -20,12 +20,11 @@ import { LayoutCustomizerUI } from './ui/LayoutCustomizerUI';
 import { MiniMapUI } from './ui/MiniMapUI';
 import { TownDistrict } from './world/TownDistrict';
 import { LivingWorldWiring } from './core/LivingWorldWiring';
+import { VehiclesWiring } from './core/VehiclesWiring';
 
 function bootstrap(): void {
   const container = document.getElementById('app');
-  if (!container) {
-    throw new Error('Missing #app mount container.');
-  }
+  if (!container) throw new Error('Missing #app mount container.');
 
   const engine = new Engine({ container });
   const testGround = new TestGround(engine.scene);
@@ -34,20 +33,14 @@ function bootstrap(): void {
   // Build stations & town colliders BEFORE PlayerController so BoxGeometry props become colliders
   const survivalStations = new SurvivalStations(engine.scene, testGround.group);
   const townDistrict = new TownDistrict(engine.scene, testGround.group, testGround.textures);
+  const dynamicBoxes = [...townDistrict.enterables.dynamicColliders];
 
   const playerModel = new PlayerModel();
   engine.scene.add(playerModel.group);
 
-  const playerController = new PlayerController(
-    testGround.group,
-    townDistrict.circleColliders,
-    townDistrict.enterables.dynamicColliders,
-  );
-  const thirdPersonCamera = new ThirdPersonCamera(
-    engine.camera,
-    playerController.obstacles,
-    townDistrict.enterables.dynamicColliders,
-  );
+  const playerController = new PlayerController(testGround.group, townDistrict.circleColliders, dynamicBoxes);
+  const thirdPersonCamera = new ThirdPersonCamera(engine.camera, playerController.obstacles, dynamicBoxes);
+  thirdPersonCamera.setInteriorBoundsProvider((pos) => townDistrict.enterables.getInteriorBounds(pos));
   const touchControls = new TouchControls(container);
 
   const memoryStore = new MemoryStore();
@@ -65,16 +58,25 @@ function bootstrap(): void {
     },
   });
   const livingWorld = new LivingWorldWiring(container, engine.renderer, engine.scene, testGround.group, townDistrict, memoryStore);
+  const vehicles = new VehiclesWiring(
+    container, engine.scene, testGround.textures, playerController.obstacles,
+    townDistrict.circleColliders, townDistrict.enterables.dynamicColliders,
+    playerModel, thirdPersonCamera, memoryStore,
+    (vis) => touchControls.setOnFootVisible(vis), () => playerController.state.position,
+  );
+  dynamicBoxes.push(...vehicles.controller.dynamicColliders);
 
   const isOverlayOpen = (): boolean =>
-    spyLogbook.isOpen() ||
-    survivalModal.isOpen() ||
-    layoutCustomizer.isOpen() ||
-    miniMap.isFullMapOpen() ||
-    livingWorld.isOverlayOpen();
+    spyLogbook.isOpen() || survivalModal.isOpen() || layoutCustomizer.isOpen() ||
+    miniMap.isFullMapOpen() || livingWorld.isOverlayOpen() || vehicles.isOverlayOpen();
+
+  const pickActivePrompt = () =>
+    vehicles.getPrompt(playerController.state.position) ??
+    livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position);
 
   const triggerStationInteract = (): void => {
     if (isOverlayOpen()) return;
+    if (vehicles.tryInteract(playerController.state.position)) return;
     if (livingWorld.tryInteractDoor(playerController.state.position)) {
       survivalHud.setDoorFeedback(livingWorld.getDoorFeedback());
       return;
@@ -95,50 +97,51 @@ function bootstrap(): void {
   const unsubscribeSurvivalHud = survivalSystem.subscribe((snap) => survivalHud.updateSnapshot(snap));
   const unsubscribeHealthHud = healthSystem.subscribe((snap) => healthBar.update(snap));
   const unsubscribeLayouts = layoutStore.subscribe((orientation, layouts) => {
-    const onFoot = layouts[orientation].onFoot;
-    touchControls.applyLayout(onFoot);
-    survivalHud.applyUseButtonLayout(onFoot.use);
+    const ori = layouts[orientation];
+    touchControls.applyLayout(ori.onFoot);
+    survivalHud.applyUseButtonLayout(ori.onFoot.use);
+    vehicles.applyCarLayout(ori.car);
   });
 
   const spyLogbook = new SpyLogbookUI(container, memoryStore, {
     externalToggle: true,
-    onOpenControls: () => { layoutCustomizer.open('onFoot'); },
+    onOpenControls: () => { layoutCustomizer.open(vehicles.isDriving ? 'car' : 'onFoot'); },
     onReset: () => {
-      survivalModal.close();
-      survivalSystem.resetTransientState();
-      healthSystem.reset();
-      livingWorld.clock.syncRealTime();
-      movementHook.syncBaseline(playerController.state);
+      survivalModal.close(); vehicles.reset();
+      survivalSystem.resetTransientState(); healthSystem.reset();
+      livingWorld.clock.syncRealTime(); movementHook.syncBaseline(playerController.state);
     },
   });
 
   const miniMap = new MiniMapUI(
-    container,
-    playerController.obstacles,
+    container, playerController.obstacles,
     () => {
-      spyLogbook.close();
-      survivalModal.close();
-      miniMap.closeFullMap();
-      layoutCustomizer.open('onFoot');
+      spyLogbook.close(); survivalModal.close(); miniMap.closeFullMap(); vehicles.closeOverlay();
+      layoutCustomizer.open(vehicles.isDriving ? 'car' : 'onFoot');
     },
     {
       getNpcBlips: () => livingWorld.getNpcBlips(),
       getOfficeOpen: () => livingWorld.isOfficeOpen(),
+      getVehicleBlips: () => vehicles.getVehicleBlips(),
+      getLessonBeacon: () => vehicles.getLessonBeacon(),
     },
   );
   livingWorld.attachTopBarActions(spyLogbook.getToggleButton(), miniMap.getSettingsButton());
   livingWorld.bindJumpRedraw(() => {
     livingWorld.syncStatic(playerController.state);
-    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position));
+    vehicles.setNightGlow(livingWorld.atmosphere.nightGlow);
+    survivalHud.updatePrompt(pickActivePrompt());
     miniMap.forceRedraw(playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
   });
 
   const handleInteractKey = (e: KeyboardEvent): void => {
-    if (e.code === 'KeyE' && !e.repeat && !isOverlayOpen()) triggerStationInteract();
+    if (e.code === 'KeyE' && !e.repeat && !isOverlayOpen()) {
+      if (vehicles.isDriving) vehicles.exit(playerController.state.position);
+      else triggerStationInteract();
+    }
   };
   window.addEventListener('keydown', handleInteractKey);
 
-  // Pre-allocated flags so restored stance applies cleanly without modifying PlayerController
   let pendingCrouchRestore = false;
   let pendingProneRestore = false;
   let disposed = false;
@@ -147,7 +150,8 @@ function bootstrap(): void {
     playerModel.update(0.016, playerController.state);
     survivalStations.update(0.016, playerController.state, survivalSystem.isCarryingCrate());
     livingWorld.syncStatic(playerController.state);
-    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position));
+    vehicles.setNightGlow(livingWorld.atmosphere.nightGlow);
+    survivalHud.updatePrompt(pickActivePrompt());
     thirdPersonCamera.snap(playerController.state);
     survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
@@ -161,9 +165,7 @@ function bootstrap(): void {
     if (memory.graphicsQuality) engine.setGraphicsQuality(memory.graphicsQuality);
     livingWorld.applySavedMemory(memory, playerController.state);
     if (!movementHook.hasUserActed) {
-      const flags = movementHook.restoreSavedPose(playerController.state, memory.lastPose, (yaw) => {
-        thirdPersonCamera.yaw = yaw;
-      });
+      const flags = movementHook.restoreSavedPose(playerController.state, memory.lastPose, (yaw) => { thirdPersonCamera.yaw = yaw; });
       pendingCrouchRestore = flags.crouchPressed;
       pendingProneRestore = flags.pronePressed;
     }
@@ -172,50 +174,39 @@ function bootstrap(): void {
 
   engine.onUpdate((deltaSeconds) => {
     const input = touchControls.consumeInput();
-    if (isOverlayOpen()) {
-      debugHud.update(deltaSeconds);
-      return;
-    }
+    if (isOverlayOpen()) { debugHud.update(deltaSeconds); return; }
 
     if (pendingCrouchRestore || pendingProneRestore) {
       input.crouchPressed = input.crouchPressed || pendingCrouchRestore;
       input.pronePressed = input.pronePressed || pendingProneRestore;
-      pendingCrouchRestore = false;
-      pendingProneRestore = false;
+      pendingCrouchRestore = false; pendingProneRestore = false;
+    }
+    if (input.lookDeltaX !== 0 || input.lookDeltaY !== 0) thirdPersonCamera.addLookDelta(input.lookDeltaX, input.lookDeltaY);
+    thirdPersonCamera.setAiming(!vehicles.isDriving && input.aiming);
+
+    if (!vehicles.isDriving) {
+      if (survivalSystem.isCarryingCrate() || !survivalSystem.canSprint()) input.sprint = false;
+      if (!survivalSystem.canJump()) input.jumpPressed = false;
+      const speedScale = survivalSystem.getSpeedMultiplier();
+      const rawMag = Math.hypot(input.moveX, input.moveY);
+      if (rawMag > 0.08 && speedScale < 0.999) {
+        const factor = Math.max(0.09, Math.min(rawMag, 1) * speedScale) / rawMag;
+        input.moveX *= factor; input.moveY *= factor;
+      }
+      playerController.update(deltaSeconds, input, thirdPersonCamera.yaw);
+      playerModel.update(deltaSeconds, playerController.state);
     }
 
-    if (input.lookDeltaX !== 0 || input.lookDeltaY !== 0) {
-      thirdPersonCamera.addLookDelta(input.lookDeltaX, input.lookDeltaY);
-    }
-    thirdPersonCamera.setAiming(input.aiming);
-
-    if (survivalSystem.isCarryingCrate() || !survivalSystem.canSprint()) {
-      input.sprint = false;
-    }
-    if (!survivalSystem.canJump()) {
-      input.jumpPressed = false;
-    }
-
-    const speedScale = survivalSystem.getSpeedMultiplier();
-    const rawMag = Math.hypot(input.moveX, input.moveY);
-    if (rawMag > 0.08 && speedScale < 0.999) {
-      const clampedMag = Math.min(rawMag, 1);
-      const scaledMag = Math.max(0.09, clampedMag * speedScale);
-      const factor = scaledMag / rawMag;
-      input.moveX *= factor;
-      input.moveY *= factor;
-    }
-
-    playerController.update(deltaSeconds, input, thirdPersonCamera.yaw);
+    vehicles.setNightGlow(livingWorld.atmosphere.nightGlow);
+    vehicles.update(deltaSeconds, playerController.state, engine.camera);
     survivalSystem.update(deltaSeconds, playerController.state);
     healthSystem.update(deltaSeconds, survivalSystem.getIllnessSeconds());
     survivalStations.update(deltaSeconds, playerController.state, survivalSystem.isCarryingCrate());
     movementHook.update(deltaSeconds, playerController.state);
-    playerModel.update(deltaSeconds, playerController.state);
     thirdPersonCamera.update(deltaSeconds, playerController.state);
     livingWorld.update(deltaSeconds, playerController.state, engine.camera);
-    survivalHud.updatePrompt(livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position));
-    survivalHud.setDoorFeedback(livingWorld.getDoorFeedback());
+    survivalHud.updatePrompt(pickActivePrompt());
+    survivalHud.setDoorFeedback(vehicles.getNoticeText() || livingWorld.getDoorFeedback());
     survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
     miniMap.update(deltaSeconds, playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
@@ -233,7 +224,7 @@ function bootstrap(): void {
     unsubscribeSurvivalHud(); unsubscribeHealthHud(); unsubscribeLayouts();
     void memoryStore.flush(true);
     const disposables = [
-      livingWorld, layoutCustomizer, miniMap, healthBar, healthSystem, layoutStore,
+      vehicles, livingWorld, layoutCustomizer, miniMap, healthBar, healthSystem, layoutStore,
       survivalModal, survivalHud, survivalSystem, survivalStations, spyLogbook, memoryStore,
       touchControls, thirdPersonCamera, playerController, playerModel, debugHud, testGround, engine,
     ];

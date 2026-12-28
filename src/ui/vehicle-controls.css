@@ -1,0 +1,238 @@
+.oz-veh-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+  display: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.oz-veh-hud--visible {
+  display: block;
+}
+
+.oz-veh-btn {
+  pointer-events: auto;
+  touch-action: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.56);
+  background: rgba(16, 22, 28, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #f3f6f8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: background-color 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.oz-veh-btn--circle {
+  border-radius: 50%;
+}
+
+.oz-veh-btn--paddle {
+  border-radius: 12px;
+}
+
+.oz-veh-btn__lbl {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.86;
+  pointer-events: none;
+}
+
+.oz-veh-btn--active,
+.oz-veh-btn:active {
+  background: rgba(56, 211, 159, 0.34);
+  border-color: #38d39f;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(56, 211, 159, 0.48);
+}
+
+.oz-veh-btn--brake-active {
+  background: rgba(239, 83, 80, 0.38);
+  border-color: #ef5350;
+  box-shadow: 0 0 14px rgba(239, 83, 80, 0.52);
+}
+
+.oz-veh-btn--hb-on {
+  background: rgba(245, 185, 66, 0.36);
+  border-color: #f5b942;
+  color: #ffe299;
+  box-shadow: 0 0 12px rgba(245, 185, 66, 0.48);
+}
+
+.oz-veh-btn--horn-pulse {
+  background: rgba(92, 167, 230, 0.48);
+  border-color: #7ac4ff;
+  box-shadow: 0 0 18px rgba(122, 196, 255, 0.72);
+}
+
+.oz-veh-btn--exit {
+  border-color: rgba(255, 164, 156, 0.72);
+  background: rgba(42, 18, 20, 0.52);
+}
+
+.oz-veh-btn .oz-icon-svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Compact bottom-center Vehicle Dashboard directly above HP bar */
+.oz-veh-dash {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 39;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(10, 16, 22, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  white-space: nowrap;
+}
+
+.oz-veh-speed {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  min-width: 54px;
+  justify-content: center;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+}
+
+.oz-veh-speed__num {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f5f7fa;
+  line-height: 1;
+}
+
+.oz-veh-speed__unit {
+  font-size: 8px;
+  font-weight: 700;
+  color: rgba(214, 224, 232, 0.68);
+  text-transform: uppercase;
+}
+
+.oz-veh-eng {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 83, 80, 0.62);
+  background: rgba(239, 83, 80, 0.2);
+  color: #ffb4b2;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+}
+
+.oz-veh-eng--on {
+  border-color: rgba(56, 211, 159, 0.72);
+  background: rgba(56, 211, 159, 0.22);
+  color: #84f2ce;
+}
+
+.oz-veh-gears {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.oz-veh-gear {
+  width: 24px;
+  height: 22px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(218, 228, 236, 0.72);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+  padding: 0;
+}
+
+.oz-veh-gear--active {
+  background: #f5b942;
+  color: #111820;
+  box-shadow: 0 0 8px rgba(245, 185, 66, 0.55);
+}
+
+@media (max-width: 480px) {
+  .oz-veh-dash {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 70px);
+    gap: 5px;
+    padding: 4px 7px;
+  }
+
+  .oz-veh-speed {
+    min-width: 48px;
+  }
+
+  .oz-veh-speed__num {
+    font-size: 14.5px;
+  }
+
+  .oz-veh-eng {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 8.5px;
+  }
+
+  .oz-veh-gear {
+    width: 22px;
+    height: 20px;
+    font-size: 9.8px;
+  }
+}
+
+@media (max-height: 460px) {
+  .oz-veh-dash {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
+    gap: 5px;
+    padding: 3px 8px;
+  }
+
+  .oz-veh-speed__num {
+    font-size: 14px;
+  }
+
+  .oz-veh-eng {
+    height: 23px;
+    padding: 0 7px;
+    font-size: 8.5px;
+  }
+
+  .oz-veh-gear {
+    width: 22px;
+    height: 20px;
+    font-size: 9.5px;
+  }
+}

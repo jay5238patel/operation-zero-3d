@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { InteriorRoomBounds } from '../camera/ThirdPersonCamera';
 import type { DynamicBoxCollider } from '../player/PlayerCollision';
 import { buildOfficeFurniture, buildSafeHouseFurniture } from './EnterableFurniture';
 import type { Disposable } from './TownSignHelper';
@@ -21,6 +22,7 @@ interface DoorRecord {
   readonly maxX: number;
   readonly minZ: number;
   readonly maxZ: number;
+  readonly camBounds: InteriorRoomBounds;
   targetOpen: boolean;
 }
 
@@ -34,27 +36,15 @@ export class EnterableBuildings {
   private feedbackTimer = 0;
 
   constructor(
-    colliderGroup: THREE.Group,
-    visualGroup: THREE.Group,
-    disposables: Disposable[],
-    stuccoTex: THREE.CanvasTexture,
-    roofTex: THREE.CanvasTexture,
-    officeTex: THREE.CanvasTexture,
-    houseX: number,
-    houseZ: number,
-    wallColor: number,
-    roofColor: number,
+    colliderGroup: THREE.Group, visualGroup: THREE.Group, disposables: Disposable[],
+    stuccoTex: THREE.CanvasTexture, roofTex: THREE.CanvasTexture, officeTex: THREE.CanvasTexture,
+    houseX: number, houseZ: number, wallColor: number, roofColor: number,
   ) {
     this.buildSafeHouse(colliderGroup, visualGroup, disposables, stuccoTex, roofTex, houseX, houseZ, wallColor, roofColor);
     this.buildOffice(colliderGroup, visualGroup, disposables, officeTex);
   }
 
-  public update(
-    deltaSeconds: number,
-    playerPos: THREE.Vector3,
-    officeOpen: boolean,
-    npcAtOfficeDoor = false,
-  ): void {
+  public update(deltaSeconds: number, playerPos: THREE.Vector3, officeOpen: boolean, npcAtOfficeDoor = false): void {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
@@ -76,6 +66,14 @@ export class EnterableBuildings {
       }
       d.collider.active = !(d.targetOpen && maxDiff > 0.72);
     }
+  }
+
+  public getInteriorBounds(pos: THREE.Vector3): InteriorRoomBounds | null {
+    for (let i = 0; i < this.doors.length; i += 1) {
+      const d = this.doors[i];
+      if (this.isInside(d, pos.x, pos.z)) return d.camBounds;
+    }
+    return null;
   }
 
   public getFeedbackText(): string {
@@ -183,8 +181,10 @@ export class EnterableBuildings {
     this.dynamicColliders.push(collider);
     this.doors.push({
       id: 'door_safehouse_1', label: 'Safe House #1', interactX: hx + 3.16, interactZ: hz,
-      pivots: [{ pivot, openAngle: Math.PI * 0.54, currentAngle: 0 }],
-      collider, officeBound: false, minX: hx - 3.3, maxX: hx + 3.25, minZ: hz - 3.2, maxZ: hz + 3.2, targetOpen: false,
+      pivots: [{ pivot, openAngle: Math.PI * 0.54, currentAngle: 0 }], collider, officeBound: false,
+      minX: hx - 3.3, maxX: hx + 3.02, minZ: hz - 3.2, maxZ: hz + 3.2,
+      camBounds: { minX: hx - 2.64, maxX: hx + 2.64, minZ: hz - 2.54, maxZ: hz + 2.54, maxY: 3.65 },
+      targetOpen: false,
     });
     buildSafeHouseFurniture({ colliderGroup: cGroup, visualGroup: vGroup, disposables }, hx, hz);
   }
@@ -234,7 +234,9 @@ export class EnterableBuildings {
         { pivot: pLeft, openAngle: -Math.PI * 0.55, currentAngle: 0 },
         { pivot: pRight, openAngle: Math.PI * 0.55, currentAngle: 0 },
       ],
-      collider, officeBound: true, minX: ox - 5.25, maxX: ox + 5.25, minZ: oz - 9.0, maxZ: oz + 9.0, targetOpen: false,
+      collider, officeBound: true, minX: ox - 4.93, maxX: ox + 5.25, minZ: oz - 9.0, maxZ: oz + 9.0,
+      camBounds: { minX: ox - 4.53, maxX: ox + 4.53, minZ: oz - 8.28, maxZ: oz + 8.28, maxY: 3.55 },
+      targetOpen: false,
     });
     buildOfficeFurniture({ colliderGroup: cGroup, visualGroup: vGroup, disposables }, ox, oz);
   }

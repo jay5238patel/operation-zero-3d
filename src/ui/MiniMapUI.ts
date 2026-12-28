@@ -11,6 +11,7 @@ import {
 } from './MapCanvasHelpers';
 import { el } from './LogbookBackupTab';
 import { drawNpcBlipsRadar, drawTownZonesRadar } from './TownMapLayer';
+import { drawDrivingYardRadar, drawVehiclesRadar } from './VehicleMapLayer';
 
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const REDRAW_INTERVAL_SEC = 0.08; // ~12 Hz crisp mobile updates
@@ -181,6 +182,7 @@ export class MiniMapUI {
     }
 
     drawTownZonesRadar(ctx, cx, cy, px, pz, scale, size);
+    drawDrivingYardRadar(ctx, cx, cy, px, pz, scale, size);
 
     // Center yard ring
     ctx.strokeStyle = 'rgba(230, 237, 242, 0.25)';
@@ -209,6 +211,11 @@ export class MiniMapUI {
       const sy = Math.min(size - pad, Math.max(22, cy + (m.z - pz) * scale));
       const r = m.id === 'oddjob_drop' && carryingCrate ? 4.4 : 3.2;
       drawMarkerShape(ctx, m.shape, sx, sy, r, m.color);
+    }
+
+    if (this.providers.getVehicleBlips) {
+      const beacon = this.providers.getLessonBeacon ? this.providers.getLessonBeacon() : null;
+      drawVehiclesRadar(ctx, this.providers.getVehicleBlips(), beacon, cx, cy, px, pz, scale, size);
     }
 
     if (this.providers.getNpcBlips) {

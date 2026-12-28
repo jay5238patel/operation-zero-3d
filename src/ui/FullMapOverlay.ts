@@ -1,19 +1,18 @@
 import type { NPCMapBlip } from '../npcs/NPCManager';
+import type { VehicleMapBlip } from '../vehicles/VehicleTypes';
 import { TOWN_ZONES } from '../world/TownZones';
 import { el } from './LogbookBackupTab';
-import {
-  drawMarkerShape,
-  drawPlayerArrow,
-  MAP_STATIONS,
-  type ObstacleRect,
-} from './MapCanvasHelpers';
+import { drawMarkerShape, drawPlayerArrow, MAP_STATIONS, type ObstacleRect } from './MapCanvasHelpers';
 import { drawNpcBlipsFullMap, drawTownZonesFullMap } from './TownMapLayer';
+import { drawVehiclesFullMap, type MapBeacon } from './VehicleMapLayer';
 
 const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'wheel'];
 
 export interface LiveMapProviders {
   getNpcBlips?: () => ReadonlyArray<NPCMapBlip>;
   getOfficeOpen?: () => boolean;
+  getVehicleBlips?: () => ReadonlyArray<VehicleMapBlip>;
+  getLessonBeacon?: () => MapBeacon | null;
 }
 
 /** Full-Screen Tactical Map overlay showing the yard, town zones, live NPCs, obstacles, stations, and coords. */
@@ -208,6 +207,11 @@ export class FullMapOverlay {
       drawMarkerShape(ctx, m.shape, mx, my, r, m.color);
       ctx.fillStyle = 'rgba(237, 242, 245, 0.9)';
       ctx.fillText(m.label, mx, my + r + 2);
+    }
+
+    if (this.providers.getVehicleBlips) {
+      const beacon = this.providers.getLessonBeacon ? this.providers.getLessonBeacon() : null;
+      drawVehiclesFullMap(ctx, this.providers.getVehicleBlips(), beacon, toPxX, toPxY);
     }
 
     if (this.providers.getNpcBlips) {

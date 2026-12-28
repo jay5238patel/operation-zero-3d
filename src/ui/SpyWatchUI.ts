@@ -158,13 +158,14 @@ export class SpyWatchUI {
 
   public refresh(force = false): void {
     const snap = this.clock.getSnapshot();
-    const pillKey = `${snap.dayNameShort}|${snap.timeText12h}|${snap.mode}|${snap.officeOpen ? 1 : 0}`;
+    const isRealLive = snap.mode === 'REAL' && snap.isSyncedReal;
+    const pillKey = `${snap.dayNameShort}|${snap.timeText12h}|${snap.mode}|${isRealLive ? 1 : 0}|${snap.officeOpen ? 1 : 0}`;
     if (force || pillKey !== this.lastPillKey) {
       this.lastPillKey = pillKey;
       this.pillText.textContent = `${snap.dayNameShort} · ${snap.timeText12h}`;
-      this.pillMode.textContent = snap.mode;
-      this.pillMode.classList.toggle('oz-watch-pill__mode--fast', snap.mode === 'FAST');
-      this.pillDot.classList.toggle('oz-watch-pill__dot--fast', snap.mode === 'FAST');
+      this.pillMode.textContent = isRealLive ? 'REAL' : 'SIM';
+      this.pillMode.classList.toggle('oz-watch-pill__mode--fast', !isRealLive);
+      this.pillDot.classList.toggle('oz-watch-pill__dot--fast', !isRealLive);
     }
 
     if (!this.openState && !force) return;
@@ -180,7 +181,7 @@ export class SpyWatchUI {
     this.modalOfficeEl.className = snap.officeOpen
       ? 'oz-office-badge oz-office-badge--open'
       : 'oz-office-badge oz-office-badge--closed';
-    this.realBtn.classList.toggle('oz-watch-btn--active', snap.mode === 'REAL');
+    this.realBtn.classList.toggle('oz-watch-btn--active', isRealLive);
     this.fastBtn.classList.toggle('oz-watch-btn--active', snap.mode === 'FAST');
     this.modalPopEl.textContent = `NPCs — Houses: ${pop.houses} · Office: ${pop.office} · Market: ${pop.market} · Park: ${pop.park}`;
   }

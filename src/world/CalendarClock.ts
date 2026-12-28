@@ -173,7 +173,8 @@ export class CalendarClock {
     const dow = d.getDay();
     const h = d.getHours();
     const m = d.getMinutes();
-    const key = `${dow}-${d.getDate()}-${d.getMonth()}-${h}-${m}-${this.mode}-${this.offsetMs === 0 ? 1 : 0}`;
+    const isLive = this.mode === 'REAL' && Math.abs(this.offsetMs) < 1500;
+    const key = `${dow}-${d.getDate()}-${d.getMonth()}-${h}-${m}-${this.mode}-${isLive ? 1 : 0}`;
 
     const snap = this.snapshot;
     snap.second = d.getSeconds();

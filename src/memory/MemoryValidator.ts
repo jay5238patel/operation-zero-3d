@@ -1,7 +1,10 @@
 import type { PlayerStance } from '../player/PlayerController';
 import { sanitizeButtonLayouts } from '../ui/ButtonLayoutDefaults';
 import {
+  createDefaultDrivingSkill,
   createDefaultMemory,
+  DRIVING_SKILL_ID,
+  DRIVING_STEP_DEFS,
   FIELD_MOVEMENT_ID,
   isSkillComplete,
   MAX_CALENDAR_ENTRIES,
@@ -60,6 +63,8 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
   if (isRecord(raw.skills)) {
     validateSkill(raw.skills, FIELD_MOVEMENT_ID, MOVEMENT_STEP_DEFS, base.skills[FIELD_MOVEMENT_ID]);
     validateSkill(raw.skills, SURVIVAL_SKILL_ID, SURVIVAL_STEP_DEFS, base.skills[SURVIVAL_SKILL_ID]);
+    const drivingTarget = base.skills[DRIVING_SKILL_ID] ?? (base.skills[DRIVING_SKILL_ID] = createDefaultDrivingSkill());
+    validateSkill(raw.skills, DRIVING_SKILL_ID, DRIVING_STEP_DEFS, drivingTarget);
   }
 
   if (Array.isArray(raw.intelNotes)) {

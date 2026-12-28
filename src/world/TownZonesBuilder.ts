@@ -99,6 +99,7 @@ export function buildPublicPark(ctx: TownBuildCtx): void {
     puffB.position.set(tx - 0.78, 3.15, tz - 0.35);
     ctx.visualGroup.add(trunk, crown, puffA, puffB);
     addContactShadow(ctx, shadowGeo, shadowMat, tx, tz, 1.65, 1.65, 0.036);
+    ctx.circleColliders.push({ x: tx, z: tz, radius: 0.34, maxY: 3.5 });
   }
 
   // Park benches (solid BoxGeometry colliders + flat contact shadows, no castShadow)

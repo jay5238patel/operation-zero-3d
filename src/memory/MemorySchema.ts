@@ -5,6 +5,7 @@ import { createDefaultButtonLayouts, type ButtonLayouts } from '../ui/ButtonLayo
 export const SCHEMA_VERSION = 1;
 export const FIELD_MOVEMENT_ID = 'field_movement';
 export const SURVIVAL_SKILL_ID = 'zero_money_survival';
+export const DRIVING_SKILL_ID = 'vehicle_driving';
 export const YARD_HALF_EXTENT = 49;
 export const MAX_INTEL_NOTES = 100;
 export const MAX_CALENDAR_ENTRIES = 365;
@@ -12,6 +13,7 @@ export const MAX_CALENDAR_ENTRIES = 365;
 export type ClearanceRank = 'Recruit' | 'Operative' | 'Senior Agent' | 'Handler' | 'Director';
 export type MovementStepId = 'walk' | 'sprint' | 'crouch' | 'prone' | 'jump' | 'aim';
 export type SurvivalStepId = 'water_purification' | 'odd_job_income' | 'ration_management' | 'safe_shelter';
+export type DrivingStepId = 'startup_procedure' | 'road_control' | 'reverse_parking';
 export type NoteCategory = 'Briefing' | 'NPC' | 'Location' | 'Field' | 'Intel';
 export type SkillStepStatus = 'not_started' | 'in_progress' | 'done';
 
@@ -96,7 +98,8 @@ export interface CharacterMemory {
   skills: {
     [FIELD_MOVEMENT_ID]: LearnedSkill<MovementStepId>;
     [SURVIVAL_SKILL_ID]: LearnedSkill<SurvivalStepId>;
-    [key: string]: LearnedSkill<MovementStepId> | LearnedSkill<SurvivalStepId> | LearnedSkill<string>;
+    [DRIVING_SKILL_ID]?: LearnedSkill<DrivingStepId>;
+    [key: string]: LearnedSkill<MovementStepId> | LearnedSkill<SurvivalStepId> | LearnedSkill<DrivingStepId> | LearnedSkill<string> | undefined;
   };
   intelNotes: IntelNote[];
   calendarHistory: CalendarEntry[];
@@ -120,6 +123,12 @@ export const SURVIVAL_STEP_DEFS: ReadonlyArray<{ id: SurvivalStepId; label: stri
   { id: 'odd_job_income', label: 'Odd-Job Income' },
   { id: 'ration_management', label: 'Ration Management' },
   { id: 'safe_shelter', label: 'Safe Shelter Rest' },
+];
+
+export const DRIVING_STEP_DEFS: ReadonlyArray<{ id: DrivingStepId; label: string }> = [
+  { id: 'startup_procedure', label: 'Startup Procedure' },
+  { id: 'road_control', label: 'Road Control & Braking' },
+  { id: 'reverse_parking', label: 'Reverse & Parking' },
 ];
 
 function createEmptySkill<Id extends string>(
@@ -146,6 +155,10 @@ export function createDefaultSurvivalSkill(): LearnedSkill<SurvivalStepId> {
   return createEmptySkill(SURVIVAL_SKILL_ID, 'Zero-Money Survival', SURVIVAL_STEP_DEFS);
 }
 
+export function createDefaultDrivingSkill(): LearnedSkill<DrivingStepId> {
+  return createEmptySkill(DRIVING_SKILL_ID, 'Vehicle Driving', DRIVING_STEP_DEFS);
+}
+
 export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
   const iso = now.toISOString();
 
@@ -162,6 +175,7 @@ export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
     skills: {
       [FIELD_MOVEMENT_ID]: createEmptySkill(FIELD_MOVEMENT_ID, 'Field Movement', MOVEMENT_STEP_DEFS),
       [SURVIVAL_SKILL_ID]: createDefaultSurvivalSkill(),
+      [DRIVING_SKILL_ID]: createDefaultDrivingSkill(),
     },
     intelNotes: [
       {
