@@ -182,6 +182,7 @@ function bootstrap(): void {
       pendingCrouchRestore = false; pendingProneRestore = false;
     }
     if (input.lookDeltaX !== 0 || input.lookDeltaY !== 0) thirdPersonCamera.addLookDelta(input.lookDeltaX, input.lookDeltaY);
+    thirdPersonCamera.setLookHeld(touchControls.isLookDragging);
     thirdPersonCamera.setAiming(!vehicles.isDriving && input.aiming);
 
     if (!vehicles.isDriving) {
@@ -208,7 +209,7 @@ function bootstrap(): void {
     survivalHud.updatePrompt(pickActivePrompt());
     survivalHud.setDoorFeedback(vehicles.getNoticeText() || livingWorld.getDoorFeedback());
     survivalStations.updateLabels(engine.camera);
-    touchControls.updateHUD(playerController.state);
+    touchControls.updateHUD(playerController.state, vehicles.getActiveKind());
     miniMap.update(deltaSeconds, playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
     debugHud.update(deltaSeconds);
   });

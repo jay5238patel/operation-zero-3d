@@ -40,26 +40,19 @@ export class VehicleController {
   private lastHintAt = 0;
   private readonly blips: VehicleMapBlip[] = [];
   private readonly snapshot: VehicleSnapshot = {
-    activeId: null, activeKind: null, activeLabel: '',
-    speedKmh: 0, speedMs: 0, engineOn: false, gear: 'P', handbrake: true,
-    hornPulse: 0, x: 0, z: 0, yaw: 0,
+    activeId: null, activeKind: null, activeLabel: '', speedKmh: 0, speedMs: 0,
+    engineOn: false, gear: 'P', handbrake: true, hornPulse: 0, x: 0, z: 0, yaw: 0, steerAngle: 0,
   };
 
   constructor(
-    scene: THREE.Scene,
-    obstacles: readonly THREE.Box3[],
-    circles: readonly CircleCollider[],
+    scene: THREE.Scene, obstacles: readonly THREE.Box3[], circles: readonly CircleCollider[],
     worldDynBoxes: readonly DynamicBoxCollider[],
     onImpact?: (speedKmh: number, id: VehicleId) => void,
     onNotice?: (text: string, warn: boolean) => void,
   ) {
     this.group.name = 'Vehicles';
-    this.obstacles = obstacles;
-    this.circles = circles;
-    this.worldDynBoxes = worldDynBoxes;
-    this.onImpact = onImpact;
-    this.onNotice = onNotice;
-
+    this.obstacles = obstacles; this.circles = circles; this.worldDynBoxes = worldDynBoxes;
+    this.onImpact = onImpact; this.onNotice = onNotice;
     this.addEntity(VEHICLE_SPECS.car, buildSedanCar());
     this.addEntity(VEHICLE_SPECS.bike, buildStreetBike());
     scene.add(this.group);
@@ -72,18 +65,11 @@ export class VehicleController {
   public getSnapshot(): Readonly<VehicleSnapshot> {
     const e = this.activeEntity;
     const ms = this.snapshot as { -readonly [K in keyof VehicleSnapshot]: VehicleSnapshot[K] };
-    ms.activeId = e ? e.spec.id : null;
-    ms.activeKind = e ? e.spec.kind : null;
-    ms.activeLabel = e ? e.spec.label : '';
-    ms.speedMs = e ? e.speed : 0;
-    ms.speedKmh = e ? Math.round(Math.abs(e.speed) * 3.6) : 0;
-    ms.engineOn = e ? e.engineOn : false;
-    ms.gear = e ? e.gear : 'P';
-    ms.handbrake = e ? e.handbrake : true;
-    ms.hornPulse = this.hornPulse;
-    ms.x = e ? e.x : 0;
-    ms.z = e ? e.z : 0;
-    ms.yaw = e ? e.yaw : 0;
+    ms.activeId = e ? e.spec.id : null; ms.activeKind = e ? e.spec.kind : null; ms.activeLabel = e ? e.spec.label : '';
+    ms.speedMs = e ? e.speed : 0; ms.speedKmh = e ? Math.round(Math.abs(e.speed) * 3.6) : 0;
+    ms.engineOn = e ? e.engineOn : false; ms.gear = e ? e.gear : 'P'; ms.handbrake = e ? e.handbrake : true;
+    ms.hornPulse = this.hornPulse; ms.x = e ? e.x : 0; ms.z = e ? e.z : 0;
+    ms.yaw = e ? e.yaw : 0; ms.steerAngle = e ? e.steerAngle : 0;
     return this.snapshot;
   }
 

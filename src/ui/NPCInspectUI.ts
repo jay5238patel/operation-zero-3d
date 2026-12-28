@@ -68,12 +68,14 @@ export class NPCInspectUI {
   public open(info: NPCInspectResult): void {
     this.nameEl.textContent = info.name;
     this.jobEl.textContent = info.job;
-    this.routineEl.textContent = info.routineLabel;
+    this.routineEl.textContent = info.isSleeping ? 'Sleeping at Home' : info.routineLabel;
     this.zoneEl.textContent = info.zoneLabel;
     this.timeEl.textContent = info.timeStampLabel;
-    this.statusEl.textContent = info.newlyLogged
-      ? 'Logged to Intel Logbook (Permanent)'
-      : 'Already Known in Intel Logbook';
+    this.statusEl.textContent = info.isSleeping
+      ? `Sleeping at Home · ${info.newlyLogged ? 'Logged to Intel' : 'Known'}`
+      : info.newlyLogged
+        ? 'Logged to Intel Logbook (Permanent)'
+        : 'Already Known in Intel Logbook';
     this.statusEl.className = info.newlyLogged ? 'oz-npc-status' : 'oz-npc-status oz-npc-status--known';
 
     this.openState = true;

@@ -28,6 +28,7 @@ export interface NPCModelRig {
   legL: THREE.Group;
   legR: THREE.Group;
   badge: THREE.Mesh;
+  shadow: THREE.Mesh;
 }
 
 /** Creates shared smooth rounded low-poly humanoid geometries reused across all 10 NPCs. */
@@ -142,5 +143,5 @@ export function buildNPCModelRig(
   badge.visible = false;
 
   group.add(bodyGroup, shadow, badge);
-  return { group, bodyGroup, armL, armR, legL, legR, badge };
+  return { group, bodyGroup, armL, armR, legL, legR, badge, shadow };
 }

@@ -31,7 +31,9 @@ export class VehiclesWiring {
   private activeLessonState: ActiveLessonState | null = null;
   private noticeText = '';
   private noticeTimer = 0;
-  private readonly chaseState = { active: true, distance: 7.4, pivotY: 1.95, yaw: 0, speed: 0 };
+  private readonly chaseState = {
+    active: true, distance: 7.4, pivotY: 1.95, yaw: 0, speed: 0, maxSpeed: 17.5, gear: 'P' as 'P' | 'R' | 'N' | 'D', steerAngle: 0,
+  };
 
   constructor(
     container: HTMLElement,
@@ -78,6 +80,10 @@ export class VehiclesWiring {
 
   public get isDriving(): boolean {
     return this.controller.isDriving;
+  }
+
+  public getActiveKind(): 'car' | 'bike' | null {
+    return this.controller.getActiveSpec()?.kind ?? null;
   }
 
   public isOverlayOpen(): boolean {
@@ -167,6 +173,9 @@ export class VehiclesWiring {
       this.chaseState.pivotY = activeSpec.chasePivotY;
       this.chaseState.yaw = snap.yaw;
       this.chaseState.speed = snap.speedMs;
+      this.chaseState.maxSpeed = activeSpec.maxForwardSpeed;
+      this.chaseState.gear = snap.gear;
+      this.chaseState.steerAngle = snap.steerAngle;
       this.thirdPersonCamera.setVehicleChase(this.chaseState);
     }
 

@@ -79,15 +79,18 @@ export class NPCManager {
         isSleeping: false,
       };
       resolveNpcSchedule(def, initialClock.dayOfWeek, initialClock.hour, initialClock.minute, target);
-      const y = isInsideOffice(target.x, target.z) || isInsideSafeHouse(target.x, target.z) ? INTERIOR_FLOOR_Y : 0;
-      const yaw = def.workplace === 'office' && isInsideOffice(target.x, target.z)
-        ? OFFICE_WORK_FACINGS[def.workSlot % OFFICE_WORK_FACINGS.length] : 0;
+      const sleepingPose = target.isSleeping && isInsideSafeHouse(target.x, target.z);
+      const y = sleepingPose && target.y !== undefined ? target.y
+        : isInsideOffice(target.x, target.z) || isInsideSafeHouse(target.x, target.z) ? INTERIOR_FLOOR_Y : 0;
+      const yaw = sleepingPose && target.facingYaw !== undefined ? target.facingYaw
+        : def.workplace === 'office' && isInsideOffice(target.x, target.z)
+          ? OFFICE_WORK_FACINGS[def.workSlot % OFFICE_WORK_FACINGS.length] : 0;
       rig.group.position.set(target.x, y, target.z);
       rig.group.rotation.y = yaw;
       this.group.add(rig.group);
 
       this.entities.push({
-        def, rig, x: target.x, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false,
+        def, rig, x: target.x, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false, sleepingPose,
       });
       this.mapBlips.push({ x: target.x, z: target.z, color: def.mapColor, sleeping: target.isSleeping });
     }
@@ -97,20 +100,17 @@ export class NPCManager {
     scene.add(this.group);
   }
 
-  public getMapBlips(): ReadonlyArray<NPCMapBlip> {
-    return this.mapBlips;
-  }
+  public getMapBlips(): ReadonlyArray<NPCMapBlip> { return this.mapBlips; }
+  public getPopulationCounts(): Readonly<ZonePopulationCounts> { return this.counts; }
+  public getActivePrompt(): NPCPrompt | null { return this.nearestPrompt; }
+  public isOfficeNpcNearDoor(): boolean { return this.officeDoorBusy; }
 
-  public getPopulationCounts(): Readonly<ZonePopulationCounts> {
-    return this.counts;
-  }
-
-  public getActivePrompt(): NPCPrompt | null {
-    return this.nearestPrompt;
-  }
-
-  public isOfficeNpcNearDoor(): boolean {
-    return this.officeDoorBusy;
+  public isNpcNearDoor(doorX: number, doorZ: number): boolean {
+    for (let i = 0; i < this.entities.length; i += 1) {
+      const e = this.entities[i];
+      if (e.moving && Math.hypot(e.x - doorX, e.z - doorZ) < 2.2) return true;
+    }
+    return false;
   }
 
   public update(deltaSeconds: number, clock: Readonly<ClockSnapshot>, playerState: PlayerState): void {
@@ -134,10 +134,10 @@ export class NPCManager {
       if (e.target.zoneId !== prevZone) countsDirty = true;
 
       if (snapped) {
-        e.x = e.target.x;
-        e.z = e.target.z;
-        e.moving = false;
-        if (e.def.workplace === 'office' && isInsideOffice(e.x, e.z)) {
+        e.x = e.target.x; e.z = e.target.z; e.moving = false;
+        e.sleepingPose = e.target.isSleeping && isInsideSafeHouse(e.x, e.z);
+        if (e.sleepingPose && e.target.facingYaw !== undefined) e.yaw = e.target.facingYaw;
+        else if (e.def.workplace === 'office' && isInsideOffice(e.x, e.z)) {
           e.yaw = OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length];
         }
       } else {
@@ -146,21 +146,17 @@ export class NPCManager {
 
       if (e.moving && Math.hypot(e.x - 31.41, e.z - 6.0) < 2.2) doorBusy = true;
 
-      const y = isInsideOffice(e.x, e.z) || isInsideSafeHouse(e.x, e.z) ? INTERIOR_FLOOR_Y : 0;
+      const y = e.sleepingPose && e.target.y !== undefined ? e.target.y
+        : isInsideOffice(e.x, e.z) || isInsideSafeHouse(e.x, e.z) ? INTERIOR_FLOOR_Y : 0;
       e.rig.group.position.set(e.x, y, e.z);
       e.rig.group.rotation.y = e.yaw;
       animateNpcEntity(e, dt, speedScale);
 
       const blip = this.mapBlips[i];
-      blip.x = e.x;
-      blip.z = e.z;
-      blip.sleeping = e.target.isSleeping;
+      blip.x = e.x; blip.z = e.z; blip.sleeping = e.target.isSleeping;
 
       const dSq = (px - e.x) * (px - e.x) + (pz - e.z) * (pz - e.z);
-      if (dSq <= bestDistSq) {
-        bestDistSq = dSq;
-        bestIdx = i;
-      }
+      if (dSq <= bestDistSq) { bestDistSq = dSq; bestIdx = i; }
     }
 
     this.officeDoorBusy = doorBusy;

@@ -5,6 +5,7 @@ import {
   createDefaultButtonLayouts,
   createDefaultOrientationLayouts,
   detectLayoutOrientation,
+  PROFILE_CONTROL_DEFS,
   sanitizeButtonLayouts,
   type ButtonLayouts,
   type ButtonPlacement,
@@ -122,6 +123,7 @@ export class ButtonLayoutStore {
     } else {
       this.store.data.buttonLayouts = sanitizeButtonLayouts(this.store.data.buttonLayouts);
     }
+    migrateLandscapeCarLayout(this.store.data.buttonLayouts.landscape.car);
     return this.store.data.buttonLayouts;
   }
 
@@ -151,4 +153,32 @@ export function applyPlacementToElement(el: HTMLElement, placement: ButtonPlacem
   el.style.top = `${p.y}%`;
   el.style.setProperty('--oz-scale', String(p.scale));
   el.style.opacity = String(p.opacity);
+}
+
+// Reference landscape viewport matches minimap.css (@media max-height: 460px):
+// top: 8px, right: 10px, width: 94px, height: 94px -> bottom: 102px (+ 16px gap = 118px).
+const REF_LAND_W = 844;
+const REF_LAND_H = 390;
+const MINIMAP_LEFT_PX = REF_LAND_W - 10 - 94;
+const MINIMAP_CLEAR_TOP_PX = 8 + 94 + 16;
+
+function migrateLandscapeCarLayout(carLayout: ProfileLayout): void {
+  const exit = carLayout.exit;
+  if (exit && Math.abs(exit.x - 91) <= 1.5 && Math.abs(exit.y - 36) <= 2.5) {
+    carLayout.exit = clampPlacement({ ...exit, x: 70.5, y: 56 });
+  }
+  const defs = PROFILE_CONTROL_DEFS.car;
+  for (let i = 0; i < defs.length; i += 1) {
+    const def = defs[i];
+    const pl = carLayout[def.id];
+    if (!pl) continue;
+    const halfW = (def.w * pl.scale) * 0.5;
+    const halfH = (def.h * pl.scale) * 0.5;
+    const rightPx = (pl.x / 100) * REF_LAND_W + halfW;
+    const topPx = (pl.y / 100) * REF_LAND_H - halfH;
+    if (rightPx > MINIMAP_LEFT_PX - 8 && topPx < MINIMAP_CLEAR_TOP_PX) {
+      const safeY = ((MINIMAP_CLEAR_TOP_PX + halfH) / REF_LAND_H) * 100;
+      carLayout[def.id] = clampPlacement({ ...pl, y: Math.max(pl.y, safeY) });
+    }
+  }
 }

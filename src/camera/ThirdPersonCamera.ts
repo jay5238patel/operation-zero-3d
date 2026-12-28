@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import type { DynamicBoxCollider } from '../player/PlayerCollision';
 import type { PlayerStance, PlayerState } from '../player/PlayerController';
 
+import { CameraCollision } from './CameraCollision';
+import { VehicleChaseCamera, type VehicleChaseState } from './VehicleChaseCamera';
+
+export type { VehicleChaseState } from './VehicleChaseCamera';
+
 const NORMAL_DISTANCE = 5.6;
 const INDOOR_DISTANCE = 3.7;
 const AIM_DISTANCE = 2.75;
@@ -12,7 +17,6 @@ const AIM_FOV = 48;
 const MIN_PITCH = -0.35;
 const MAX_PITCH = 1.12;
 const MIN_CAMERA_Y = 0.45;
-const OBSTACLE_PADDING = 0.28;
 const LOOK_SENS_X = 0.0052;
 const LOOK_SENS_Y = 0.0042;
 const TWO_PI = Math.PI * 2;
@@ -25,14 +29,6 @@ export interface InteriorRoomBounds {
   readonly maxY: number;
 }
 
-export interface VehicleChaseState {
-  readonly active: boolean;
-  readonly distance: number;
-  readonly pivotY: number;
-  readonly yaw: number;
-  readonly speed: number;
-}
-
 export class ThirdPersonCamera {
   public yaw = 0;
   public pitch = 0.24;
@@ -42,8 +38,12 @@ export class ThirdPersonCamera {
   private readonly obstacles: readonly THREE.Box3[];
   private readonly dynamicBoxes: readonly DynamicBoxCollider[];
   private interiorBoundsProvider?: (pos: THREE.Vector3) => InteriorRoomBounds | null;
+  private readonly collision = new CameraCollision();
+  private readonly chase = new VehicleChaseCamera();
   private vehicleChase: VehicleChaseState | null = null;
-  private lastVehicleYaw = 0;
+  private chaseLateralSway = 0;
+  private chaseLookYOffset = -2.35;
+  private chaseLookAhead = 16;
 
   // Pre-allocated scratch vectors for zero per-frame allocations
   private readonly pivot = new THREE.Vector3();
@@ -51,14 +51,11 @@ export class ThirdPersonCamera {
   private readonly lookTarget = new THREE.Vector3();
   private readonly forward = new THREE.Vector3();
   private readonly right = new THREE.Vector3();
-  private readonly rayDir = new THREE.Vector3();
 
   private currentPivotY = 1.52;
   private currentDistance = NORMAL_DISTANCE;
   private currentShoulderX = NORMAL_SHOULDER_X;
   private currentFov = NORMAL_FOV;
-  private slabMin = 0;
-  private slabMax = 0;
 
   constructor(
     camera: THREE.PerspectiveCamera,
@@ -74,16 +71,36 @@ export class ThirdPersonCamera {
     this.interiorBoundsProvider = fn;
   }
 
+  public setLookHeld(held: boolean): void {
+    this.chase.setLookHeld(held);
+  }
+
   public setVehicleChase(state: VehicleChaseState | null): void {
-    if (state?.active && !this.vehicleChase?.active) {
-      this.yaw = state.yaw;
-      this.pitch = 0.26;
-      this.lastVehicleYaw = state.yaw;
+    if (state?.active && !this.chase.active) {
+      this.chase.enter(state);
+      this.yaw = this.chase.output.yaw;
+      this.pitch = this.chase.output.pitch;
+      this.currentDistance = this.chase.output.distance;
+      this.currentPivotY = this.chase.output.pivotY;
+      this.currentShoulderX = 0;
+      this.chaseLateralSway = 0;
+      this.chaseLookYOffset = this.chase.output.lookTargetYOffset;
+      this.chaseLookAhead = this.chase.output.lookAhead;
+    } else if (!state?.active && this.chase.active) {
+      this.chase.exit();
+      this.chaseLateralSway = 0;
+      this.currentFov = this.isAiming ? AIM_FOV : NORMAL_FOV;
+      this.camera.fov = this.currentFov;
+      this.camera.updateProjectionMatrix();
     }
     this.vehicleChase = state?.active ? state : null;
   }
 
   public addLookDelta(dx: number, dy: number): void {
+    if (this.chase.active) {
+      this.chase.addManualLook(dx, dy);
+      return;
+    }
     this.yaw = ((this.yaw - dx * LOOK_SENS_X) % TWO_PI + TWO_PI) % TWO_PI;
     if (this.yaw > Math.PI) this.yaw -= TWO_PI;
     this.pitch = THREE.MathUtils.clamp(this.pitch + dy * LOOK_SENS_Y, MIN_PITCH, MAX_PITCH);
@@ -110,17 +127,28 @@ export class ThirdPersonCamera {
     const posBlend = 1 - Math.exp(-15 * dt);
 
     const vc = this.vehicleChase;
-    if (vc && Math.abs(vc.speed) > 0.6) {
-      let deltaYaw = (vc.yaw - this.lastVehicleYaw) % TWO_PI;
-      if (deltaYaw > Math.PI) deltaYaw -= TWO_PI;
-      if (deltaYaw < -Math.PI) deltaYaw += TWO_PI;
-      this.yaw += deltaYaw * (1 - Math.exp(-6.5 * dt));
-      this.lastVehicleYaw = vc.yaw;
-    } else if (vc) {
-      this.lastVehicleYaw = vc.yaw;
+    if (vc && this.chase.active) {
+      const snapNow = this.chase.consumeSnapPending();
+      const out = this.chase.step(dt, vc);
+      this.yaw = out.yaw;
+      this.pitch = out.pitch;
+      this.currentPivotY = out.pivotY;
+      this.currentDistance = out.distance;
+      this.currentShoulderX = out.lateralSway;
+      this.chaseLateralSway = out.lateralSway;
+      this.chaseLookYOffset = out.lookTargetYOffset;
+      this.chaseLookAhead = out.lookAhead;
+      const fovBlend = 1 - Math.exp(-8 * dt);
+      if (Math.abs(this.currentFov - out.fov) > 0.04 || snapNow) {
+        this.currentFov = snapNow ? out.fov : THREE.MathUtils.lerp(this.currentFov, out.fov, fovBlend);
+        this.camera.fov = this.currentFov;
+        this.camera.updateProjectionMatrix();
+      }
+      this.computeTransform(playerState, snapNow ? 1 : posBlend, null);
+      return;
     }
 
-    const interior = vc ? null : (this.interiorBoundsProvider?.(playerState.position) ?? null);
+    const interior = this.interiorBoundsProvider?.(playerState.position) ?? null;
     const targetFov = this.getTargetFov();
     this.currentPivotY = THREE.MathUtils.lerp(this.currentPivotY, this.getPivotHeight(playerState.stance), blend);
     this.currentDistance = THREE.MathUtils.lerp(this.currentDistance, this.getTargetDistance(interior !== null), blend);
@@ -135,25 +163,25 @@ export class ThirdPersonCamera {
     this.computeTransform(playerState, posBlend, interior);
   }
 
+  public dispose(): void { /* Camera lifecycle is managed by Engine */ }
+
   private getTargetFov(): number {
-    return this.vehicleChase ? NORMAL_FOV + Math.min(10, Math.abs(this.vehicleChase.speed) * 0.45) : this.isAiming ? AIM_FOV : NORMAL_FOV;
+    return this.chase.active ? this.chase.output.fov : this.isAiming ? AIM_FOV : NORMAL_FOV;
   }
 
   private getTargetShoulderX(): number {
-    return this.vehicleChase ? 0 : (this.isAiming ? AIM_SHOULDER_X : NORMAL_SHOULDER_X) * THREE.MathUtils.clamp(this.camera.aspect, 0.35, 1);
+    return this.chase.active ? this.chaseLateralSway : (this.isAiming ? AIM_SHOULDER_X : NORMAL_SHOULDER_X) * THREE.MathUtils.clamp(this.camera.aspect, 0.35, 1);
   }
 
   private getTargetDistance(indoors: boolean): number {
-    if (this.vehicleChase) return this.vehicleChase.distance;
+    if (this.chase.active) return this.chase.output.distance;
     if (indoors && !this.isAiming) return INDOOR_DISTANCE;
     if (!this.isAiming) return NORMAL_DISTANCE;
     return AIM_DISTANCE + Math.max(0, 0.85 - Math.max(this.camera.aspect, 0.35)) * 3.2;
   }
 
-  public dispose(): void { /* Camera lifecycle is managed by Engine */ }
-
   private getPivotHeight(stance: PlayerStance): number {
-    return this.vehicleChase ? this.vehicleChase.pivotY : stance === 'prone' ? 0.52 : stance === 'crouch' ? 1.05 : 1.52;
+    return this.chase.active ? this.chase.output.pivotY : stance === 'prone' ? 0.52 : stance === 'crouch' ? 1.05 : 1.52;
   }
 
   private clampToInterior(v: THREE.Vector3, room: InteriorRoomBounds): void {
@@ -185,7 +213,9 @@ export class ThirdPersonCamera {
       this.pivot.z - this.forward.z * horizBack,
     );
 
-    const safeT = this.computeObstacleFraction(this.pivot, this.desiredPos, interior !== null);
+    const safeT = this.collision.computeFraction(
+      this.pivot, this.desiredPos, this.obstacles, this.dynamicBoxes, interior !== null, this.isAiming,
+    );
     if (safeT < 1) this.desiredPos.lerpVectors(this.pivot, this.desiredPos, safeT);
     if (interior) this.clampToInterior(this.desiredPos, interior);
     else if (this.desiredPos.y < MIN_CAMERA_Y) this.desiredPos.y = MIN_CAMERA_Y;
@@ -196,40 +226,16 @@ export class ThirdPersonCamera {
       if (this.camera.position.y < MIN_CAMERA_Y) this.camera.position.y = MIN_CAMERA_Y;
     }
 
-    const lookAhead = 14;
-    this.lookTarget.set(this.pivot.x + this.forward.x * cosPitch * lookAhead, this.pivot.y - sinPitch * lookAhead, this.pivot.z + this.forward.z * cosPitch * lookAhead);
+    if (this.chase.active) {
+      this.lookTarget.set(
+        this.pivot.x + this.forward.x * this.chaseLookAhead,
+        this.pivot.y + this.chaseLookYOffset,
+        this.pivot.z + this.forward.z * this.chaseLookAhead,
+      );
+    } else {
+      const lookAhead = 14;
+      this.lookTarget.set(this.pivot.x + this.forward.x * cosPitch * lookAhead, this.pivot.y - sinPitch * lookAhead, this.pivot.z + this.forward.z * cosPitch * lookAhead);
+    }
     this.camera.lookAt(this.lookTarget);
-  }
-
-  private testBoxFraction(origin: THREE.Vector3, box: THREE.Box3, closest: number): number {
-    let tMin = 0; let tMax = 1;
-    if (!this.slabAxis(origin.x, this.rayDir.x, box.min.x - OBSTACLE_PADDING, box.max.x + OBSTACLE_PADDING)) return closest;
-    if (this.slabMin > tMin) tMin = this.slabMin; if (this.slabMax < tMax) tMax = this.slabMax;
-    if (!this.slabAxis(origin.y, this.rayDir.y, box.min.y - OBSTACLE_PADDING, box.max.y + OBSTACLE_PADDING)) return closest;
-    if (this.slabMin > tMin) tMin = this.slabMin; if (this.slabMax < tMax) tMax = this.slabMax;
-    if (!this.slabAxis(origin.z, this.rayDir.z, box.min.z - OBSTACLE_PADDING, box.max.z + OBSTACLE_PADDING)) return closest;
-    if (this.slabMin > tMin) tMin = this.slabMin; if (this.slabMax < tMax) tMax = this.slabMax;
-    return tMin <= tMax && tMin > 0 && tMin < closest ? tMin : closest;
-  }
-
-  private computeObstacleFraction(origin: THREE.Vector3, target: THREE.Vector3, indoors: boolean): number {
-    this.rayDir.subVectors(target, origin);
-    if (this.rayDir.lengthSq() < 1e-6) return 1;
-    let closest = 1;
-    for (let i = 0; i < this.obstacles.length; i += 1) closest = this.testBoxFraction(origin, this.obstacles[i], closest);
-    for (let i = 0; i < this.dynamicBoxes.length; i += 1) {
-      if (this.dynamicBoxes[i].active) closest = this.testBoxFraction(origin, this.dynamicBoxes[i].box, closest);
-    }
-    return indoors ? Math.max(closest, 0.06) : Math.max(closest, this.isAiming ? 0.25 : 0.16);
-  }
-
-  private slabAxis(o: number, d: number, min: number, max: number): boolean {
-    if (Math.abs(d) < 1e-6) {
-      if (o < min || o > max) return false;
-      this.slabMin = 0; this.slabMax = 1; return true;
-    }
-    const t1 = (min - o) / d; const t2 = (max - o) / d;
-    this.slabMin = t1 <= t2 ? t1 : t2; this.slabMax = t1 <= t2 ? t2 : t1;
-    return true;
   }
 }

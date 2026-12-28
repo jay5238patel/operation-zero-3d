@@ -52,22 +52,24 @@ export class PlayerHUD {
     parent.append(this.reticle, this.statusRoot);
   }
 
-  public update(state: PlayerState): void {
-    const stanceUpper = state.stance.toUpperCase();
+  public update(state: PlayerState, vehicleKind?: 'car' | 'bike' | null): void {
+    const stanceUpper = vehicleKind === 'car' ? 'DRIVING' : vehicleKind === 'bike' ? 'RIDING' : state.stance.toUpperCase();
     if (stanceUpper !== this.lastStance) {
       this.lastStance = stanceUpper;
       this.stanceText.textContent = stanceUpper;
     }
 
-    if (state.aiming !== this.lastAimActive) {
-      this.lastAimActive = state.aiming;
-      this.aimBadge.classList.toggle('oz-badge--visible', state.aiming);
-      this.reticle.classList.toggle('oz-reticle--active', state.aiming);
+    const aiming = !vehicleKind && state.aiming;
+    if (aiming !== this.lastAimActive) {
+      this.lastAimActive = aiming;
+      this.aimBadge.classList.toggle('oz-badge--visible', aiming);
+      this.reticle.classList.toggle('oz-reticle--active', aiming);
     }
 
-    if (state.sprinting !== this.lastSprintActive) {
-      this.lastSprintActive = state.sprinting;
-      this.sprintBadge.classList.toggle('oz-badge--visible', state.sprinting);
+    const sprinting = !vehicleKind && state.sprinting;
+    if (sprinting !== this.lastSprintActive) {
+      this.lastSprintActive = sprinting;
+      this.sprintBadge.classList.toggle('oz-badge--visible', sprinting);
     }
 
     if (state.noiseLabel !== this.lastNoiseLabel) {

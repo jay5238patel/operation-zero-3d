@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {
+  findHouseIndexAt,
+  getHouseDoorPoints,
   isInsideOffice,
   OFFICE_DOOR_IN,
   OFFICE_DOOR_OUT,
@@ -20,12 +22,30 @@ export interface NPCEntity {
   walkPhase: number;
   target: NPCRoutineTarget;
   moving: boolean;
+  sleepingPose: boolean;
 }
 
 const YARD_CLAMP = 46;
 const STAND_Y = 0.745;
 
-function pickOfficeNavWaypoint(e: NPCEntity, officeOpen: boolean): ZonePoint {
+function pickNavWaypoint(e: NPCEntity, officeOpen: boolean): ZonePoint {
+  const fromHouse = findHouseIndexAt(e.x, e.z);
+  const toHouse = findHouseIndexAt(e.target.x, e.target.z);
+
+  // Exiting a residential house through its front doorway
+  if (fromHouse >= 0 && fromHouse !== toHouse) {
+    const door = getHouseDoorPoints(fromHouse);
+    if (Math.abs(e.z - door.doorZ) > 0.65 && e.x < door.inside.x + 0.6) return door.inside;
+    return door.out;
+  }
+
+  // Entering a residential house through its front doorway
+  if (toHouse >= 0 && fromHouse !== toHouse) {
+    const door = getHouseDoorPoints(toHouse);
+    if (e.x <= door.out.x + 0.3 && Math.abs(e.z - door.doorZ) <= 0.85 && e.x > door.inside.x) return door.inside;
+    return pickZoneCorridorWaypoint(e.x, e.z, door.out.x, door.out.z) ?? door.out;
+  }
+
   const fromIn = isInsideOffice(e.x, e.z);
   const toIn = isInsideOffice(e.target.x, e.target.z);
 
@@ -36,9 +56,7 @@ function pickOfficeNavWaypoint(e: NPCEntity, officeOpen: boolean): ZonePoint {
   }
 
   if (fromIn && !toIn) {
-    if (e.x > 35.9 && Math.abs(e.z - 6.0) < 2.3) {
-      return { x: 36.8, z: e.z < 6.0 ? 2.7 : 9.2 };
-    }
+    if (e.x > 35.9 && Math.abs(e.z - 6.0) < 2.3) return { x: 36.8, z: e.z < 6.0 ? 2.7 : 9.2 };
     if (e.x > 33.8) return { x: 33.6, z: e.z < 6.0 ? 2.7 : 9.2 };
     if (e.x > 32.2 && Math.abs(e.z - 6.0) > 0.75) return OFFICE_DOOR_IN;
     return OFFICE_DOOR_OUT;
@@ -62,7 +80,7 @@ function pickOfficeNavWaypoint(e: NPCEntity, officeOpen: boolean): ZonePoint {
 
 /** Advances one NPC smoothly toward its target waypoint through doorways and around obstacles. */
 export function stepNpcEntity(e: NPCEntity, dt: number, speedScale: number, officeOpen = true): void {
-  const dest = pickOfficeNavWaypoint(e, officeOpen);
+  const dest = pickNavWaypoint(e, officeOpen);
   const dx = dest.x - e.x;
   const dz = dest.z - e.z;
   const dist = Math.hypot(dx, dz);
@@ -70,13 +88,20 @@ export function stepNpcEntity(e: NPCEntity, dt: number, speedScale: number, offi
 
   if (isFinal && dist < 0.25) {
     e.moving = false;
-    if (e.def.workplace === 'office' && isInsideOffice(e.x, e.z)) {
-      const desiredYaw = OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length];
-      e.yaw = THREE.MathUtils.lerp(e.yaw, desiredYaw, 1 - Math.exp(-6 * dt));
+    const desiredYaw = e.target.isSleeping && e.target.facingYaw !== undefined
+      ? e.target.facingYaw
+      : e.def.workplace === 'office' && isInsideOffice(e.x, e.z)
+        ? OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length]
+        : null;
+    e.sleepingPose = e.target.isSleeping && findHouseIndexAt(e.x, e.z) >= 0;
+    if (desiredYaw !== null) {
+      e.yaw = e.sleepingPose ? desiredYaw : THREE.MathUtils.lerp(e.yaw, desiredYaw, 1 - Math.exp(-6 * dt));
     }
     return;
   }
-  if (!isFinal && dist < 0.2) {
+
+  e.sleepingPose = false;
+  if (dist < 0.08) {
     e.moving = false;
     return;
   }
@@ -101,7 +126,7 @@ export function stepNpcEntity(e: NPCEntity, dt: number, speedScale: number, offi
   e.moving = true;
 }
 
-/** Smooth procedural arm/leg swing, subtle torso bob, idle sway, and resting posture when sleeping. */
+/** Smooth procedural arm/leg swing, subtle torso bob, idle sway, and flat back-sleeping posture on bed. */
 export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): void {
   const blend = 1 - Math.exp(-10 * dt);
   const rig = e.rig;
@@ -112,14 +137,16 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
   let bodyY = STAND_Y;
   let bodyPitch = 0;
 
-  if (e.target.isSleeping) {
-    bodyY = 0.56;
-    bodyPitch = 0.28;
-    armTargetL = 0.22;
-    armTargetR = 0.22;
-    legTargetL = -0.35;
-    legTargetR = -0.35;
+  if (e.sleepingPose) {
+    bodyY = 0.14;
+    bodyPitch = -Math.PI / 2;
+    armTargetL = 0.1;
+    armTargetR = 0.1;
+    legTargetL = 0;
+    legTargetR = 0;
+    rig.shadow.visible = false;
   } else if (e.moving) {
+    rig.shadow.visible = true;
     e.walkPhase += dt * 7.8 * Math.min(speedScale, 1.8);
     const swing = Math.sin(e.walkPhase) * 0.5;
     armTargetL = swing;
@@ -129,6 +156,7 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
     bodyY = STAND_Y + Math.abs(Math.cos(e.walkPhase)) * 0.035;
     bodyPitch = 0.06;
   } else {
+    rig.shadow.visible = true;
     e.walkPhase += dt * 1.8;
     const breath = Math.sin(e.walkPhase);
     bodyY = STAND_Y + breath * 0.01;
@@ -136,8 +164,8 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
     armTargetR = -breath * 0.03;
   }
 
-  rig.bodyGroup.position.y = THREE.MathUtils.lerp(rig.bodyGroup.position.y, bodyY, blend);
-  rig.bodyGroup.rotation.x = THREE.MathUtils.lerp(rig.bodyGroup.rotation.x, bodyPitch, blend);
+  rig.bodyGroup.position.y = THREE.MathUtils.lerp(rig.bodyGroup.position.y, bodyY, e.sleepingPose ? 1 : blend);
+  rig.bodyGroup.rotation.x = THREE.MathUtils.lerp(rig.bodyGroup.rotation.x, bodyPitch, e.sleepingPose ? 1 : blend);
   rig.armL.rotation.x = THREE.MathUtils.lerp(rig.armL.rotation.x, armTargetL, blend);
   rig.armR.rotation.x = THREE.MathUtils.lerp(rig.armR.rotation.x, armTargetR, blend);
   rig.legL.rotation.x = THREE.MathUtils.lerp(rig.legL.rotation.x, legTargetL, blend);

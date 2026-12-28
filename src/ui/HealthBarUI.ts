@@ -37,9 +37,15 @@ export class HealthBarUI {
     }
 
     const track = el('div', 'oz-hp-track');
+    track.style.cssText =
+      'display:block;height:10px;min-height:10px;width:100%;background:rgba(255,255,255,0.16);' +
+      'border-radius:4px;overflow:hidden;border:1px solid rgba(255,255,255,0.34);' +
+      'box-sizing:border-box;flex-shrink:0;forced-color-adjust:none;padding:0;margin:0;';
     this.hpFill = el('div', 'oz-hp-fill');
-    this.hpFill.style.width = '100%';
-    this.hpFill.style.backgroundColor = '#f5f7fa';
+    this.hpFill.style.cssText =
+      'display:block;height:100%;min-height:8px;width:100%;background-color:#ffffff;' +
+      'border-radius:3px;box-shadow:0 0 6px rgba(255,255,255,0.5);' +
+      'opacity:1;visibility:visible;forced-color-adjust:none;transition:width 0.16s ease,background-color 0.2s ease;';
     track.appendChild(this.hpFill);
 
     const meta = el('div', 'oz-hp-meta');
@@ -88,7 +94,13 @@ export class HealthBarUI {
             ? 'oz-hp-fill oz-hp-fill--mid'
             : 'oz-hp-fill';
       this.hpFill.style.backgroundColor =
-        tier === 'low' ? '#e53935' : tier === 'mid' ? '#f5a623' : '#f5f7fa';
+        tier === 'low' ? '#ef4444' : tier === 'mid' ? '#f59e0b' : '#ffffff';
+      this.hpFill.style.boxShadow =
+        tier === 'low'
+          ? '0 0 10px rgba(239,68,68,0.8)'
+          : tier === 'mid'
+            ? '0 0 8px rgba(245,158,11,0.6)'
+            : '0 0 6px rgba(255,255,255,0.5)';
     }
 
     const boostInt = Math.round(snap.boost);

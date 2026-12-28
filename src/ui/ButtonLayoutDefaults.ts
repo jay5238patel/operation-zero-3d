@@ -127,11 +127,11 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
     car: {
       steerLeft: p(9, 77, 1, 0.9),
       steerRight: p(20, 77, 1, 0.9),
-      brake: p(80, 78, 1, 0.9),
-      gas: p(91, 74, 1, 0.92),
-      handbrake: p(91, 52, 1, 0.9),
-      horn: p(80, 58, 1, 0.85),
-      exit: p(91, 36, 1, 0.9),
+      brake: p(80, 79, 1, 0.9),
+      gas: p(92, 76, 1, 0.92),
+      handbrake: p(92, 50, 1, 0.9),
+      horn: p(80, 56, 1, 0.85),
+      exit: p(70.5, 56, 1, 0.9),
     },
     aeroplane: {
       flightStick: p(11, 72, 1, 0.92),

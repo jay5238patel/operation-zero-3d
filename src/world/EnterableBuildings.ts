@@ -1,8 +1,15 @@
 import * as THREE from 'three';
 import type { InteriorRoomBounds } from '../camera/ThirdPersonCamera';
 import type { DynamicBoxCollider } from '../player/PlayerCollision';
-import { buildOfficeFurniture, buildSafeHouseFurniture } from './EnterableFurniture';
+import { buildOfficeFurniture } from './EnterableFurniture';
+import {
+  buildHouseShellWallsAndDoor,
+  createHouseShellAssets,
+  ResidentialInteriorsBuilder,
+  type HouseShellAssets,
+} from './ResidentialInteriors';
 import type { Disposable } from './TownSignHelper';
+import { HOUSE_SLOTS } from './TownZones';
 
 export interface DoorPrompt {
   readonly id: string;
@@ -28,7 +35,7 @@ interface DoorRecord {
 
 const DOOR_REACH_SQ = 3.2 * 3.2;
 
-/** Builds walk-in Safe House #1 and Office Complex interiors with hinged doors and working-hours lock. */
+/** Builds walk-in Residential Houses (#1-#4) and Office Complex interiors with hinged doors and working-hours lock. */
 export class EnterableBuildings {
   public readonly dynamicColliders: DynamicBoxCollider[] = [];
   private readonly doors: DoorRecord[] = [];
@@ -38,13 +45,24 @@ export class EnterableBuildings {
   constructor(
     colliderGroup: THREE.Group, visualGroup: THREE.Group, disposables: Disposable[],
     stuccoTex: THREE.CanvasTexture, roofTex: THREE.CanvasTexture, officeTex: THREE.CanvasTexture,
-    houseX: number, houseZ: number, wallColor: number, roofColor: number,
+    windowGlowMat: THREE.MeshLambertMaterial,
   ) {
-    this.buildSafeHouse(colliderGroup, visualGroup, disposables, stuccoTex, roofTex, houseX, houseZ, wallColor, roofColor);
+    const interiors = new ResidentialInteriorsBuilder(disposables);
+    const shell = createHouseShellAssets(disposables);
+    for (let i = 0; i < HOUSE_SLOTS.length; i += 1) {
+      const h = HOUSE_SLOTS[i];
+      this.registerHouse(colliderGroup, visualGroup, disposables, interiors, shell, stuccoTex, roofTex, windowGlowMat, i, h.x, h.z, h.wallColor, h.roofColor);
+    }
     this.buildOffice(colliderGroup, visualGroup, disposables, officeTex);
   }
 
-  public update(deltaSeconds: number, playerPos: THREE.Vector3, officeOpen: boolean, npcAtOfficeDoor = false): void {
+  public update(
+    deltaSeconds: number,
+    playerPos: THREE.Vector3,
+    officeOpen: boolean,
+    npcAtOfficeDoor = false,
+    npcAtDoorFn?: (doorX: number, doorZ: number) => boolean,
+  ): void {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
@@ -55,6 +73,7 @@ export class EnterableBuildings {
       const d = this.doors[i];
       if (d.officeBound && !officeOpen && !this.isInside(d, playerPos.x, playerPos.z)) d.targetOpen = false;
       else if (d.officeBound && officeOpen && npcAtOfficeDoor) d.targetOpen = true;
+      else if (!d.officeBound && npcAtDoorFn && npcAtDoorFn(d.interactX, d.interactZ)) d.targetOpen = true;
       let maxDiff = 0;
       for (let p = 0; p < d.pivots.length; p += 1) {
         const pv = d.pivots[p];
@@ -76,9 +95,7 @@ export class EnterableBuildings {
     return null;
   }
 
-  public getFeedbackText(): string {
-    return this.feedbackText;
-  }
+  public getFeedbackText(): string { return this.feedbackText; }
 
   public getActivePrompt(playerPos: THREE.Vector3, officeOpen: boolean): DoorPrompt | null {
     for (let i = 0; i < this.doors.length; i += 1) {
@@ -120,73 +137,36 @@ export class EnterableBuildings {
   ): void {
     const geo = new THREE.BoxGeometry(w, h, d);
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = name;
-    mesh.position.set(x, y, z);
-    mesh.castShadow = castShadow;
-    mesh.receiveShadow = true;
+    mesh.name = name; mesh.position.set(x, y, z);
+    mesh.castShadow = castShadow; mesh.receiveShadow = true;
     group.add(mesh);
     disposables.push(geo);
   }
 
-  private buildSafeHouse(
-    cGroup: THREE.Group, vGroup: THREE.Group, disposables: Disposable[],
-    stuccoTex: THREE.CanvasTexture, roofTex: THREE.CanvasTexture,
-    hx: number, hz: number, wallColor: number, roofColor: number,
+  private registerHouse(
+    cGroup: THREE.Group, vGroup: THREE.Group, disposables: Disposable[], interiors: ResidentialInteriorsBuilder,
+    shell: HouseShellAssets, stuccoTex: THREE.CanvasTexture, roofTex: THREE.CanvasTexture,
+    windowGlowMat: THREE.Material, index: number, hx: number, hz: number, wallColor: number, roofColor: number,
   ): void {
-    const wallMat = new THREE.MeshLambertMaterial({ map: stuccoTex, color: wallColor });
-    const roofMat = new THREE.MeshLambertMaterial({ map: roofTex, color: roofColor });
-    const trimMat = new THREE.MeshLambertMaterial({ color: 0xe6dfd3 });
-    const doorMat = new THREE.MeshLambertMaterial({ color: 0x5c3a26 });
-    const knobMat = new THREE.MeshLambertMaterial({ color: 0xf0c96d });
-    disposables.push(wallMat, roofMat, trimMat, doorMat, knobMat);
-
-    const t = 0.28;
-    const h = 4.2;
-    this.addWall(cGroup, disposables, 'House0_Back', t, h, 6.4, hx - 3.3 + t * 0.5, h * 0.5, hz, wallMat);
-    this.addWall(cGroup, disposables, 'House0_North', 6.6, h, t, hx, h * 0.5, hz - 3.2 + t * 0.5, wallMat);
-    this.addWall(cGroup, disposables, 'House0_South', 6.6, h, t, hx, h * 0.5, hz + 3.2 - t * 0.5, wallMat);
-    this.addWall(cGroup, disposables, 'House0_FrontN', t, h, 2.375, hx + 3.3 - t * 0.5, h * 0.5, hz - 2.0125, wallMat);
-    this.addWall(cGroup, disposables, 'House0_FrontS', t, h, 2.375, hx + 3.3 - t * 0.5, h * 0.5, hz + 2.0125, wallMat);
-    this.addWall(cGroup, disposables, 'House0_Lintel', t, 1.75, 1.65, hx + 3.3 - t * 0.5, 3.325, hz, wallMat);
-    this.addWall(cGroup, disposables, 'House0_Ceiling', 6.6, 0.22, 6.4, hx, 4.26, hz, trimMat);
-
-    const roofGeo = new THREE.ConeGeometry(5.65, 2.55, 4);
-    const roof = new THREE.Mesh(roofGeo, roofMat);
-    roof.position.set(hx, 5.58, hz);
-    roof.rotation.y = Math.PI / 4;
-    roof.castShadow = true;
-    const awningGeo = new THREE.BoxGeometry(1.18, 0.12, 2.45);
-    const canopy = new THREE.Mesh(awningGeo, roofMat);
-    canopy.position.set(hx + 3.85, 2.75, hz);
-    canopy.rotation.z = -0.12;
-    vGroup.add(roof, canopy);
-    disposables.push(roofGeo, awningGeo);
-
-    const pivot = new THREE.Group();
-    pivot.position.set(hx + 3.16, 0.094, hz - 0.825);
-    const doorGeo = new THREE.BoxGeometry(0.11, 2.33, 1.62);
-    const doorMesh = new THREE.Mesh(doorGeo, doorMat);
-    doorMesh.position.set(0, 1.165, 0.81);
-    const handleGeo = new THREE.BoxGeometry(0.22, 0.08, 0.18);
-    const handle = new THREE.Mesh(handleGeo, knobMat);
-    handle.position.set(0, 0.96, 1.42);
-    pivot.add(doorMesh, handle);
-    vGroup.add(pivot);
-    disposables.push(doorGeo, handleGeo);
-
+    const pivot = buildHouseShellWallsAndDoor(
+      cGroup, vGroup, disposables, shell, windowGlowMat, stuccoTex, roofTex,
+      index, hx, hz, wallColor, roofColor, (g, ds, n, w, h, d, x, y, z, m) => this.addWall(g, ds, n, w, h, d, x, y, z, m),
+    );
     const collider: DynamicBoxCollider = {
       box: new THREE.Box3(new THREE.Vector3(hx + 3.02, 0, hz - 0.825), new THREE.Vector3(hx + 3.3, 2.45, hz + 0.825)),
       active: true,
     };
     this.dynamicColliders.push(collider);
     this.doors.push({
-      id: 'door_safehouse_1', label: 'Safe House #1', interactX: hx + 3.16, interactZ: hz,
+      id: index === 0 ? 'door_safehouse_1' : `door_house_${index}`,
+      label: index === 0 ? 'Safe House #1' : `House #${index + 1}`,
+      interactX: hx + 3.16, interactZ: hz,
       pivots: [{ pivot, openAngle: Math.PI * 0.54, currentAngle: 0 }], collider, officeBound: false,
       minX: hx - 3.3, maxX: hx + 3.02, minZ: hz - 3.2, maxZ: hz + 3.2,
       camBounds: { minX: hx - 2.64, maxX: hx + 2.64, minZ: hz - 2.54, maxZ: hz + 2.54, maxY: 3.65 },
       targetOpen: false,
     });
-    buildSafeHouseFurniture({ colliderGroup: cGroup, visualGroup: vGroup, disposables }, hx, hz);
+    interiors.buildHouseInterior({ colliderGroup: cGroup, visualGroup: vGroup, disposables }, index, hx, hz);
   }
 
   private buildOffice(cGroup: THREE.Group, vGroup: THREE.Group, disposables: Disposable[], officeTex: THREE.CanvasTexture): void {

@@ -8,7 +8,6 @@ import {
   type Disposable,
   type SignFadeEntry,
 } from './TownSignHelper';
-import { HOUSE_SLOTS } from './TownZones';
 import { buildMarketSquare, buildPublicPark } from './TownZonesBuilder';
 import type { WorldTextures } from './WorldTextures';
 
@@ -47,14 +46,13 @@ export class TownDistrict {
     this.windowGlowMat = new THREE.MeshLambertMaterial({ color: 0x8eb8d6, emissive: 0xffcf87, emissiveIntensity: 0.05 });
     this.disposables.push(this.officeLampMat, this.streetBulbMat, this.windowGlowMat);
 
-    const h0 = HOUSE_SLOTS[0];
     this.addPad(17, 45, -34, 14.5, this.textures.sidewalk, 0xd8d3c8, 0.026);
     this.addPad(18, 30, 33, 8.5, this.textures.sidewalk, 0xc8cdd1, 0.026);
 
     this.enterables = new EnterableBuildings(
       this.colliderGroup, this.visualGroup, this.disposables,
       this.textures.stuccoWall, this.textures.roofTile, this.textures.officeFacade,
-      h0.x, h0.z, h0.wallColor, h0.roofColor,
+      this.windowGlowMat,
     );
 
     const ctx = {
@@ -67,7 +65,7 @@ export class TownDistrict {
       addPad: (w: number, d: number, x: number, z: number, tex: THREE.CanvasTexture | null, color: number, y = 0.026) =>
         this.addPad(w, d, x, z, tex, color, y),
     };
-    this.buildResidentialHouses();
+    this.buildResidentialSign();
     this.buildOfficeExteriorDecor();
     buildPublicPark(ctx);
     buildMarketSquare(ctx);
@@ -128,55 +126,8 @@ export class TownDistrict {
     this.disposables.push(geo, mat);
   }
 
-  private buildResidentialHouses(): void {
-    const bodyGeo = new THREE.BoxGeometry(6.6, 4.2, 6.4);
-    const roofGeo = new THREE.ConeGeometry(5.65, 2.55, 4);
-    const eaveGeo = new THREE.BoxGeometry(7.15, 0.22, 6.95);
-    const doorGeo = new THREE.BoxGeometry(0.18, 2.15, 1.3);
-    const awningGeo = new THREE.BoxGeometry(1.1, 0.12, 2.1);
-    const winFrameGeo = new THREE.BoxGeometry(0.14, 1.18, 1.28);
-    const winGlassGeo = new THREE.PlaneGeometry(1.06, 0.96);
-    const doorMat = new THREE.MeshLambertMaterial({ color: 0x543828 });
-    const trimMat = new THREE.MeshLambertMaterial({ color: 0xe6dfd3 });
-    this.disposables.push(bodyGeo, roofGeo, eaveGeo, doorGeo, awningGeo, winFrameGeo, winGlassGeo, doorMat, trimMat);
-
-    // Start at index 1; HOUSE_SLOTS[0] is built as enterable Safe House #1
-    for (let i = 1; i < HOUSE_SLOTS.length; i += 1) {
-      const h = HOUSE_SLOTS[i];
-      const wallMat = new THREE.MeshLambertMaterial({ map: this.textures.stuccoWall, color: h.wallColor });
-      const roofMat = new THREE.MeshLambertMaterial({ map: this.textures.roofTile, color: h.roofColor });
-      this.disposables.push(wallMat, roofMat);
-
-      const house = new THREE.Mesh(bodyGeo, wallMat);
-      house.name = `House_${i}`;
-      house.position.set(h.x, 2.1, h.z);
-      house.castShadow = true;
-      house.receiveShadow = true;
-      this.colliderGroup.add(house);
-
-      const eave = new THREE.Mesh(eaveGeo, trimMat);
-      eave.position.set(h.x, 4.26, h.z);
-      const roof = new THREE.Mesh(roofGeo, roofMat);
-      roof.position.set(h.x, 5.58, h.z);
-      roof.rotation.y = Math.PI / 4;
-      roof.castShadow = true;
-      const door = new THREE.Mesh(doorGeo, doorMat);
-      door.position.set(h.x + 3.33, 1.075, h.z);
-      const canopy = new THREE.Mesh(awningGeo, roofMat);
-      canopy.position.set(h.x + 3.82, 2.75, h.z);
-      canopy.rotation.z = -0.12;
-      this.visualGroup.add(eave, roof, door, canopy);
-
-      for (const dz of [-1.85, 1.85]) {
-        const wf = new THREE.Mesh(winFrameGeo, trimMat);
-        wf.position.set(h.x + 3.31, 2.75, h.z + dz);
-        const wg = new THREE.Mesh(winGlassGeo, this.windowGlowMat);
-        wg.position.set(h.x + 3.39, 2.75, h.z + dz);
-        wg.rotation.y = Math.PI / 2;
-        this.visualGroup.add(wf, wg);
-      }
-    }
-
+  private buildResidentialSign(): void {
+    // All 4 residential houses are now built as enterable interiors in EnterableBuildings.
     const sign = createZoneSign('RESIDENTIAL', '#d98a6c', 2.5, 0.6, 2.15, this.disposables, this.fadeRegistry);
     sign.position.set(-25.8, 0, 14.5);
     sign.rotation.y = Math.PI / 2;

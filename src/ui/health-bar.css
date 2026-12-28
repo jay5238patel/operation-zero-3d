@@ -14,6 +14,8 @@
   background: rgba(10, 16, 22, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+  color-scheme: dark;
+  forced-color-adjust: none;
 }
 
 .oz-boost-row {
@@ -44,47 +46,41 @@
 
 .oz-hp-track {
   box-sizing: border-box;
-  position: relative;
-  display: flex;
-  align-items: stretch;
+  display: block;
   width: 100%;
   height: 10px;
   min-height: 10px;
-  padding: 1px;
-  flex-shrink: 0;
-  border-radius: 3px;
-  background: #141c24;
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  padding: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  forced-color-adjust: none;
 }
 
 .oz-hp-fill {
-  position: relative;
-  z-index: 2;
   display: block;
-  flex: 0 0 auto;
-  height: 6px;
-  min-height: 6px;
+  height: 100%;
+  min-height: 8px;
   width: 100%;
-  border-radius: 2px;
-  background-color: #f5f7fa;
-  background-image: linear-gradient(90deg, #f5f7fa 0%, #e7eef6 100%);
+  border-radius: 3px;
+  background-color: #ffffff;
   opacity: 1;
   visibility: visible;
+  forced-color-adjust: none;
   transition: width 0.16s ease, background-color 0.2s ease;
-  box-shadow: 0 0 6px rgba(245, 247, 250, 0.6);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
 }
 
 .oz-hp-fill--mid {
-  background-color: #f5a623;
-  background-image: linear-gradient(90deg, #f5a623 0%, #ffcb57 100%);
-  box-shadow: 0 0 8px rgba(245, 166, 35, 0.6);
+  background-color: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
 }
 
 .oz-hp-fill--low {
-  background-color: #e53935;
-  background-image: linear-gradient(90deg, #e53935 0%, #ff6b6b 100%);
+  background-color: #ef4444;
   animation: oz-hp-pulse 0.8s ease-in-out infinite;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.82);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
 }
 
 .oz-hp-meta {

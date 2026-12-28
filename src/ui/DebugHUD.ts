@@ -20,7 +20,7 @@ export class DebugHUD {
     statusDot.setAttribute('aria-hidden', 'true');
 
     const statusText = document.createElement('span');
-    statusText.textContent = 'Piece 7: Vehicles & Driving Ready';
+    statusText.textContent = 'Piece 7.1: Action Cam & Homes Ready';
 
     statusLine.append(statusDot, statusText);
 

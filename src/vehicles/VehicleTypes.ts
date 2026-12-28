@@ -45,6 +45,7 @@ export interface VehicleSnapshot {
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
+  readonly steerAngle: number;
 }
 
 export interface VehicleMapBlip {

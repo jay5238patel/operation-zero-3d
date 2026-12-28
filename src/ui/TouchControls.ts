@@ -129,8 +129,10 @@ export class TouchControls {
     return this.inputBuffer;
   }
 
-  public updateHUD(state: PlayerState): void {
-    this.hud.update(state);
+  public get isLookDragging(): boolean { return this.lookPointerId !== null; }
+
+  public updateHUD(state: PlayerState, vehicleKind?: 'car' | 'bike' | null): void {
+    this.hud.update(state, vehicleKind);
 
     if (state.stance !== this.lastStance) {
       this.lastStance = state.stance;
