@@ -64,7 +64,7 @@ export function buildDropPad(disposables: Disposable[]): { group: THREE.Group; z
 export function buildRationStall(disposables: Disposable[]): { group: THREE.Group; zone: ZoneHandle } {
   const group = new THREE.Group();
   group.name = 'Station_RationStall';
-  const zone = makeZoneMarker(2.7, 0xff9f43, disposables);
+  const zone = makeZoneMarker(2.3, 0xff9f43, disposables);
   group.add(zone.group);
 
   addBox(group, [2.7, 0.92, 0.85], [0, 0.46, 0], 0x7c5332, 'RationCounter', disposables, 0.84);

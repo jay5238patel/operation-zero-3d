@@ -58,7 +58,11 @@ function bootstrap(): void {
   const survivalModal = new SurvivalModalUI(container, survivalSystem);
   const layoutCustomizer = new LayoutCustomizerUI(container, layoutStore, {
     getQuality: () => engine.getGraphicsQuality(),
-    setQuality: (q) => engine.setGraphicsQuality(q),
+    setQuality: (q) => {
+      memoryStore.data.graphicsQuality = q;
+      memoryStore.markDirty(false);
+      return engine.setGraphicsQuality(q);
+    },
   });
   const livingWorld = new LivingWorldWiring(container, engine.renderer, engine.scene, testGround.group, townDistrict, memoryStore);
 
@@ -154,6 +158,7 @@ function bootstrap(): void {
 
   void memoryStore.load().then((memory) => {
     if (disposed) return;
+    if (memory.graphicsQuality) engine.setGraphicsQuality(memory.graphicsQuality);
     livingWorld.applySavedMemory(memory, playerController.state);
     if (!movementHook.hasUserActed) {
       const flags = movementHook.restoreSavedPose(playerController.state, memory.lastPose, (yaw) => {

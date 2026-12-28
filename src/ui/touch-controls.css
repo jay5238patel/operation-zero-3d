@@ -232,18 +232,18 @@ body {
 
 .oz-sprint-lock {
   position: absolute;
-  bottom: calc(100% + 60px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: calc(50% + 52%);
+  top: calc(50% - 52%);
+  transform: translate(-50%, -50%);
   width: 30px;
   height: 30px;
   border-radius: 50%;
   overflow: hidden;
   border: 1.5px solid rgba(255, 255, 255, 0.48);
-  background: rgba(16, 22, 28, 0.38);
+  background: rgba(16, 22, 28, 0.42);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  color: rgba(243, 246, 248, 0.88);
+  color: rgba(243, 246, 248, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -267,14 +267,14 @@ body {
 }
 
 .oz-sprint-lock--ready {
-  transform: translateX(-50%) scale(1.12);
+  transform: translate(-50%, -50%) scale(1.12);
   border-color: rgba(245, 185, 66, 0.8);
   background: rgba(245, 185, 66, 0.22);
   color: #ffe299;
 }
 
 .oz-sprint-lock--locked {
-  transform: translateX(-50%) scale(1.1);
+  transform: translate(-50%, -50%) scale(1.1);
   border-color: #f5b942;
   background: rgba(245, 185, 66, 0.42);
   color: #ffffff;
@@ -467,7 +467,9 @@ body {
   }
 
   .oz-sprint-lock {
-    bottom: calc(100% + 58px);
+    left: calc(50% + 52%);
+    top: calc(50% - 52%);
+    bottom: auto;
     width: 28px;
     height: 28px;
   }

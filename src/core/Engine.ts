@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
 import {
-  isTouchOrMobile,
   loadGraphicsQuality,
+  resolveAntialias,
   resolvePixelRatio,
+  resolveShadowMapType,
   saveGraphicsQuality,
   type GraphicsQuality,
 } from './GraphicsSettings';
@@ -54,13 +55,13 @@ export class Engine {
     this.camera = new THREE.PerspectiveCamera(
       options.fov ?? 60,
       width / Math.max(height, 1),
-      options.near ?? 0.25,
+      options.near ?? 0.35,
       options.far ?? 320,
     );
     this.camera.position.set(14, 9.5, 18);
     this.camera.lookAt(0, 1.2, 0);
 
-    this.initialAntialias = !isTouchOrMobile() && this.graphicsQuality === 'sharp';
+    this.initialAntialias = resolveAntialias(this.graphicsQuality);
     this.renderer = new THREE.WebGLRenderer({
       antialias: this.initialAntialias,
       powerPreference: 'high-performance',
@@ -71,7 +72,7 @@ export class Engine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.BasicShadowMap;
+    this.renderer.shadowMap.type = resolveShadowMapType(this.graphicsQuality);
 
     this.container.appendChild(this.renderer.domElement);
 
@@ -91,8 +92,10 @@ export class Engine {
   public setGraphicsQuality(quality: GraphicsQuality): { antialiasPendingReload: boolean } {
     this.graphicsQuality = quality;
     saveGraphicsQuality(quality);
+    this.renderer.shadowMap.type = resolveShadowMapType(quality);
+    this.renderer.shadowMap.needsUpdate = true;
     this.handleResize();
-    const desiredAA = !isTouchOrMobile() && quality === 'sharp';
+    const desiredAA = resolveAntialias(quality);
     return { antialiasPendingReload: desiredAA !== this.initialAntialias };
   }
 

@@ -20,7 +20,7 @@ export const MAP_STATIONS: ReadonlyArray<MapMarker> = [
   { id: 'water_camp', label: 'Water Camp', x: -12, z: -2, color: '#53c5e6', shape: 'dot' },
   { id: 'oddjob_pickup', label: 'Odd-Job Yard', x: 12, z: -1, color: '#f5b942', shape: 'square' },
   { id: 'oddjob_drop', label: 'Drop Zone', x: 12, z: -12, color: '#38d39f', shape: 'diamond' },
-  { id: 'ration_stall', label: 'Ration Stall', x: 0, z: -16, color: '#ff944d', shape: 'square' },
+  { id: 'ration_stall', label: 'Ration Stall', x: 0, z: -12, color: '#ff944d', shape: 'square' },
   { id: 'shelter_cot', label: 'Safe Shelter', x: -12, z: 12, color: '#a799f7', shape: 'dot' },
 ];
 

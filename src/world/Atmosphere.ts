@@ -63,7 +63,6 @@ export class Atmosphere {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.BasicShadowMap;
 
     const pal = DAYLIGHT_PALETTES[initialPhase];
     this.bgColor = pal.horizon.clone();

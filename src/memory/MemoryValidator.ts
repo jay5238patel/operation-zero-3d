@@ -90,6 +90,9 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
 
   base.buttonLayouts = sanitizeButtonLayouts(raw.buttonLayouts);
   base.watchState = sanitizeWatchState(raw.watchState);
+  if (raw.graphicsQuality === 'smooth' || raw.graphicsQuality === 'balanced' || raw.graphicsQuality === 'sharp') {
+    base.graphicsQuality = raw.graphicsQuality;
+  }
   base.schemaVersion = SCHEMA_VERSION;
   return base;
 }

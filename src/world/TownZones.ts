@@ -90,14 +90,43 @@ export const HOME_WAYPOINTS: ReadonlyArray<ZonePoint> = [
   { x: -30.5, z: 31 },
 ];
 
-/** Clear courtyard spots outside the Office Complex entrance. */
-export const OFFICE_WAYPOINTS: ReadonlyArray<ZonePoint> = [
-  { x: 26.5, z: -1.5 },
-  { x: 26.5, z: 3.0 },
-  { x: 26.5, z: 7.5 },
-  { x: 26.5, z: 12.0 },
-  { x: 25.0, z: 17.5 },
+/** Spaced courtyard spots outside the Office Complex entrance (used before opening hours). */
+export const OFFICE_COURTYARD_WAYPOINTS: ReadonlyArray<ZonePoint> = [
+  { x: 27.2, z: 2.2 },
+  { x: 28.4, z: 4.4 },
+  { x: 27.6, z: 6.2 },
+  { x: 28.4, z: 8.0 },
+  { x: 27.2, z: 10.2 },
 ];
+
+/** Indoor Office Complex workstations (2.325m central aisle clear of reception & desks). */
+export const OFFICE_WAYPOINTS: ReadonlyArray<ZonePoint> = [
+  { x: 37.35, z: -0.6 }, // Arjun — Desk 0
+  { x: 37.35, z: 1.8 },  // Priya — Desk 1
+  { x: 37.35, z: 10.6 }, // Vikram — Desk 2
+  { x: 36.75, z: 6.0 },  // Ananya — Behind Reception Desk
+  { x: 37.35, z: 13.0 }, // Karan — Desk 3
+];
+
+/** Idle facing yaw (radians) at each Office workstation so staff face their desks or visitors. */
+export const OFFICE_WORK_FACINGS: ReadonlyArray<number> = [
+  Math.PI * 0.5,
+  Math.PI * 0.5,
+  Math.PI * 0.5,
+  -Math.PI * 0.5,
+  Math.PI * 0.5,
+];
+
+export const OFFICE_DOOR_OUT: ZonePoint = { x: 29.8, z: 6.0 };
+export const OFFICE_DOOR_IN: ZonePoint = { x: 32.8, z: 6.0 };
+
+export function isInsideOffice(x: number, z: number): boolean {
+  return x >= 31.35 && x <= 41.55 && z >= -2.78 && z <= 14.78;
+}
+
+export function isInsideSafeHouse(x: number, z: number): boolean {
+  return x >= -40.15 && x <= -33.85 && z >= -5.05 && z <= 1.05;
+}
 
 /** Clear stall fronts inside Market Square (north of Ration Stall at z=-16). */
 export const MARKET_SLOTS: ReadonlyArray<{ x: number; z: number; awningColor: number }> = [

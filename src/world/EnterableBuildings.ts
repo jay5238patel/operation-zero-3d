@@ -49,7 +49,12 @@ export class EnterableBuildings {
     this.buildOffice(colliderGroup, visualGroup, disposables, officeTex);
   }
 
-  public update(deltaSeconds: number, playerPos: THREE.Vector3, officeOpen: boolean): void {
+  public update(
+    deltaSeconds: number,
+    playerPos: THREE.Vector3,
+    officeOpen: boolean,
+    npcAtOfficeDoor = false,
+  ): void {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
@@ -59,6 +64,7 @@ export class EnterableBuildings {
     for (let i = 0; i < this.doors.length; i += 1) {
       const d = this.doors[i];
       if (d.officeBound && !officeOpen && !this.isInside(d, playerPos.x, playerPos.z)) d.targetOpen = false;
+      else if (d.officeBound && officeOpen && npcAtOfficeDoor) d.targetOpen = true;
       let maxDiff = 0;
       for (let p = 0; p < d.pivots.length; p += 1) {
         const pv = d.pivots[p];
@@ -159,13 +165,13 @@ export class EnterableBuildings {
     disposables.push(roofGeo, awningGeo);
 
     const pivot = new THREE.Group();
-    pivot.position.set(hx + 3.16, 0, hz - 0.825);
-    const doorGeo = new THREE.BoxGeometry(0.11, 2.42, 1.62);
+    pivot.position.set(hx + 3.16, 0.094, hz - 0.825);
+    const doorGeo = new THREE.BoxGeometry(0.11, 2.33, 1.62);
     const doorMesh = new THREE.Mesh(doorGeo, doorMat);
-    doorMesh.position.set(0, 1.21, 0.81);
+    doorMesh.position.set(0, 1.165, 0.81);
     const handleGeo = new THREE.BoxGeometry(0.22, 0.08, 0.18);
     const handle = new THREE.Mesh(handleGeo, knobMat);
-    handle.position.set(0, 1.05, 1.42);
+    handle.position.set(0, 0.96, 1.42);
     pivot.add(doorMesh, handle);
     vGroup.add(pivot);
     disposables.push(doorGeo, handleGeo);
@@ -200,20 +206,20 @@ export class EnterableBuildings {
     this.addWall(cGroup, disposables, 'Office_Lintel', t, 1.35, 2.0, ox - 5.25 + t * 0.5, 3.325, oz, wallMat);
     this.addWall(cGroup, disposables, 'OfficeUpperTower', 10.5, 5.2, 18.0, ox, 6.6, oz, wallMat);
 
-    const leafGeo = new THREE.BoxGeometry(0.1, 2.6, 0.96);
+    const leafGeo = new THREE.BoxGeometry(0.1, 2.52, 0.96);
     const barGeo = new THREE.BoxGeometry(0.16, 0.08, 0.24);
     disposables.push(leafGeo, barGeo);
 
     const pLeft = new THREE.Group();
-    pLeft.position.set(ox - 5.09, 0, oz - 1.0);
-    const lm = new THREE.Mesh(leafGeo, glassMat); lm.position.set(0, 1.3, 0.48);
-    const lb = new THREE.Mesh(barGeo, frameMat); lb.position.set(0, 1.15, 0.82);
+    pLeft.position.set(ox - 5.09, 0.094, oz - 1.0);
+    const lm = new THREE.Mesh(leafGeo, glassMat); lm.position.set(0, 1.26, 0.48);
+    const lb = new THREE.Mesh(barGeo, frameMat); lb.position.set(0, 1.06, 0.82);
     pLeft.add(lm, lb);
 
     const pRight = new THREE.Group();
-    pRight.position.set(ox - 5.09, 0, oz + 1.0);
-    const rm = new THREE.Mesh(leafGeo, glassMat); rm.position.set(0, 1.3, -0.48);
-    const rb = new THREE.Mesh(barGeo, frameMat); rb.position.set(0, 1.15, -0.82);
+    pRight.position.set(ox - 5.09, 0.094, oz + 1.0);
+    const rm = new THREE.Mesh(leafGeo, glassMat); rm.position.set(0, 1.26, -0.48);
+    const rb = new THREE.Mesh(barGeo, frameMat); rb.position.set(0, 1.06, -0.82);
     pRight.add(rm, rb);
     vGroup.add(pLeft, pRight);
 

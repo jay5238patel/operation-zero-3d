@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { MemoryStore } from '../memory/MemoryStore';
 import type { PlayerState } from '../player/PlayerController';
 import type { ClockSnapshot } from '../world/CalendarClock';
+import { INTERIOR_FLOOR_Y } from '../world/EnterableFurniture';
+import { isInsideOffice, isInsideSafeHouse, OFFICE_WORK_FACINGS } from '../world/TownZones';
 import { buildNPCModelRig, createNPCSharedResources, type NPCSharedResources } from './NPCModelBuilder';
 import { animateNpcEntity, stepNpcEntity, type NPCEntity } from './NPCMotion';
 import { NPC_ROSTER } from './NPCRoster';
@@ -58,6 +60,7 @@ export class NPCManager {
   private lastPromptId = '';
   private lastPromptRoutine = '';
   private lastClockLabel = '';
+  private officeDoorBusy = false;
 
   constructor(scene: THREE.Scene, store: MemoryStore, initialClock: Readonly<ClockSnapshot>) {
     this.store = store;
@@ -76,11 +79,15 @@ export class NPCManager {
         isSleeping: false,
       };
       resolveNpcSchedule(def, initialClock.dayOfWeek, initialClock.hour, initialClock.minute, target);
-      rig.group.position.set(target.x, 0, target.z);
+      const y = isInsideOffice(target.x, target.z) || isInsideSafeHouse(target.x, target.z) ? INTERIOR_FLOOR_Y : 0;
+      const yaw = def.workplace === 'office' && isInsideOffice(target.x, target.z)
+        ? OFFICE_WORK_FACINGS[def.workSlot % OFFICE_WORK_FACINGS.length] : 0;
+      rig.group.position.set(target.x, y, target.z);
+      rig.group.rotation.y = yaw;
       this.group.add(rig.group);
 
       this.entities.push({
-        def, rig, x: target.x, z: target.z, yaw: 0, walkPhase: i * 0.7, target, moving: false,
+        def, rig, x: target.x, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false,
       });
       this.mapBlips.push({ x: target.x, z: target.z, color: def.mapColor, sleeping: target.isSleeping });
     }
@@ -102,6 +109,10 @@ export class NPCManager {
     return this.nearestPrompt;
   }
 
+  public isOfficeNpcNearDoor(): boolean {
+    return this.officeDoorBusy;
+  }
+
   public update(deltaSeconds: number, clock: Readonly<ClockSnapshot>, playerState: PlayerState): void {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     const snapped = clock.jumpVersion !== this.lastJumpVersion;
@@ -114,6 +125,7 @@ export class NPCManager {
     let bestIdx = -1;
     let bestDistSq = INSPECT_RADIUS_SQ;
     let countsDirty = snapped;
+    let doorBusy = false;
 
     for (let i = 0; i < this.entities.length; i += 1) {
       const e = this.entities[i];
@@ -125,11 +137,17 @@ export class NPCManager {
         e.x = e.target.x;
         e.z = e.target.z;
         e.moving = false;
+        if (e.def.workplace === 'office' && isInsideOffice(e.x, e.z)) {
+          e.yaw = OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length];
+        }
       } else {
-        stepNpcEntity(e, dt, speedScale);
+        stepNpcEntity(e, dt, speedScale, clock.officeOpen);
       }
 
-      e.rig.group.position.set(e.x, 0, e.z);
+      if (e.moving && Math.hypot(e.x - 31.41, e.z - 6.0) < 2.2) doorBusy = true;
+
+      const y = isInsideOffice(e.x, e.z) || isInsideSafeHouse(e.x, e.z) ? INTERIOR_FLOOR_Y : 0;
+      e.rig.group.position.set(e.x, y, e.z);
       e.rig.group.rotation.y = e.yaw;
       animateNpcEntity(e, dt, speedScale);
 
@@ -145,6 +163,7 @@ export class NPCManager {
       }
     }
 
+    this.officeDoorBusy = doorBusy;
     if (countsDirty) this.refreshCounts();
     this.updatePromptSelection(bestIdx);
   }

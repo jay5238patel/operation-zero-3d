@@ -28,11 +28,16 @@ export interface CustomizerPanelRefs {
   sizeVal: HTMLSpanElement;
   opacitySlider: HTMLInputElement;
   opacityVal: HTMLSpanElement;
-  gfxSmoothBtn: HTMLButtonElement;
-  gfxSharpBtn: HTMLButtonElement;
+  gfxBtns: Map<GraphicsQuality, HTMLButtonElement>;
   gfxHintEl: HTMLSpanElement;
   tabBtns: Map<ControlProfileId, HTMLButtonElement>;
 }
+
+const GFX_OPTIONS: ReadonlyArray<{ id: GraphicsQuality; label: string }> = [
+  { id: 'smooth', label: 'Smooth 60FPS' },
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'sharp', label: 'Sharp' },
+];
 
 /** Builds the compact floating toolbar panel for LayoutCustomizerUI. */
 export function buildCustomizerPanel(cb: CustomizerPanelCallbacks): CustomizerPanelRefs {
@@ -66,17 +71,18 @@ export function buildCustomizerPanel(cb: CustomizerPanelCallbacks): CustomizerPa
   gfxLabelWrap.append(el('span', 'oz-cust-gfx__label', 'Graphics'));
   const gfxHintEl = el('span', 'oz-cust-gfx__hint', '');
   gfxLabelWrap.appendChild(gfxHintEl);
-  const gfxBtns = el('div', 'oz-cust-gfx__btns');
-  const gfxSmoothBtn = el('button', 'oz-cust-tab', 'Smooth (High FPS)');
-  gfxSmoothBtn.type = 'button';
-  gfxSmoothBtn.setAttribute('data-gfx-mode', 'smooth');
-  gfxSmoothBtn.addEventListener('click', () => cb.onToggleGraphics?.('smooth'));
-  const gfxSharpBtn = el('button', 'oz-cust-tab', 'Sharp');
-  gfxSharpBtn.type = 'button';
-  gfxSharpBtn.setAttribute('data-gfx-mode', 'sharp');
-  gfxSharpBtn.addEventListener('click', () => cb.onToggleGraphics?.('sharp'));
-  gfxBtns.append(gfxSmoothBtn, gfxSharpBtn);
-  gfxRow.append(gfxLabelWrap, gfxBtns);
+  const gfxBtnsWrap = el('div', 'oz-cust-gfx__btns');
+  const gfxBtns = new Map<GraphicsQuality, HTMLButtonElement>();
+  for (let i = 0; i < GFX_OPTIONS.length; i += 1) {
+    const opt = GFX_OPTIONS[i];
+    const btn = el('button', 'oz-cust-tab', opt.label);
+    btn.type = 'button';
+    btn.setAttribute('data-gfx-mode', opt.id);
+    btn.addEventListener('click', () => cb.onToggleGraphics?.(opt.id));
+    gfxBtns.set(opt.id, btn);
+    gfxBtnsWrap.appendChild(btn);
+  }
+  gfxRow.append(gfxLabelWrap, gfxBtnsWrap);
 
   const sliders = el('div', 'oz-cust-sliders');
   const sizeWrap = el('label', 'oz-cust-slider-field');
@@ -119,5 +125,5 @@ export function buildCustomizerPanel(cb: CustomizerPanelCallbacks): CustomizerPa
   foot.append(selectedEl, btnGroup);
 
   panel.append(head, tabs, gfxRow, sliders, foot);
-  return { panel, oriEl, selectedEl, sizeSlider, sizeVal, opacitySlider, opacityVal, gfxSmoothBtn, gfxSharpBtn, gfxHintEl, tabBtns };
+  return { panel, oriEl, selectedEl, sizeSlider, sizeVal, opacitySlider, opacityVal, gfxBtns, gfxHintEl, tabBtns };
 }

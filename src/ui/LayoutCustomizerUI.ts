@@ -97,10 +97,11 @@ export class LayoutCustomizerUI {
   }
 
   private syncGraphicsButtons(pendingReload: boolean): void {
-    const q = this.graphicsHooks?.getQuality() ?? 'smooth';
-    this.panel.gfxSmoothBtn.classList.toggle('oz-cust-tab--active', q === 'smooth');
-    this.panel.gfxSharpBtn.classList.toggle('oz-cust-tab--active', q === 'sharp');
-    this.panel.gfxHintEl.textContent = pendingReload ? 'Reload for AA change' : q === 'smooth' ? '1.0x DPR · Fast' : 'Up to 1.5x DPR';
+    const q = this.graphicsHooks?.getQuality() ?? 'balanced';
+    for (const [id, btn] of this.panel.gfxBtns) btn.classList.toggle('oz-cust-tab--active', id === q);
+    this.panel.gfxHintEl.textContent = pendingReload
+      ? 'Reload for AA change'
+      : q === 'smooth' ? '1.0x DPR · Fast' : q === 'balanced' ? '1.25x · Soft AA' : '1.5x · Sharp';
   }
 
   public close(): void {

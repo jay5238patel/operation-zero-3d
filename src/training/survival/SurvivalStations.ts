@@ -98,12 +98,12 @@ export class SurvivalStations {
     });
 
     const ration = buildRationStall(this.disposables);
-    ration.group.position.set(0, 0, -16);
+    ration.group.position.set(0, 0, -12.0);
     this.group.add(ration.group);
     this.anchors.push({
       id: 'ration_stall',
       x: 0,
-      z: -16,
+      z: -12.0,
       radius: INTERACT_RADIUS,
       zone: ration.zone,
       prompt: { id: 'ration_stall', label: 'RATION STALL', actionLabel: 'USE · RATION' },

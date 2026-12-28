@@ -102,7 +102,7 @@ export class LivingWorldWiring {
     this.atmosphere.followCamera(camera);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
-    this.district.enterables.update(deltaSeconds, playerState.position, snap.officeOpen);
+    this.district.enterables.update(deltaSeconds, playerState.position, snap.officeOpen, this.npcs.isOfficeNpcNearDoor());
     this.district.updateSigns(camera);
     this.npcs.update(deltaSeconds, snap, playerState);
     this.spyWatch.refresh(false);

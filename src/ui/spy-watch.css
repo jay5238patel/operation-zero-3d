@@ -292,7 +292,7 @@
   }
 
   .oz-surv-toast {
-    top: calc(max(10px, env(safe-area-inset-top)) + 190px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 218px);
   }
 }
 

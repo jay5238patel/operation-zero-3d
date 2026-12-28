@@ -1,3 +1,4 @@
+import type { GraphicsQuality } from '../core/GraphicsSettings';
 import type { PlayerStance } from '../player/PlayerController';
 import { createDefaultButtonLayouts, type ButtonLayouts } from '../ui/ButtonLayoutDefaults';
 
@@ -102,6 +103,7 @@ export interface CharacterMemory {
   lastPose: SavedPose;
   buttonLayouts?: ButtonLayouts;
   watchState?: WatchState;
+  graphicsQuality?: GraphicsQuality;
 }
 
 export const MOVEMENT_STEP_DEFS: ReadonlyArray<{ id: MovementStepId; label: string }> = [

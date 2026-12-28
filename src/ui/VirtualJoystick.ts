@@ -155,8 +155,8 @@ export class VirtualJoystick {
     const rawDy = clientY - this.originY;
     const dist = Math.hypot(rawDx, rawDy);
 
-    // Require dragging straight up past 1.45x outer joystick radius and holding continuously for 150ms
-    const lockThreshold = this.outerRadius * LOCK_RADIUS_MULT;
+    // Require dragging straight up past max(55px, 1.45x outer radius) and holding continuously for 150ms
+    const lockThreshold = Math.max(55, this.outerRadius * LOCK_RADIUS_MULT);
     const inLockZone = rawDy <= -lockThreshold && Math.abs(rawDx) <= this.outerRadius * 0.72;
 
     if (inLockZone) {

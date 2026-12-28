@@ -38,7 +38,10 @@ export class HealthBarUI {
 
     const track = el('div', 'oz-hp-track');
     this.hpFill = el('div', 'oz-hp-fill');
+    this.hpFill.style.display = 'block';
+    this.hpFill.style.height = '100%';
     this.hpFill.style.width = '100%';
+    this.hpFill.style.backgroundColor = '#f4f7fb';
     track.appendChild(this.hpFill);
 
     const meta = el('div', 'oz-hp-meta');
@@ -86,6 +89,8 @@ export class HealthBarUI {
           : tier === 'mid'
             ? 'oz-hp-fill oz-hp-fill--mid'
             : 'oz-hp-fill';
+      this.hpFill.style.backgroundColor =
+        tier === 'low' ? '#e53935' : tier === 'mid' ? '#f5a623' : '#f4f7fb';
     }
 
     const boostInt = Math.round(snap.boost);
