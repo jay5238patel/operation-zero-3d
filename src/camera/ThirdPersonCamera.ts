@@ -3,8 +3,10 @@ import type { DynamicBoxCollider } from '../player/PlayerCollision';
 import type { PlayerStance, PlayerState } from '../player/PlayerController';
 
 import { CameraCollision } from './CameraCollision';
+import { FlightChaseCamera, type FlightChaseState } from './FlightChaseCamera';
 import { VehicleChaseCamera, type VehicleChaseState } from './VehicleChaseCamera';
 
+export type { FlightChaseState } from './FlightChaseCamera';
 export type { VehicleChaseState } from './VehicleChaseCamera';
 
 const NORMAL_DISTANCE = 5.6;
@@ -41,6 +43,8 @@ export class ThirdPersonCamera {
   private interiorBoundsProvider?: (pos: THREE.Vector3) => InteriorRoomBounds | null;
   private readonly collision = new CameraCollision();
   private readonly chase = new VehicleChaseCamera();
+  private readonly flight = new FlightChaseCamera();
+  private flightChase: FlightChaseState | null = null;
   private vehicleChase: VehicleChaseState | null = null;
   private chaseLateralSway = 0;
   private chaseLookYOffset = -2.35;
@@ -58,92 +62,77 @@ export class ThirdPersonCamera {
   private currentShoulderX = NORMAL_SHOULDER_X;
   private currentFov = NORMAL_FOV;
 
-  constructor(
-    camera: THREE.PerspectiveCamera,
-    obstacles: readonly THREE.Box3[] = [],
-    dynamicBoxes: readonly DynamicBoxCollider[] = [],
-  ) {
+  constructor(camera: THREE.PerspectiveCamera, obstacles: readonly THREE.Box3[] = [], dynamicBoxes: readonly DynamicBoxCollider[] = []) {
     this.camera = camera;
     this.obstacles = obstacles;
     this.dynamicBoxes = dynamicBoxes;
   }
 
-  public setInteriorBoundsProvider(fn: (pos: THREE.Vector3) => InteriorRoomBounds | null): void {
-    this.interiorBoundsProvider = fn;
-  }
+  public setInteriorBoundsProvider(fn: (pos: THREE.Vector3) => InteriorRoomBounds | null): void { this.interiorBoundsProvider = fn; }
+  public setLookHeld(held: boolean): void { this.chase.setLookHeld(held); this.flight.setLookHeld(held); }
 
-  public setLookHeld(held: boolean): void {
-    this.chase.setLookHeld(held);
+  public setFlightChase(state: FlightChaseState | null): void {
+    if (state && !this.flight.active) this.flight.enter();
+    else if (!state && this.flight.active) { this.flight.exit(this.camera); this.currentFov = NORMAL_FOV; }
+    this.flightChase = state;
   }
 
   public setVehicleChase(state: VehicleChaseState | null): void {
     if (state?.active && !this.chase.active) {
       this.chase.enter(state);
-      this.yaw = this.chase.output.yaw;
-      this.pitch = this.chase.output.pitch;
-      this.currentDistance = this.chase.output.distance;
-      this.currentPivotY = this.chase.output.pivotY;
-      this.currentShoulderX = 0;
-      this.chaseLateralSway = 0;
-      this.chaseLookYOffset = this.chase.output.lookTargetYOffset;
-      this.chaseLookAhead = this.chase.output.lookAhead;
+      this.yaw = this.chase.output.yaw; this.pitch = this.chase.output.pitch;
+      this.currentDistance = this.chase.output.distance; this.currentPivotY = this.chase.output.pivotY;
+      this.currentShoulderX = 0; this.chaseLateralSway = 0;
+      this.chaseLookYOffset = this.chase.output.lookTargetYOffset; this.chaseLookAhead = this.chase.output.lookAhead;
     } else if (!state?.active && this.chase.active) {
-      this.chase.exit();
-      this.chaseLateralSway = 0;
+      this.chase.exit(); this.chaseLateralSway = 0;
       this.currentFov = this.isAiming ? AIM_FOV : NORMAL_FOV;
-      this.camera.fov = this.currentFov;
-      this.camera.updateProjectionMatrix();
+      this.camera.fov = this.currentFov; this.camera.updateProjectionMatrix();
     }
     this.vehicleChase = state?.active ? state : null;
   }
 
   public addLookDelta(dx: number, dy: number): void {
-    if (this.chase.active) {
-      this.chase.addManualLook(dx, dy);
-      return;
-    }
+    if (this.flight.active) { this.flight.addManualLook(dx, dy); return; }
+    if (this.chase.active) { this.chase.addManualLook(dx, dy); return; }
     this.yaw = ((this.yaw - dx * LOOK_SENS_X) % TWO_PI + TWO_PI) % TWO_PI;
     if (this.yaw > Math.PI) this.yaw -= TWO_PI;
     this.pitch = THREE.MathUtils.clamp(this.pitch + dy * LOOK_SENS_Y, MIN_PITCH, MAX_PITCH);
   }
 
-  public setAiming(aiming: boolean): void {
-    this.isAiming = aiming;
-  }
+  public setAiming(aiming: boolean): void { this.isAiming = aiming; }
 
   public snap(playerState: PlayerState): void {
-    const interior = this.vehicleChase ? null : (this.interiorBoundsProvider?.(playerState.position) ?? null);
+    const interior = this.vehicleChase || this.flightChase ? null : (this.interiorBoundsProvider?.(playerState.position) ?? null);
     this.currentPivotY = this.getPivotHeight(playerState.stance);
     this.currentDistance = this.getTargetDistance(interior !== null);
     this.currentShoulderX = this.getTargetShoulderX();
     this.currentFov = this.getTargetFov();
     this.computeTransform(playerState, 1, interior);
-    this.camera.fov = this.currentFov;
-    this.camera.updateProjectionMatrix();
+    this.camera.fov = this.currentFov; this.camera.updateProjectionMatrix();
   }
 
   public update(deltaSeconds: number, playerState: PlayerState): void {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
+    if (this.flightChase && this.flight.active) {
+      this.flight.apply(this.camera, this.flightChase, dt);
+      this.yaw = this.flightChase.yaw;
+      return;
+    }
     const blend = 1 - Math.exp(-11 * dt);
     const posBlend = 1 - Math.exp(-15 * dt);
-
     const vc = this.vehicleChase;
     if (vc && this.chase.active) {
       const snapNow = this.chase.consumeSnapPending();
       const out = this.chase.step(dt, vc);
-      this.yaw = out.yaw;
-      this.pitch = out.pitch;
-      this.currentPivotY = out.pivotY;
-      this.currentDistance = out.distance;
-      this.currentShoulderX = out.lateralSway;
-      this.chaseLateralSway = out.lateralSway;
-      this.chaseLookYOffset = out.lookTargetYOffset;
-      this.chaseLookAhead = out.lookAhead;
+      this.yaw = out.yaw; this.pitch = out.pitch;
+      this.currentPivotY = out.pivotY; this.currentDistance = out.distance;
+      this.currentShoulderX = out.lateralSway; this.chaseLateralSway = out.lateralSway;
+      this.chaseLookYOffset = out.lookTargetYOffset; this.chaseLookAhead = out.lookAhead;
       const fovBlend = 1 - Math.exp(-8 * dt);
       if (Math.abs(this.currentFov - out.fov) > 0.04 || snapNow) {
         this.currentFov = snapNow ? out.fov : THREE.MathUtils.lerp(this.currentFov, out.fov, fovBlend);
-        this.camera.fov = this.currentFov;
-        this.camera.updateProjectionMatrix();
+        this.camera.fov = this.currentFov; this.camera.updateProjectionMatrix();
       }
       this.computeTransform(playerState, snapNow ? 1 : posBlend, null);
       return;

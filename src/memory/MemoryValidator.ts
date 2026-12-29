@@ -1,6 +1,10 @@
 import type { PlayerStance } from '../player/PlayerController';
 import { sanitizeButtonLayouts } from '../ui/ButtonLayoutDefaults';
+import { SAVED_WORLD_BOUNDS } from '../world/AirstripData';
 import {
+  AVIATION_SKILL_ID,
+  AVIATION_STEP_DEFS,
+  createDefaultAviationSkill,
   createDefaultDrivingSkill,
   createDefaultMemory,
   DRIVING_SKILL_ID,
@@ -13,7 +17,6 @@ import {
   SCHEMA_VERSION,
   SURVIVAL_SKILL_ID,
   SURVIVAL_STEP_DEFS,
-  YARD_HALF_EXTENT,
   type CalendarEntry,
   type CharacterMemory,
   type ClearanceRank,
@@ -65,6 +68,8 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
     validateSkill(raw.skills, SURVIVAL_SKILL_ID, SURVIVAL_STEP_DEFS, base.skills[SURVIVAL_SKILL_ID]);
     const drivingTarget = base.skills[DRIVING_SKILL_ID] ?? (base.skills[DRIVING_SKILL_ID] = createDefaultDrivingSkill());
     validateSkill(raw.skills, DRIVING_SKILL_ID, DRIVING_STEP_DEFS, drivingTarget);
+    const aviationTarget = base.skills[AVIATION_SKILL_ID] ?? (base.skills[AVIATION_SKILL_ID] = createDefaultAviationSkill());
+    validateSkill(raw.skills, AVIATION_SKILL_ID, AVIATION_STEP_DEFS, aviationTarget);
   }
 
   if (Array.isArray(raw.intelNotes)) {
@@ -84,9 +89,9 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
       : 'stand';
     base.lastPose = {
       position: {
-        x: round2(clampNumber(pos.x, -YARD_HALF_EXTENT, YARD_HALF_EXTENT, 0)),
+        x: round2(clampNumber(pos.x, SAVED_WORLD_BOUNDS.minX, SAVED_WORLD_BOUNDS.maxX, 0)),
         y: 0,
-        z: round2(clampNumber(pos.z, -YARD_HALF_EXTENT, YARD_HALF_EXTENT, 5.5)),
+        z: round2(clampNumber(pos.z, SAVED_WORLD_BOUNDS.minZ, SAVED_WORLD_BOUNDS.maxZ, 5.5)),
       },
       yaw: wrapAngle(clampNumber(raw.lastPose.yaw, -1000, 1000, 0)),
       stance,

@@ -6,6 +6,7 @@ export const SCHEMA_VERSION = 1;
 export const FIELD_MOVEMENT_ID = 'field_movement';
 export const SURVIVAL_SKILL_ID = 'zero_money_survival';
 export const DRIVING_SKILL_ID = 'vehicle_driving';
+export const AVIATION_SKILL_ID = 'aviation_flight';
 export const YARD_HALF_EXTENT = 49;
 export const MAX_INTEL_NOTES = 100;
 export const MAX_CALENDAR_ENTRIES = 365;
@@ -14,6 +15,7 @@ export type ClearanceRank = 'Recruit' | 'Operative' | 'Senior Agent' | 'Handler'
 export type MovementStepId = 'walk' | 'sprint' | 'crouch' | 'prone' | 'jump' | 'aim';
 export type SurvivalStepId = 'water_purification' | 'odd_job_income' | 'ration_management' | 'safe_shelter';
 export type DrivingStepId = 'startup_procedure' | 'road_control' | 'reverse_parking';
+export type AviationStepId = 'preflight_startup' | 'takeoff_waypoints' | 'approach_landing';
 export type NoteCategory = 'Briefing' | 'NPC' | 'Location' | 'Field' | 'Intel';
 export type SkillStepStatus = 'not_started' | 'in_progress' | 'done';
 
@@ -99,7 +101,8 @@ export interface CharacterMemory {
     [FIELD_MOVEMENT_ID]: LearnedSkill<MovementStepId>;
     [SURVIVAL_SKILL_ID]: LearnedSkill<SurvivalStepId>;
     [DRIVING_SKILL_ID]?: LearnedSkill<DrivingStepId>;
-    [key: string]: LearnedSkill<MovementStepId> | LearnedSkill<SurvivalStepId> | LearnedSkill<DrivingStepId> | LearnedSkill<string> | undefined;
+    [AVIATION_SKILL_ID]?: LearnedSkill<AviationStepId>;
+    [key: string]: LearnedSkill<MovementStepId> | LearnedSkill<SurvivalStepId> | LearnedSkill<DrivingStepId> | LearnedSkill<AviationStepId> | LearnedSkill<string> | undefined;
   };
   intelNotes: IntelNote[];
   calendarHistory: CalendarEntry[];
@@ -132,6 +135,12 @@ export const DRIVING_STEP_DEFS: ReadonlyArray<{ id: DrivingStepId; label: string
   { id: 'reverse_parking', label: 'Reverse & Parking' },
 ];
 
+export const AVIATION_STEP_DEFS: ReadonlyArray<{ id: AviationStepId; label: string }> = [
+  { id: 'preflight_startup', label: 'Pre-Flight & Engine Startup' },
+  { id: 'takeoff_waypoints', label: 'Takeoff & Sky Waypoints' },
+  { id: 'approach_landing', label: 'Approach & Runway Landing' },
+];
+
 function createEmptySkill<Id extends string>(
   id: string,
   label: string,
@@ -160,6 +169,10 @@ export function createDefaultDrivingSkill(): LearnedSkill<DrivingStepId> {
   return createEmptySkill(DRIVING_SKILL_ID, 'Vehicle Driving', DRIVING_STEP_DEFS);
 }
 
+export function createDefaultAviationSkill(): LearnedSkill<AviationStepId> {
+  return createEmptySkill(AVIATION_SKILL_ID, 'Aviation & Flight', AVIATION_STEP_DEFS);
+}
+
 export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
   const iso = now.toISOString();
 
@@ -177,6 +190,7 @@ export function createDefaultMemory(now: Date = new Date()): CharacterMemory {
       [FIELD_MOVEMENT_ID]: createEmptySkill(FIELD_MOVEMENT_ID, 'Field Movement', MOVEMENT_STEP_DEFS),
       [SURVIVAL_SKILL_ID]: createDefaultSurvivalSkill(),
       [DRIVING_SKILL_ID]: createDefaultDrivingSkill(),
+      [AVIATION_SKILL_ID]: createDefaultAviationSkill(),
     },
     intelNotes: [
       {

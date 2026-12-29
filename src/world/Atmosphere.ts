@@ -70,7 +70,7 @@ export class Atmosphere {
     scene.background = this.bgColor;
     scene.fog = this.fog;
 
-    this.skyGeo = new THREE.SphereGeometry(180, 20, 14);
+    this.skyGeo = new THREE.SphereGeometry(460, 20, 14);
     this.skyMat = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,
@@ -161,6 +161,12 @@ export class Atmosphere {
 
   public followCamera(camera: THREE.Camera): void {
     this.skyMesh.position.copy(camera.position);
+  }
+
+  public setAirborneView(airborne: boolean, altitudeM: number): void {
+    const t = airborne ? Math.min(1, Math.max(0.25, altitudeM / 45)) : 0;
+    this.fog.near = 46 + t * 90;
+    this.fog.far = 138 + t * 290;
   }
 
   public dispose(): void {

@@ -5,7 +5,7 @@ export type LayoutOrientation = 'portrait' | 'landscape';
 
 export type OnFootControlId = 'joystick' | 'aim' | 'sprint' | 'jump' | 'crouch' | 'prone' | 'use';
 export type CarControlId = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'handbrake' | 'horn' | 'lights' | 'exit';
-export type AeroplaneControlId = 'flightStick' | 'throttle' | 'yawLeft' | 'yawRight' | 'flaps' | 'gear' | 'exit';
+export type AeroplaneControlId = 'flightStick' | 'throttle' | 'yawLeft' | 'yawRight' | 'flaps' | 'gear' | 'lights' | 'exit';
 
 export interface ButtonPlacement {
   x: number;
@@ -79,6 +79,7 @@ export const PROFILE_CONTROL_DEFS: Record<ControlProfileId, ReadonlyArray<Contro
     { id: 'yawRight', label: 'Yaw R', icon: 'yawRight', shape: 'circle', w: 48, h: 48 },
     { id: 'flaps', label: 'Flaps', icon: 'flaps', shape: 'circle', w: 48, h: 48 },
     { id: 'gear', label: 'Gear', icon: 'gearDown', shape: 'circle', w: 48, h: 48 },
+    { id: 'lights', label: 'Lights', icon: 'headlight', shape: 'circle', w: 46, h: 46 },
     { id: 'exit', label: 'Exit', icon: 'exit', shape: 'circle', w: 46, h: 46 },
   ],
 };
@@ -111,13 +112,10 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
         exit: p(86, 56, 1, 0.9),
       },
       aeroplane: {
-        flightStick: p(20, 77, 1, 0.92),
-        throttle: p(86, 76, 1, 0.92),
-        yawLeft: p(58, 80, 1, 0.9),
-        yawRight: p(72, 80, 1, 0.9),
-        flaps: p(65, 69, 1, 0.9),
-        gear: p(86, 62, 1, 0.9),
-        exit: p(65, 59, 1, 0.9),
+        flightStick: p(20, 77, 1, 0.92), throttle: p(86, 76, 1, 0.92),
+        yawLeft: p(52, 80, 1, 0.9), yawRight: p(66, 80, 1, 0.9),
+        flaps: p(59, 69, 1, 0.9), gear: p(86, 62, 1, 0.9),
+        lights: p(15, 61, 1, 0.9), exit: p(59, 59, 1, 0.9),
       },
     };
   }
@@ -144,13 +142,10 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
       exit: p(70.5, 56, 1, 0.9),
     },
     aeroplane: {
-      flightStick: p(11, 72, 1, 0.92),
-      throttle: p(92, 66, 1, 0.92),
-      yawLeft: p(74, 79, 1, 0.9),
-      yawRight: p(83, 79, 1, 0.9),
-      flaps: p(74, 59, 1, 0.9),
-      gear: p(83, 59, 1, 0.9),
-      exit: p(92, 41, 1, 0.9),
+      flightStick: p(11, 72, 1, 0.92), throttle: p(92, 66, 1, 0.92),
+      yawLeft: p(74, 79, 1, 0.9), yawRight: p(83, 79, 1, 0.9),
+      flaps: p(74, 59, 1, 0.9), gear: p(83, 59, 1, 0.9),
+      lights: p(9, 44, 1, 0.9), exit: p(92, 41, 1, 0.9),
     },
   };
 }

@@ -1,9 +1,9 @@
 import type { PlayerStance, PlayerState } from '../player/PlayerController';
+import { SAVED_WORLD_BOUNDS } from '../world/AirstripData';
 import {
   FIELD_MOVEMENT_ID,
   isSkillComplete,
   MOVEMENT_STEP_DEFS,
-  YARD_HALF_EXTENT,
   type MovementStepId,
   type SavedPose,
   type SkillSubStep,
@@ -82,8 +82,8 @@ export class MovementMemoryHook {
     pose: SavedPose,
     setCameraYaw?: (yaw: number) => void,
   ): PoseRestoreFlags {
-    const x = Number.isFinite(pose.position.x) ? Math.min(Math.max(pose.position.x, -YARD_HALF_EXTENT), YARD_HALF_EXTENT) : 0;
-    const z = Number.isFinite(pose.position.z) ? Math.min(Math.max(pose.position.z, -YARD_HALF_EXTENT), YARD_HALF_EXTENT) : 5.5;
+    const x = Number.isFinite(pose.position.x) ? Math.min(Math.max(pose.position.x, SAVED_WORLD_BOUNDS.minX), SAVED_WORLD_BOUNDS.maxX) : 0;
+    const z = Number.isFinite(pose.position.z) ? Math.min(Math.max(pose.position.z, SAVED_WORLD_BOUNDS.minZ), SAVED_WORLD_BOUNDS.maxZ) : 5.5;
     const yaw = Number.isFinite(pose.yaw) ? pose.yaw : 0;
 
     state.position.set(x, 0, z);

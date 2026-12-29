@@ -10,6 +10,7 @@ import {
   type ObstacleRect,
 } from './MapCanvasHelpers';
 import { el } from './LogbookBackupTab';
+import { drawAirstripRadar } from './AirstripMapLayer';
 import { drawNpcBlipsRadar, drawTownZonesRadar } from './TownMapLayer';
 import { drawDrivingYardRadar, drawVehiclesRadar } from './VehicleMapLayer';
 
@@ -187,6 +188,7 @@ export class MiniMapUI {
 
     drawTownZonesRadar(ctx, cx, cy, px, pz, scale, size);
     drawDrivingYardRadar(ctx, cx, cy, px, pz, scale, size);
+    if (this.providers.getAirMapData) drawAirstripRadar(ctx, this.providers.getAirMapData(), cx, cy, px, pz, scale, size);
 
     // Center yard ring
     ctx.strokeStyle = 'rgba(230, 237, 242, 0.25)';

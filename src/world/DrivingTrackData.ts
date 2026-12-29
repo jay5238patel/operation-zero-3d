@@ -1,3 +1,5 @@
+import { tryClampToAirstripZone } from './AirstripData';
+
 export interface TrackParkingBay {
   readonly x: number;
   readonly z: number;
@@ -84,6 +86,8 @@ export function clampToPlayableWorld(
   radius: number,
   out: { x: number; z: number },
 ): void {
+  if (tryClampToAirstripZone(x, z, radius, out)) return;
+
   const cityLim = CITY_HALF - radius;
   const trackMinX = DRIVING_TRACK.minX + radius;
   const rampLo = RAMP_MIN_Z + radius;

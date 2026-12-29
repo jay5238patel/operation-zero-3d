@@ -3,6 +3,7 @@ import type { VehicleMapBlip } from '../vehicles/VehicleTypes';
 import { TOWN_ZONES } from '../world/TownZones';
 import { el } from './LogbookBackupTab';
 import { drawMarkerShape, drawPlayerArrow, MAP_STATIONS, type ObstacleRect } from './MapCanvasHelpers';
+import { drawAirstripFullMap, type AirMapData } from './AirstripMapLayer';
 import { drawNpcBlipsFullMap, drawTownZonesFullMap } from './TownMapLayer';
 import { drawVehiclesFullMap, type MapBeacon } from './VehicleMapLayer';
 
@@ -14,6 +15,7 @@ export interface LiveMapProviders {
   getCafeteriaOpen?: () => boolean;
   getVehicleBlips?: () => ReadonlyArray<VehicleMapBlip>;
   getLessonBeacon?: () => MapBeacon | null;
+  getAirMapData?: () => AirMapData;
 }
 
 /** Full-Screen Tactical Map overlay showing the yard, town zones, live NPCs, obstacles, stations, and coords. */
@@ -154,27 +156,25 @@ export class FullMapOverlay {
     ctx.fillStyle = '#0f1820';
     ctx.fillRect(0, 0, size, size);
 
-    const worldCX = 40;
-    const worldCZ = -20;
-    const halfSpan = 90;
+    const worldCX = 16;
+    const worldCZ = 15;
+    const halfSpan = 122;
     const scale = size / (halfSpan * 2);
     const toPxX = (wx: number): number => size * 0.5 + (wx - worldCX) * scale;
     const toPxY = (wz: number): number => size * 0.5 + (wz - worldCZ) * scale;
 
     ctx.strokeStyle = 'rgba(180, 210, 225, 0.09)';
     ctx.lineWidth = 1;
-    for (let g = -48; g <= 128; g += 16) {
-      const gx = toPxX(g);
+    for (let g = -96; g <= 128; g += 24) {
+      const gx = toPxX(g); const gz = toPxY(g);
       ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, size); ctx.stroke();
-    }
-    for (let g = -104; g <= 64; g += 16) {
-      const gz = toPxY(g);
       ctx.beginPath(); ctx.moveTo(0, gz); ctx.lineTo(size, gz); ctx.stroke();
     }
 
     const officeOpen = this.providers.getOfficeOpen ? this.providers.getOfficeOpen() : false;
     const cafeOpen = this.providers.getCafeteriaOpen ? this.providers.getCafeteriaOpen() : false;
     drawTownZonesFullMap(ctx, toPxX, toPxY, officeOpen, cafeOpen);
+    if (this.providers.getAirMapData) drawAirstripFullMap(ctx, this.providers.getAirMapData(), toPxX, toPxY, scale);
 
     ctx.strokeStyle = 'rgba(230, 237, 242, 0.35)';
     ctx.lineWidth = 1.25;

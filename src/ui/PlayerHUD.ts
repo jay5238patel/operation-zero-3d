@@ -54,8 +54,12 @@ export class PlayerHUD {
 
   public getStatusElement(): HTMLElement { return this.statusRoot; }
 
-  public update(state: PlayerState, vehicleKind?: 'car' | 'bike' | null): void {
-    const stanceUpper = vehicleKind === 'car' ? 'DRIVING' : vehicleKind === 'bike' ? 'RIDING' : state.stance.toUpperCase();
+  public update(state: PlayerState, vehicleKind?: 'car' | 'bike' | 'plane_ground' | 'plane_air' | null): void {
+    const stanceUpper = vehicleKind === 'car' ? 'DRIVING'
+      : vehicleKind === 'bike' ? 'RIDING'
+        : vehicleKind === 'plane_air' ? 'FLYING'
+          : vehicleKind === 'plane_ground' ? 'TAXIING'
+            : state.stance.toUpperCase();
     if (stanceUpper !== this.lastStance) {
       this.lastStance = stanceUpper;
       this.stanceText.textContent = stanceUpper;
