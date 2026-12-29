@@ -1,14 +1,15 @@
 import type { StationId } from '../training/survival/SurvivalStations';
 import type { SurvivalSystem } from '../training/survival/SurvivalSystem';
 import { el } from './LogbookBackupTab';
-import { buildRationStallView, buildShelterCotView } from './SurvivalStationViews';
+import { buildCafeteriaView, buildRationStallView, buildShelterCotView } from './SurvivalStationViews';
 import { buildWaterCampView, WATER_STEPS, type WaterMode } from './SurvivalWaterView';
 
 const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'wheel'];
 
-/** Mobile dark-theme modal for Water Camp, Ration Stall, and Safe Shelter Cot interactions. */
+/** Mobile dark-theme modal for Water Camp, Ration Stall, Market Cafeteria, and Safe Shelter Cot interactions. */
 export class SurvivalModalUI {
   private readonly system: SurvivalSystem;
+  private readonly getCafeteriaOpen: () => boolean;
   private readonly overlay: HTMLDivElement;
   private readonly titleEl: HTMLDivElement;
   private readonly subEl: HTMLDivElement;
@@ -22,8 +23,9 @@ export class SurvivalModalUI {
   private feedback = '';
   private feedbackIsError = false;
 
-  constructor(container: HTMLElement, system: SurvivalSystem) {
+  constructor(container: HTMLElement, system: SurvivalSystem, getCafeteriaOpen: () => boolean = () => true) {
     this.system = system;
+    this.getCafeteriaOpen = getCafeteriaOpen;
 
     this.overlay = el('div', 'oz-surv-overlay');
     this.overlay.setAttribute('role', 'dialog');
@@ -119,6 +121,17 @@ export class SurvivalModalUI {
       this.overlay.setAttribute('aria-label', 'Street Ration Stall');
       buildRationStallView(this.body, this.system, this.feedback, this.feedbackIsError, (itemId) => {
         const res = this.system.buyRation(itemId);
+        this.feedback = res.message;
+        this.feedbackIsError = !res.ok;
+        this.render();
+      });
+    } else if (this.openStation === 'cafeteria') {
+      const open = this.getCafeteriaOpen();
+      this.titleEl.textContent = 'Market Cafeteria';
+      this.subEl.textContent = 'Chai & fresh snacks · Mon–Sat 11:00 AM–7:00 PM';
+      this.overlay.setAttribute('aria-label', 'Market Cafeteria');
+      buildCafeteriaView(this.body, this.system, open, this.feedback, this.feedbackIsError, (itemId) => {
+        const res = this.system.buyCafeItem(itemId, this.getCafeteriaOpen());
         this.feedback = res.message;
         this.feedbackIsError = !res.ok;
         this.render();

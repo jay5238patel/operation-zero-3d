@@ -26,6 +26,7 @@ export interface InteriorRoomBounds {
   readonly maxX: number;
   readonly minZ: number;
   readonly maxZ: number;
+  readonly minY?: number;
   readonly maxY: number;
 }
 
@@ -187,7 +188,7 @@ export class ThirdPersonCamera {
   private clampToInterior(v: THREE.Vector3, room: InteriorRoomBounds): void {
     v.x = THREE.MathUtils.clamp(v.x, room.minX, room.maxX);
     v.z = THREE.MathUtils.clamp(v.z, room.minZ, room.maxZ);
-    v.y = THREE.MathUtils.clamp(v.y, MIN_CAMERA_Y, room.maxY);
+    v.y = THREE.MathUtils.clamp(v.y, room.minY ?? MIN_CAMERA_Y, room.maxY);
   }
 
   private computeTransform(playerState: PlayerState, posBlend: number, interior: InteriorRoomBounds | null): void {

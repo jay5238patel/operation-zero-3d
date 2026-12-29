@@ -13,7 +13,7 @@ import {
   type ZoneHandle,
 } from './StationBuilders';
 
-export type StationId = 'water_camp' | 'oddjob_pickup' | 'oddjob_drop' | 'ration_stall' | 'shelter_cot';
+export type StationId = 'water_camp' | 'oddjob_pickup' | 'oddjob_drop' | 'ration_stall' | 'shelter_cot' | 'cafeteria';
 
 export interface StationPrompt {
   readonly id: StationId;

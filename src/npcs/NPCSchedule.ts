@@ -1,7 +1,9 @@
+import { CAFETERIA_VENDOR_SPOT } from '../world/MarketCafeteria';
 import { getBenchSeatForNpc } from '../world/ParkBenchSlots';
 import {
   getHouseBedSpot,
   getHouseRelaxSpot,
+  MARKET_VENDOR_WAYPOINTS,
   MARKET_WAYPOINTS,
   OFFICE_COURTYARD_WAYPOINTS,
   OFFICE_WAYPOINTS,
@@ -42,9 +44,8 @@ const ZONE_LABELS: Record<TownZoneId, string> = {
 
 /**
  * Pure weekly schedule solver for Operation Zero 3D civilians.
- * - Mon–Fri: Sleep 22:00–07:00, Commute 07:00–09:00, 8h Job 09:00–17:00, Evening 17:00–20:00, Home 20:00–22:00
- * - Saturday: Sleep 22:00–07:00, Commute 07:00–09:00, Half-Day 09:00–13:00, Park/Market 13:00–19:00, Home 19:00–22:00
- * - Sunday: Full Holiday — Office CLOSED; NPCs sleep, relax at Home, Park, or Market.
+ * - Office/Market/Park: Mon–Fri 09:00–17:00, Sat 09:00–13:00, Sunday holiday
+ * - Cafeteria (Kabir): STRICT Mon–Sat 11:00–19:00 (11 AM – 7 PM) shift, Sunday holiday, goes home after 19:00
  */
 export function resolveNpcSchedule(
   def: NPCDef,
@@ -54,9 +55,23 @@ export function resolveNpcSchedule(
   out: NPCRoutineTarget,
 ): NPCRoutineTarget {
   const timeFloat = hour + minute / 60;
+  if (def.workplace === 'cafeteria') return solveCafeteria(def, dayOfWeek, timeFloat, out);
   if (dayOfWeek === 0) return solveSunday(def, timeFloat, out);
   if (dayOfWeek === 6) return solveSaturday(def, timeFloat, out);
   return solveWeekday(def, timeFloat, out);
+}
+
+function solveCafeteria(def: NPCDef, dow: number, t: number, out: NPCRoutineTarget): NPCRoutineTarget {
+  if (t >= 22 || t < (dow === 0 ? 8 : 7)) return writeSleep(out, def);
+  if (dow === 0) {
+    if (t < 11) return writeHomeRelax(out, def, 'Sunday Holiday · Home');
+    if (t < 17) return writeTarget(out, 'park', pickPark(def), 'Sunday Holiday · Park', false);
+    return writeHomeRelax(out, def, 'Sunday Evening Home');
+  }
+  if (t < 10.25) return writeHomeRelax(out, def, 'Morning at Home');
+  if (t < 11) return writeTarget(out, 'market', CAFETERIA_VENDOR_SPOT, 'Heading to Cafeteria', false);
+  if (t < 19) return writeTarget(out, 'market', CAFETERIA_VENDOR_SPOT, 'Cafeteria Shift (11AM–7PM)', false);
+  return writeHomeRelax(out, def, 'Home After Cafe Shift');
 }
 
 function solveWeekday(def: NPCDef, t: number, out: NPCRoutineTarget): NPCRoutineTarget {
@@ -121,12 +136,8 @@ function writeSleep(out: NPCRoutineTarget, def: NPCDef): NPCRoutineTarget {
   out.zoneId = 'houses';
   out.zoneLabel = `House #${def.homeIndex + 1} (Inside)`;
   out.label = 'Sleeping at Home';
-  out.x = bed.x;
-  out.z = bed.z;
-  out.y = bed.y;
-  out.facingYaw = bed.yaw;
-  out.isSleeping = true;
-  out.isSeated = false;
+  out.x = bed.x; out.z = bed.z; out.y = bed.y; out.facingYaw = bed.yaw;
+  out.isSleeping = true; out.isSeated = false;
   return out;
 }
 
@@ -135,44 +146,42 @@ function writeHomeRelax(out: NPCRoutineTarget, def: NPCDef, label: string): NPCR
   out.zoneId = 'houses';
   out.zoneLabel = `House #${def.homeIndex + 1} (Inside)`;
   out.label = label;
-  out.x = pt.x;
-  out.z = pt.z;
-  out.y = undefined;
-  out.facingYaw = undefined;
-  out.isSleeping = false;
-  out.isSeated = false;
+  out.x = pt.x; out.z = pt.z; out.y = undefined; out.facingYaw = undefined;
+  out.isSleeping = false; out.isSeated = false;
   return out;
 }
 
 function writeTarget(
   out: NPCRoutineTarget,
   zoneId: TownZoneId,
-  pt: ZonePoint & { facingYaw?: number; isSeated?: boolean },
+  pt: ZonePoint & { y?: number; facingYaw?: number; isSeated?: boolean },
   label: string,
   isSleeping: boolean,
 ): NPCRoutineTarget {
   out.zoneId = zoneId;
   out.zoneLabel = ZONE_LABELS[zoneId];
   out.label = label;
-  out.x = pt.x;
-  out.z = pt.z;
-  out.y = undefined;
+  out.x = pt.x; out.z = pt.z; out.y = pt.y;
   out.facingYaw = pt.facingYaw;
   out.isSleeping = isSleeping;
   out.isSeated = Boolean(pt.isSeated);
   return out;
 }
 
-function pickWork(def: NPCDef, waitingOutside: boolean): { zone: TownZoneId; pt: ZonePoint & { facingYaw?: number; isSeated?: boolean } } {
+function pickWork(def: NPCDef, waitingOutside: boolean): { zone: TownZoneId; pt: ZonePoint & { y?: number; facingYaw?: number; isSeated?: boolean } } {
   if (def.workplace === 'office') {
     const list = waitingOutside ? OFFICE_COURTYARD_WAYPOINTS : OFFICE_WAYPOINTS;
     return { zone: 'office', pt: list[def.workSlot % list.length] };
   }
-  if (def.workplace === 'market') return { zone: 'market', pt: MARKET_WAYPOINTS[def.workSlot % MARKET_WAYPOINTS.length] };
+  if (def.workplace === 'market') {
+    return { zone: 'market', pt: MARKET_VENDOR_WAYPOINTS[def.workSlot % MARKET_VENDOR_WAYPOINTS.length] };
+  }
   return { zone: 'park', pt: pickPark(def) };
 }
 
-function pickMarket(def: NPCDef): ZonePoint { return MARKET_WAYPOINTS[def.marketSlot % MARKET_WAYPOINTS.length]; }
+function pickMarket(def: NPCDef): ZonePoint & { facingYaw?: number } {
+  return MARKET_WAYPOINTS[def.marketSlot % MARKET_WAYPOINTS.length];
+}
 function pickPark(def: NPCDef): ZonePoint & { facingYaw: number; isSeated: boolean } {
   const seat = getBenchSeatForNpc(def.id, def.parkSlot);
   return { x: seat.x, z: seat.z, facingYaw: seat.facingYaw, isSeated: true };

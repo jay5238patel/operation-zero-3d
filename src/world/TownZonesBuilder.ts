@@ -156,7 +156,7 @@ export function buildMarketSquare(ctx: TownBuildCtx): void {
   });
   ctx.disposables.push(counterGeo, counterMat, trimGeo, trimMat, postGeo, postMat, awningGeo, crateGeo, crateMat, stallShadowGeo, stallShadowMat);
 
-  for (let i = 0; i < MARKET_SLOTS.length; i += 1) {
+  for (let i = 0; i < MARKET_SLOTS.length - 1; i += 1) {
     const s = MARKET_SLOTS[i];
     const counter = new THREE.Mesh(counterGeo, counterMat);
     counter.name = `MarketStall_${i}`;

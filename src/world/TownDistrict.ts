@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
 import { EnterableBuildings } from './EnterableBuildings';
+import { MarketCafeteria } from './MarketCafeteria';
 import {
   createZoneSign,
   OfficeStatusSign,
@@ -18,13 +19,14 @@ const LAMP_POSITIONS: ReadonlyArray<[number, number]> = [
   [-8.0, 24.4], [8.0, 24.4], [-9.0, -24.8], [9.0, -24.8],
 ];
 
-/** Builds the 4 town zones with enterable Safe House #1 & Office Complex, colliders, contact shadows, and fading signs. */
+/** Builds the 4 town zones with enterable homes, 2-floor Office Complex, Market Cafeteria, colliders, and fading signs. */
 export class TownDistrict {
   public readonly colliderGroup = new THREE.Group();
   public readonly visualGroup = new THREE.Group();
   public readonly circleColliders: CircleCollider[] = [];
   public readonly dynamicColliders: DynamicBoxCollider[] = [];
   public readonly enterables: EnterableBuildings;
+  public readonly cafeteria: MarketCafeteria;
 
   private readonly disposables: Disposable[] = [];
   private readonly fadeRegistry: SignFadeEntry[] = [];
@@ -72,6 +74,7 @@ export class TownDistrict {
     this.buildOfficeExteriorDecor();
     buildPublicPark(ctx);
     buildMarketSquare(ctx);
+    this.cafeteria = new MarketCafeteria(this.colliderGroup, this.visualGroup, this.disposables);
     this.buildStreetLamps();
 
     worldGroup.add(this.colliderGroup);
@@ -87,6 +90,10 @@ export class TownDistrict {
     const hex = isOpen ? 0x38d39f : 0xef5350;
     this.officeLampMat.color.setHex(hex);
     this.officeLampMat.emissive.setHex(hex);
+  }
+
+  public setCafeteriaOpen(isOpen: boolean): void {
+    this.cafeteria.setOpen(isOpen);
   }
 
   public setNightGlow(factor: number): void {
@@ -155,7 +162,7 @@ export class TownDistrict {
     this.colliderGroup.add(annex);
 
     const parapet = new THREE.Mesh(parapetGeo, parapetMat);
-    parapet.position.set(36.5, 9.35, 6.0);
+    parapet.position.set(36.5, 7.75, 6.0);
     const canopy = new THREE.Mesh(canopyGeo, parapetMat);
     canopy.position.set(30.1, 2.95, 6.0);
 

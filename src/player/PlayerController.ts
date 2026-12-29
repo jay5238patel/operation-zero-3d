@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { clampToPlayableWorld } from '../world/DrivingTrackData';
+import { getOfficeFloorY } from '../world/OfficeStairs';
+import type { PlayerSeatSlot } from '../world/SeatingSystem';
 import { resolveCollisionAxis, type CircleCollider, type DynamicBoxCollider } from './PlayerCollision';
 
-export type PlayerStance = 'stand' | 'crouch' | 'prone';
+export type PlayerStance = 'stand' | 'crouch' | 'prone' | 'sit';
 export type NoiseLabel = 'Silent' | 'Low' | 'Medium' | 'Loud';
 
 export interface PlayerInput {
@@ -59,6 +61,7 @@ export class PlayerController {
     speed: 0,
   };
   private verticalVelocity = 0;
+  private activeSeat: PlayerSeatSlot | null = null;
 
   constructor(
     worldGroup: THREE.Object3D,
@@ -72,25 +75,62 @@ export class PlayerController {
     this.state = this.mutableState;
   }
 
+  public isSeated(): boolean { return this.activeSeat !== null; }
+
+  public sitOn(seat: PlayerSeatSlot): void {
+    const s = this.mutableState;
+    this.activeSeat = seat;
+    this.verticalVelocity = 0;
+    s.position.set(seat.x, seat.floorY, seat.z);
+    s.yaw = seat.playerYaw;
+    s.stance = 'sit';
+    s.moving = false;
+    s.sprinting = false;
+    s.grounded = true;
+    s.aiming = false;
+    s.speed = 0;
+    s.noiseLevel = 0;
+    s.noiseLabel = 'Silent';
+  }
+
+  public standUp(): void {
+    const seat = this.activeSeat;
+    if (!seat) return;
+    this.activeSeat = null;
+    const s = this.mutableState;
+    s.position.set(seat.exitX, seat.floorY, seat.exitZ);
+    s.stance = 'stand';
+    s.grounded = true;
+    this.verticalVelocity = 0;
+  }
+
   public update(deltaSeconds: number, input: PlayerInput, cameraYaw: number): void {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
     const s = this.mutableState;
-    s.aiming = input.aiming;
-
-    if (input.crouchPressed) {
-      s.stance = s.stance === 'crouch' ? 'stand' : 'crouch';
-    } else if (input.pronePressed) {
-      s.stance = s.stance === 'prone' ? 'stand' : 'prone';
-    }
 
     let inX = input.moveX;
     let inY = input.moveY;
     const rawMag = Math.hypot(inX, inY);
-    if (rawMag > 1) {
-      inX /= rawMag;
-      inY /= rawMag;
-    }
+    if (rawMag > 1) { inX /= rawMag; inY /= rawMag; }
     const hasMove = Math.min(rawMag, 1) > 0.08;
+
+    // Moving joystick/WASD, Jump, Crouch, or Prone cleanly stands player up beside the bench/chair
+    if (this.activeSeat) {
+      if (rawMag > 0.16 || input.jumpPressed || input.crouchPressed || input.pronePressed) {
+        this.standUp();
+      } else {
+        s.moving = false;
+        s.sprinting = false;
+        s.speed = 0;
+        s.noiseLevel = 0;
+        s.noiseLabel = 'Silent';
+        return;
+      }
+    }
+
+    s.aiming = input.aiming;
+    if (input.crouchPressed) s.stance = s.stance === 'crouch' ? 'stand' : 'crouch';
+    else if (input.pronePressed) s.stance = s.stance === 'prone' ? 'stand' : 'prone';
 
     if (input.jumpPressed && s.grounded) {
       const wasProne = s.stance === 'prone';
@@ -105,20 +145,13 @@ export class PlayerController {
     if (canSprint && s.stance !== 'stand' && s.grounded) s.stance = 'stand';
     s.sprinting = canSprint && s.stance === 'stand';
 
-    // Camera-relative planar basis (yaw = 0 faces -Z)
     const sinCam = Math.sin(cameraYaw);
     const cosCam = Math.cos(cameraYaw);
     const dirX = -sinCam * inY + cosCam * inX;
     const dirZ = -cosCam * inY - sinCam * inX;
 
     const maxSpeed =
-      s.stance === 'prone'
-        ? PRONE_SPEED
-        : s.stance === 'crouch'
-          ? CROUCH_SPEED
-          : s.sprinting
-            ? SPRINT_SPEED
-            : WALK_SPEED;
+      s.stance === 'prone' ? PRONE_SPEED : s.stance === 'crouch' ? CROUCH_SPEED : s.sprinting ? SPRINT_SPEED : WALK_SPEED;
 
     const startX = s.position.x;
     const startZ = s.position.z;
@@ -132,14 +165,17 @@ export class PlayerController {
     s.position.x = this.clampOut.x;
     s.position.z = this.clampOut.z;
 
+    const groundY = getOfficeFloorY(s.position.x, s.position.z, s.position.y);
     if (!s.grounded) {
       this.verticalVelocity -= GRAVITY * dt;
       s.position.y += this.verticalVelocity * dt;
-      if (s.position.y <= 0) {
-        s.position.y = 0;
+      if (s.position.y <= groundY) {
+        s.position.y = groundY;
         this.verticalVelocity = 0;
         s.grounded = true;
       }
+    } else {
+      s.position.y = groundY;
     }
 
     s.speed = dt > 0 ? Math.hypot(s.position.x - startX, s.position.z - startZ) / dt : 0;
@@ -152,25 +188,14 @@ export class PlayerController {
     this.updateNoise();
   }
 
-  public dispose(): void {
-    // No external listeners or GPU resources owned
-  }
+  public dispose(): void { /* No external listeners or GPU resources owned */ }
 
   private updateNoise(): void {
     const s = this.mutableState;
-    if (!s.moving || s.stance === 'prone') {
-      s.noiseLevel = 0;
-      s.noiseLabel = 'Silent';
-    } else if (s.stance === 'crouch') {
-      s.noiseLevel = 0.25;
-      s.noiseLabel = 'Low';
-    } else if (s.sprinting) {
-      s.noiseLevel = 1.0;
-      s.noiseLabel = 'Loud';
-    } else {
-      s.noiseLevel = 0.55;
-      s.noiseLabel = 'Medium';
-    }
+    if (!s.moving || s.stance === 'prone' || s.stance === 'sit') { s.noiseLevel = 0; s.noiseLabel = 'Silent'; }
+    else if (s.stance === 'crouch') { s.noiseLevel = 0.25; s.noiseLabel = 'Low'; }
+    else if (s.sprinting) { s.noiseLevel = 1.0; s.noiseLabel = 'Loud'; }
+    else { s.noiseLevel = 0.55; s.noiseLabel = 'Medium'; }
   }
 
   private resolveAxis(nextX: number, nextZ: number, isX: boolean): number {
@@ -192,7 +217,6 @@ export class PlayerController {
     worldGroup.updateMatrixWorld(true);
     const obstacles: THREE.Box3[] = [];
     let halfExtent = DEFAULT_HALF_EXTENT;
-
     worldGroup.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh) || obj.userData.noCollide) return;
       if (obj.name === 'TrainingYardFloor') {
@@ -201,11 +225,8 @@ export class PlayerController {
         if (span > 1) halfExtent = span - PLAYER_RADIUS - 0.35;
         return;
       }
-      if (obj.geometry instanceof THREE.BoxGeometry) {
-        obstacles.push(new THREE.Box3().setFromObject(obj));
-      }
+      if (obj.geometry instanceof THREE.BoxGeometry) obstacles.push(new THREE.Box3().setFromObject(obj));
     });
-
     return { obstacles, halfExtent };
   }
 }

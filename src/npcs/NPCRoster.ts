@@ -1,4 +1,4 @@
-export type NPCWorkplace = 'office' | 'market' | 'park';
+export type NPCWorkplace = 'office' | 'market' | 'park' | 'cafeteria';
 
 export interface NPCDef {
   readonly id: string;
@@ -189,5 +189,22 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     hairColor: 0x221d1a,
     mapColor: '#5ec478',
     walkSpeed: 2.2,
+  },
+  {
+    id: 'npc_kabir',
+    name: 'Kabir Sharma',
+    job: 'Cafeteria Barista',
+    workplace: 'cafeteria',
+    homeIndex: 1,
+    workSlot: 0,
+    marketSlot: 5,
+    parkSlot: 4,
+    eveningPref: 'park',
+    shirtColor: 0xb85234,
+    pantsColor: 0x24262b,
+    skinColor: 0xc5916e,
+    hairColor: 0x1a1513,
+    mapColor: '#ff944d',
+    walkSpeed: 2.3,
   },
 ];

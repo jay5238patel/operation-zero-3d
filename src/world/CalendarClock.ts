@@ -25,6 +25,7 @@ export interface ClockSnapshot {
   timeText12h: string;
   phase: DaylightPhase;
   officeOpen: boolean;
+  cafeteriaOpen: boolean;
   mode: WatchMode;
   isSyncedReal: boolean;
   jumpVersion: number;
@@ -64,6 +65,7 @@ export class CalendarClock {
     timeText12h: '12:00 PM',
     phase: 'Day',
     officeOpen: false,
+    cafeteriaOpen: false,
     mode: 'REAL',
     isSyncedReal: true,
     jumpVersion: 1,
@@ -99,6 +101,11 @@ export class CalendarClock {
     if (dayOfWeek >= 1 && dayOfWeek <= 5) return hour >= 9 && hour < 17;
     if (dayOfWeek === 6) return hour >= 9 && hour < 13;
     return false;
+  }
+
+  /** Market Cafeteria hours: Mon–Sat 11:00–19:00 (11 AM – 7 PM), Closed Sunday. */
+  public isCafeteriaOpen(dayOfWeek = this.snapshot.dayOfWeek, hour = this.snapshot.hour): boolean {
+    return dayOfWeek >= 1 && dayOfWeek <= 6 && hour >= 11 && hour < 19;
   }
 
   public applySavedState(saved: WatchState | undefined): void {
@@ -194,6 +201,7 @@ export class CalendarClock {
     snap.timeText12h = format12Hour(h, m);
     snap.phase = resolvePhase(h);
     snap.officeOpen = this.isOfficeOpen(dow, h);
+    snap.cafeteriaOpen = this.isCafeteriaOpen(dow, h);
     snap.mode = this.mode;
     snap.isSyncedReal = this.mode === 'REAL' && Math.abs(this.offsetMs) < 1500;
   }

@@ -11,6 +11,7 @@ const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel',
 export interface LiveMapProviders {
   getNpcBlips?: () => ReadonlyArray<NPCMapBlip>;
   getOfficeOpen?: () => boolean;
+  getCafeteriaOpen?: () => boolean;
   getVehicleBlips?: () => ReadonlyArray<VehicleMapBlip>;
   getLessonBeacon?: () => MapBeacon | null;
 }
@@ -172,7 +173,8 @@ export class FullMapOverlay {
     }
 
     const officeOpen = this.providers.getOfficeOpen ? this.providers.getOfficeOpen() : false;
-    drawTownZonesFullMap(ctx, toPxX, toPxY, officeOpen);
+    const cafeOpen = this.providers.getCafeteriaOpen ? this.providers.getCafeteriaOpen() : false;
+    drawTownZonesFullMap(ctx, toPxX, toPxY, officeOpen, cafeOpen);
 
     ctx.strokeStyle = 'rgba(230, 237, 242, 0.35)';
     ctx.lineWidth = 1.25;

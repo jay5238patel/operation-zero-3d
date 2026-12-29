@@ -25,12 +25,13 @@ export const HUD_DEFAULT_LANDSCAPE: Record<string, ButtonPlacement> = {
   hpBar: { x: 50, y: 91.5, scale: 1, opacity: 1 },
   survivalHud: { x: 13, y: 25, scale: 1, opacity: 1 },
   topBar: { x: 49, y: 5.5, scale: 1, opacity: 1 },
-  statusCard: { x: 79, y: 7.5, scale: 1, opacity: 1 },
+  statusCard: { x: 77.5, y: 9.0, scale: 1, opacity: 1 },
   debugHud: { x: 13.5, y: 6.5, scale: 1, opacity: 1 },
   use: { x: 67.5, y: 52, scale: 1, opacity: 0.96 },
 };
 
 export const MINIMAP_TOP_MARGIN_PX = 10;
+export const STATUS_MINIMAP_GAP_PX = 14;
 
 export function getMinimapRenderedSizePx(orientation: LayoutOrientation): number {
   return orientation === 'landscape' ? 97 : 111;
@@ -49,6 +50,31 @@ export function clampMinimapPlacement(
   const roundedMinY = Math.ceil(minCenterY * 10) / 10;
   if (m.y < roundedMinY) {
     hudLayout.minimap = { ...m, y: roundedMinY };
+  }
+}
+
+/** Clamps saved/default statusCard so Landscape stays >=10px from top and >=14px left of Mini-Map. */
+export function clampStatusCardPlacement(
+  orientation: LayoutOrientation,
+  hudLayout: ProfileLayout,
+): void {
+  const sc = hudLayout.statusCard;
+  if (!sc) return;
+  if (orientation !== 'landscape') return;
+  const refW = 844;
+  const refH = 390;
+  const cardW = 114 * sc.scale;
+  const cardH = 36 * sc.scale;
+  const minY = Math.ceil(((MINIMAP_TOP_MARGIN_PX + cardH * 0.5) / refH) * 1000) / 10;
+  const mm = hudLayout.minimap ?? HUD_DEFAULT_LANDSCAPE.minimap;
+  const mmW = getMinimapRenderedSizePx('landscape') * mm.scale;
+  const mmCenterX = Math.min(refW - 8 - mmW * 0.5, (mm.x / 100) * refW);
+  const mmLeft = mmCenterX - mmW * 0.5;
+  const maxX = Math.floor(((mmLeft - STATUS_MINIMAP_GAP_PX - cardW * 0.5) / refW) * 1000) / 10;
+  const nextX = sc.x > maxX ? maxX : sc.x;
+  const nextY = sc.y < minY ? minY : sc.y;
+  if (nextX !== sc.x || nextY !== sc.y) {
+    hudLayout.statusCard = { ...sc, x: nextX, y: nextY };
   }
 }
 

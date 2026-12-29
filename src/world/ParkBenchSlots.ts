@@ -43,6 +43,7 @@ const NPC_SEAT_INDEX: Record<string, number> = {
   npc_suresh: 7,
   npc_fatima: 3,
   npc_ravi: 2,
+  npc_kabir: 7,
 };
 
 export function getBenchSeatForNpc(npcId: string, fallbackSlot: number): ParkBenchSeatSlot {

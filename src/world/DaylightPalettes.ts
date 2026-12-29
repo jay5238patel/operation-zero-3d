@@ -28,7 +28,9 @@ export interface TimePresetDef {
 
 export const TIME_PRESETS: ReadonlyArray<TimePresetDef> = [
   { id: 'mon_work', label: 'Mon 10:00 AM Work', targetDay: 1, hour: 10, minute: 0 },
+  { id: 'mon_lunch', label: 'Mon 12:30 PM Cafe', targetDay: 1, hour: 12, minute: 30 },
   { id: 'mon_evening', label: 'Mon 6:30 PM Evening', targetDay: 1, hour: 18, minute: 30 },
+  { id: 'mon_8pm', label: 'Mon 8:00 PM Closed', targetDay: 1, hour: 20, minute: 0 },
   { id: 'sat_half', label: 'Sat 11:00 AM Half-Day', targetDay: 6, hour: 11, minute: 0 },
   { id: 'sat_weekend', label: 'Sat 3:30 PM Weekend', targetDay: 6, hour: 15, minute: 30 },
   { id: 'sun_holiday', label: 'Sun 11:00 AM Holiday', targetDay: 0, hour: 11, minute: 0 },

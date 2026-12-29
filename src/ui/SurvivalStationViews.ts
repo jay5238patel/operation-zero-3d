@@ -1,5 +1,5 @@
 import { getSkillStepStatus } from '../memory/MemorySchema';
-import { RATION_ITEMS, type RationItemId, type SurvivalSystem } from '../training/survival/SurvivalSystem';
+import { CAFE_ITEMS, RATION_ITEMS, type CafeItemId, type RationItemId, type SurvivalSystem } from '../training/survival/SurvivalSystem';
 import { el, makeBar } from './LogbookBackupTab';
 
 function statusText(status: ReturnType<typeof getSkillStepStatus>): string {
@@ -50,6 +50,47 @@ export function buildRationStallView(
     btn.type = 'button';
     btn.disabled = !canAfford;
     btn.setAttribute('data-ration-item', item.id);
+    btn.addEventListener('click', () => onBuy(item.id));
+    card.appendChild(btn);
+    container.appendChild(card);
+  }
+}
+
+export function buildCafeteriaView(
+  container: HTMLElement,
+  system: SurvivalSystem,
+  isOpen: boolean,
+  feedback: string,
+  feedbackIsError: boolean,
+  onBuy: (itemId: CafeItemId) => void,
+): void {
+  const funds = system.getFunds();
+  const summary = el('div', 'oz-lb-card');
+  const row = el('div', 'oz-lb-row');
+  row.append(
+    el('span', 'oz-lb-label', isOpen ? 'Status: OPEN (11AM–7PM)' : 'Status: CLOSED (Mon–Sat 11–7)'),
+    el('span', 'oz-lb-value oz-lb-value--money', `₹${funds.toLocaleString('en-IN')}`),
+  );
+  summary.appendChild(row);
+  container.appendChild(summary);
+
+  if (feedback) {
+    container.appendChild(el('div', feedbackIsError ? 'oz-lb-status oz-lb-status--error' : 'oz-lb-status', feedback));
+  }
+
+  for (let i = 0; i < CAFE_ITEMS.length; i += 1) {
+    const item = CAFE_ITEMS[i];
+    const canBuy = isOpen && funds >= item.price;
+    const card = el('div', 'oz-lb-card');
+    const top = el('div', 'oz-lb-row');
+    top.append(el('strong', '', item.label), el('span', 'oz-lb-value oz-lb-value--money', `₹${item.price}`));
+    card.append(top, el('div', 'oz-lb-meta', item.description));
+
+    const label = !isOpen ? 'Cafeteria Closed' : funds < item.price ? `Need ₹${item.price}` : `Order ${item.label}`;
+    const btn = el('button', 'oz-lb-btn oz-lb-btn--primary oz-surv-btn', label);
+    btn.type = 'button';
+    btn.disabled = !canBuy;
+    btn.setAttribute('data-cafe-item', item.id);
     btn.addEventListener('click', () => onBuy(item.id));
     card.appendChild(btn);
     container.appendChild(card);

@@ -142,22 +142,28 @@ export const OFFICE_COURTYARD_WAYPOINTS: ReadonlyArray<ZonePoint> = [
   { x: 27.2, z: 10.2 },
 ];
 
-/** Indoor Office Complex workstations (2.325m central aisle clear of reception & desks). */
-export const OFFICE_WAYPOINTS: ReadonlyArray<ZonePoint> = [
-  { x: 37.35, z: -0.6 }, // Arjun — Desk 0
-  { x: 37.35, z: 1.8 },  // Priya — Desk 1
-  { x: 37.35, z: 10.6 }, // Vikram — Desk 2
-  { x: 36.75, z: 6.0 },  // Ananya — Behind Reception Desk
-  { x: 37.35, z: 13.0 }, // Karan — Desk 3
+export interface OfficeSeatWaypoint extends ZonePoint {
+  readonly y: number;
+  readonly facingYaw: number;
+  readonly isSeated: boolean;
+}
+
+/** Indoor Office Complex seated desk chairs across BOTH Ground (y=0.09) and 2nd Floor (y=3.60). NPC forward = +Z. */
+export const OFFICE_WAYPOINTS: ReadonlyArray<OfficeSeatWaypoint> = [
+  { x: 39.25, z: 0.05, y: 0.09, facingYaw: Math.PI, isSeated: true },         // Arjun — 1F Desk 0 facing monitor (-Z)
+  { x: 39.25, z: 2.45, y: 0.09, facingYaw: Math.PI, isSeated: true },         // Priya — 1F Desk 1 facing monitor (-Z)
+  { x: 36.2, z: 0.75, y: 3.6, facingYaw: Math.PI, isSeated: true },           // Vikram — 2F Executive Desk facing (-Z)
+  { x: 36.72, z: 5.4, y: 0.09, facingYaw: -Math.PI * 0.5, isSeated: true },   // Ananya — 1F Reception facing visitors (-X)
+  { x: 39.3, z: 6.85, y: 3.6, facingYaw: Math.PI, isSeated: true },           // Karan — 2F Desk 1 facing monitor (-Z)
 ];
 
 /** Idle facing yaw (radians) at each Office workstation so staff face their desks or visitors. */
 export const OFFICE_WORK_FACINGS: ReadonlyArray<number> = [
-  Math.PI * 0.5,
-  Math.PI * 0.5,
-  Math.PI * 0.5,
+  Math.PI,
+  Math.PI,
+  Math.PI,
   -Math.PI * 0.5,
-  Math.PI * 0.5,
+  Math.PI,
 ];
 
 export const OFFICE_DOOR_OUT: ZonePoint = { x: 29.8, z: 6.0 };
@@ -171,7 +177,7 @@ export function isInsideSafeHouse(x: number, z: number): boolean {
   return findHouseIndexAt(x, z) >= 0;
 }
 
-/** Clear stall fronts inside Market Square (north of Ration Stall at z=-16). */
+/** Clear stall fronts inside Market Square (slot 3 replaced by MarketCafeteria). */
 export const MARKET_SLOTS: ReadonlyArray<{ x: number; z: number; awningColor: number }> = [
   { x: -13, z: -36.5, awningColor: 0xd45b4e },
   { x: -4.5, z: -36.5, awningColor: 0x3b8fb5 },
@@ -179,13 +185,22 @@ export const MARKET_SLOTS: ReadonlyArray<{ x: number; z: number; awningColor: nu
   { x: 13, z: -36.5, awningColor: 0xd99634 },
 ];
 
-export const MARKET_WAYPOINTS: ReadonlyArray<ZonePoint> = [
-  { x: -13, z: -32.8 },
-  { x: -4.5, z: -32.8 },
-  { x: 4.5, z: -32.8 },
-  { x: 13, z: -32.8 },
-  { x: -8.5, z: -27.0 },
-  { x: 8.5, z: -27.0 },
+/** Vendor positions strictly BEHIND stall counters (z=-38.35), facing outward toward plaza (+Z, NPC yaw=0). */
+export const MARKET_VENDOR_WAYPOINTS: ReadonlyArray<ZonePoint & { facingYaw: number }> = [
+  { x: -14.1, z: -38.35, facingYaw: 0 }, // Meena — Stall 0 Left
+  { x: -11.9, z: -38.35, facingYaw: 0 }, // Rohan — Stall 0 Right
+  { x: -4.5, z: -38.35, facingYaw: 0 },  // Fatima — Stall 1
+  { x: 4.5, z: -38.35, facingYaw: 0 },   // Suresh — Stall 2
+];
+
+/** Customer / stroller spots in front of market stalls on the plaza side (+Z). */
+export const MARKET_WAYPOINTS: ReadonlyArray<ZonePoint & { facingYaw?: number }> = [
+  { x: -13, z: -33.2, facingYaw: Math.PI },
+  { x: -4.5, z: -33.2, facingYaw: Math.PI },
+  { x: 4.5, z: -33.2, facingYaw: Math.PI },
+  { x: 13, z: -33.4, facingYaw: Math.PI },
+  { x: -8.5, z: -27.2 },
+  { x: 4.5, z: -27.2 },
 ];
 
 /** Clear benches/paths inside Public Park (offset away from bench seats and fountain rim). */

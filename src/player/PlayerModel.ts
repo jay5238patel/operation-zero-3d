@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildPlayerRigParts, type PlayerRigParts } from './PlayerModelParts';
 
-export type ModelStance = 'stand' | 'crouch' | 'prone';
+export type ModelStance = 'stand' | 'crouch' | 'prone' | 'sit';
 
 export interface PlayerModelState {
   position: THREE.Vector3;
@@ -17,6 +17,7 @@ export interface PlayerModelState {
 const STAND_HIP_Y = 0.86;
 const CROUCH_HIP_Y = 0.6;
 const PRONE_HIP_Y = 0.21;
+const SIT_HIP_Y = 0.54;
 
 /** Smooth articulated operative humanoid with procedural Walk/Sprint/Crouch/Prone/Jump animations. Forward = -Z. */
 export class PlayerModel {
@@ -100,9 +101,21 @@ export class PlayerModel {
       armR = 0.58 - swing * 0.22;
       elbowL = 2.38;
       elbowR = 2.38;
+    } else if (state.stance === 'sit') {
+      targetHipY = SIT_HIP_Y + breath * 0.4;
+      targetBodyPitch = 0.05;
+      targetHeadPitch = -0.04;
+      legL = 1.48;
+      legR = 1.48;
+      kneeL = 1.48;
+      kneeR = 1.48;
+      armL = 0.42;
+      armR = 0.42;
+      elbowL = 0.72;
+      elbowR = 0.72;
     }
 
-    if (!state.grounded) {
+    if (!state.grounded && state.stance !== 'sit') {
       legL = 0.44;
       legR = -0.26;
       kneeL = 0.68;
@@ -111,7 +124,7 @@ export class PlayerModel {
       armR = 0.28;
       elbowL = 0.64;
       elbowR = 0.52;
-    } else if (state.aiming && state.stance !== 'prone') {
+    } else if (state.aiming && state.stance !== 'prone' && state.stance !== 'sit') {
       armR = 1.3;
       elbowR = 0.24;
       armL = 1.18;

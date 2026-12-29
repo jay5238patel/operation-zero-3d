@@ -5,7 +5,8 @@ export interface CircleCollider {
   x: number;
   z: number;
   readonly radius: number;
-  readonly maxY?: number;
+  minY?: number;
+  maxY?: number;
   active?: boolean;
   readonly isNpc?: boolean;
 }
@@ -83,6 +84,7 @@ export function resolveCollisionAxis(
     const c = circles[i];
     if (c.active === false) continue;
     if (c.maxY !== undefined && py >= c.maxY + 0.5) continue;
+    if (c.minY !== undefined && py < c.minY - 1.5) continue;
     const minDist = c.radius + playerRadius;
     const curX = isX ? result : nextX;
     const curZ = isX ? nextZ : result;

@@ -30,23 +30,28 @@ export function createHouseLampAssets(disposables: Disposable[]): HouseSharedLam
   return assets;
 }
 
-/** Builds a visible ceiling pendant lamp fixture with a bright self-lit warm bulb (#fff2c2). */
+/** Builds a visible ceiling pendant lamp fixture with its own toggleable self-lit warm bulb (#fff2c2). */
 export function buildIndoorCeilingLamp(
   visualGroup: THREE.Group,
   assets: HouseSharedLampAssets,
+  disposables: Disposable[],
   hx: number,
   hz: number,
-): void {
+): THREE.MeshBasicMaterial {
+  const lx = hx - 1.15;
   const rod = new THREE.Mesh(assets.rodGeo, assets.fixtureMat);
-  rod.position.set(hx, 3.88, hz);
+  rod.position.set(lx, 3.88, hz);
 
   const shade = new THREE.Mesh(assets.shadeGeo, assets.shadeMat);
-  shade.position.set(hx, 3.56, hz);
+  shade.position.set(lx, 3.56, hz);
 
-  const bulb = new THREE.Mesh(assets.bulbGeo, assets.bulbMat);
-  bulb.position.set(hx, 3.47, hz);
+  const bulbMat = assets.bulbMat.clone();
+  disposables.push(bulbMat);
+  const bulb = new THREE.Mesh(assets.bulbGeo, bulbMat);
+  bulb.position.set(lx, 3.47, hz);
 
   visualGroup.add(rod, shade, bulb);
+  return bulbMat;
 }
 
 /** Returns exact uppercase resident display text from NPC_ROSTER for a house index (e.g. "ROHAN & VIKRAM"). */

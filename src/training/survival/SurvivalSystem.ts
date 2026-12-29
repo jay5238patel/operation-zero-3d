@@ -1,13 +1,14 @@
 import type { SurvivalStepId } from '../../memory/MemorySchema';
 import type { MemoryStore } from '../../memory/MemoryStore';
 import type { PlayerState } from '../../player/PlayerController';
+import { applyCafePurchase, CAFE_ITEMS, type CafeItemDef, type CafeItemId } from './CafeActions';
 import {
   applyCrateDelivery, applyRationPurchase, applyShelterRest, applyUntreatedWater,
   applyWaterPurification, clampPct, ensureSurvivalSkill, ILLNESS_DURATION_SEC,
   ODD_JOB_PAY, RATION_ITEMS, type RationItemDef, type RationItemId,
 } from './SurvivalActions';
 
-export { ODD_JOB_PAY, RATION_ITEMS, type RationItemDef, type RationItemId };
+export { CAFE_ITEMS, ODD_JOB_PAY, RATION_ITEMS, type CafeItemDef, type CafeItemId, type RationItemDef, type RationItemId };
 
 const DIRTY_INTERVAL_SEC = 1.5;
 const HUD_EMIT_INTERVAL_SEC = 0.12;
@@ -179,6 +180,13 @@ export class SurvivalSystem {
     if (res.illnessReduction > 0) this.illnessSeconds = Math.max(0, this.illnessSeconds - res.illnessReduction);
     this.persistAction(res.message, false);
     return { ok: true, message: res.message };
+  }
+
+  public buyCafeItem(itemId: CafeItemId, isOpen: boolean): SurvivalActionResult {
+    const res = applyCafePurchase(this.store.data, itemId, isOpen);
+    if (!res.ok) { this.setFeedback(res.message, true); return res; }
+    this.persistAction(res.message, false);
+    return res;
   }
 
   public restAtShelter(): SurvivalActionResult {

@@ -149,8 +149,7 @@ export function buildOfficeFurniture(ctx: FurnitureCtx, ox: number, oz: number):
   // Bright warm-white interior wall linings inset cleanly off dark exterior glass facade
   const innerWallMat = new THREE.MeshLambertMaterial({ color: 0xe8edf1, emissive: 0x3b444c, emissiveIntensity: 0.45 });
   const baseTrimMat = new THREE.MeshLambertMaterial({ color: 0x60707e });
-  const ceilMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f8, emissive: 0x464f57, emissiveIntensity: 0.55 });
-  ctx.disposables.push(innerWallMat, baseTrimMat, ceilMat);
+  ctx.disposables.push(innerWallMat, baseTrimMat);
 
   const wh = 4.0 - fy;
   const wy = fy + wh * 0.5;
@@ -166,34 +165,31 @@ export function buildOfficeFurniture(ctx: FurnitureCtx, ox: number, oz: number):
   addVisualPanel(ctx, 9.8, 0.14, 0.06, ox, fy + 0.07, oz - 8.65, baseTrimMat);
   addVisualPanel(ctx, 9.8, 0.14, 0.06, ox, fy + 0.07, oz + 8.65, baseTrimMat);
 
-  // Bright office ceiling + fluorescent light panels + gentle interior fill light
-  const ceilGeo = new THREE.PlaneGeometry(9.86, 17.36);
-  const ceil = new THREE.Mesh(ceilGeo, ceilMat);
-  ceil.rotation.x = Math.PI / 2;
-  ceil.position.set(ox, 3.98, oz);
+  // Ground Floor ceiling slabs leave EXACT stairwell cutout open (x:31.59..33.55, z:7.55..13.10)
+  // Top face / bottom lining at y=3.38 (Office2F slab underside)
   const stripGeo = new THREE.PlaneGeometry(2.6, 0.38);
   const stripMat = new THREE.MeshBasicMaterial({ color: 0xf7fbff });
-  ctx.visualGroup.add(ceil);
-  ctx.disposables.push(ceilGeo, stripGeo, stripMat);
+  ctx.disposables.push(stripGeo, stripMat);
   for (const lz of [oz - 5.2, oz, oz + 5.2]) {
     const strip = new THREE.Mesh(stripGeo, stripMat);
     strip.rotation.x = Math.PI / 2;
-    strip.position.set(ox, 3.94, lz);
+    strip.position.set(ox + 0.8, 3.36, lz);
     ctx.visualGroup.add(strip);
   }
   const lobbyLight = new THREE.PointLight(0xf2f7ff, 2.2, 18, 1.0);
-  lobbyLight.position.set(ox, 3.5, oz);
+  lobbyLight.position.set(ox, 3.25, oz);
   lobbyLight.castShadow = false;
   lobbyLight.visible = false;
   ctx.visualGroup.add(lobbyLight);
 
-  // Reception desk facing West doorway (leaves 2.325m open aisle behind for working NPCs)
-  addSolidBox(ctx, 'OfficeReceptionDesk', 1.25, 1.05, 4.0, ox - 1.25, fy + 0.525, oz, 0x3b4d5c);
-  addDecorBox(ctx, 1.32, 0.1, 4.08, ox - 1.25, fy + 1.08, oz, 0xd8e0e6);
-  addDecorBox(ctx, 0.06, 0.32, 0.54, ox - 1.07, fy + 1.28, oz - 0.6, 0x262e36);
-  addDecorBox(ctx, 0.04, 0.26, 0.46, ox - 1.1, fy + 1.28, oz - 0.6, 0x62b4e8);
+  // Reception desk shifted slightly East (x=ox-0.85=35.65) leaving 1.6m aisle past stairs
+  addSolidBox(ctx, 'OfficeReceptionDesk', 1.25, 1.05, 4.0, ox - 0.85, fy + 0.525, oz, 0x3b4d5c);
+  addDecorBox(ctx, 1.32, 0.1, 4.08, ox - 0.85, fy + 1.08, oz, 0xd8e0e6);
+  addDecorBox(ctx, 0.06, 0.32, 0.54, ox - 0.67, fy + 1.28, oz - 0.6, 0x262e36);
+  addDecorBox(ctx, 0.04, 0.26, 0.46, ox - 0.7, fy + 1.28, oz - 0.6, 0x62b4e8);
+  addSolidBox(ctx, 'OfficeReceptionChair', 0.48, 0.45, 0.48, ox + 0.22, fy + 0.225, oz - 0.6, 0x2a343d);
 
-  // Four work desks in North & South wings with chairs and monitors (x = ox + 2.75)
+  // Four work desks in North & South wings with solid chairs and monitors (x = ox + 2.75)
   const deskZs = [oz - 6.8, oz - 4.4, oz + 4.4, oz + 6.8];
   for (let i = 0; i < deskZs.length; i += 1) {
     const dz = deskZs[i];
@@ -203,7 +199,8 @@ export function buildOfficeFurniture(ctx: FurnitureCtx, ox: number, oz: number):
     addSolidBox(ctx, `OfficeChair_${i}`, 0.48, 0.45, 0.48, ox + 2.75, fy + 0.225, dz + 0.85, 0x2a343d);
   }
 
-  // Waiting bench along South-West lobby wall
-  addSolidBox(ctx, 'OfficeWaitingBench', 0.7, 0.46, 2.8, ox - 4.2, fy + 0.23, oz + 4.8, 0x4b5c6b);
+  // Waiting bench moved cleanly to North-West lobby (clear of South-West staircase!)
+  addSolidBox(ctx, 'OfficeWaitingBench', 0.7, 0.46, 2.8, ox - 4.2, fy + 0.23, oz - 4.8, 0x4b5c6b);
+  addSolidBox(ctx, 'OfficeCabinet_1F', 2.0, 1.45, 0.58, ox + 2.7, fy + 0.725, oz - 8.32, 0x5c6d7a);
   return lobbyLight;
 }

@@ -169,7 +169,7 @@ export class SurvivalHUD {
     }
 
     this.useLabel.textContent = prompt.actionLabel;
-    this.useBtn.classList.toggle('oz-use-btn--locked', prompt.actionLabel === 'OFFICE CLOSED');
+    this.useBtn.classList.toggle('oz-use-btn--locked', prompt.actionLabel === 'OFFICE CLOSED' || prompt.actionLabel === 'CAFETERIA CLOSED');
     this.useBtn.setAttribute('aria-label', prompt.actionLabel);
     this.useBtn.setAttribute('data-station-id', prompt.id);
     this.useBtn.setAttribute('aria-hidden', 'false');

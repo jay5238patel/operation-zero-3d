@@ -304,11 +304,11 @@
   }
 
   .oz-status {
-    top: max(8px, env(safe-area-inset-top));
-    right: calc(max(10px, env(safe-area-inset-right)) + 104px);
+    top: max(10px, env(safe-area-inset-top));
+    right: calc(max(10px, env(safe-area-inset-right)) + 114px);
     left: auto;
     transform: none;
-    width: 122px;
+    width: 114px;
     padding: 4px 8px;
     white-space: nowrap;
   }

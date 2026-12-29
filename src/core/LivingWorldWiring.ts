@@ -8,13 +8,20 @@ import { NPCInspectUI } from '../ui/NPCInspectUI';
 import { SpyWatchUI } from '../ui/SpyWatchUI';
 import { Atmosphere } from '../world/Atmosphere';
 import { CalendarClock } from '../world/CalendarClock';
+import type { HouseSwitchPrompt } from '../world/HouseAppliances';
+import {
+  CAFETERIA_COUNTER_PROMPT_X,
+  CAFETERIA_COUNTER_PROMPT_Z,
+  CAFETERIA_REACH_SQ,
+} from '../world/MarketCafeteria';
+import { findNearestAvailableSeat, type PlayerSeatSlot } from '../world/SeatingSystem';
 import { TownDistrict } from '../world/TownDistrict';
 
 export type ActiveInteractPrompt =
   | StationPrompt
   | { readonly id: string; readonly label: string; readonly actionLabel: string };
 
-/** Wires Piece #6 CalendarClock, Atmosphere, TownDistrict, NPCManager, SpyWatchUI, and NPCInspectUI cleanly. */
+/** Wires CalendarClock, Atmosphere, TownDistrict (2F Office, switches/fans, Cafeteria), NPCManager, SpyWatchUI, and NPCInspectUI. */
 export class LivingWorldWiring {
   public readonly clock: CalendarClock;
   public readonly npcs: NPCManager;
@@ -41,6 +48,7 @@ export class LivingWorldWiring {
     const initSnap = this.clock.getSnapshot();
     this.atmosphere = new Atmosphere(renderer, scene, initSnap.phase);
     this.district.setOfficeOpen(initSnap.officeOpen);
+    this.district.setCafeteriaOpen(initSnap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
 
     this.npcs = new NPCManager(scene, memoryStore, initSnap);
@@ -51,38 +59,43 @@ export class LivingWorldWiring {
         const snap = this.clock.getSnapshot();
         this.atmosphere.applyPhase(snap.phase, 1);
         this.district.setOfficeOpen(snap.officeOpen);
+        this.district.setCafeteriaOpen(snap.cafeteriaOpen);
         this.district.setNightGlow(this.atmosphere.nightGlow);
         this.onJumpRedraw?.();
       },
     });
   }
 
-  public bindJumpRedraw(fn: () => void): void {
-    this.onJumpRedraw = fn;
-  }
-
+  public bindJumpRedraw(fn: () => void): void { this.onJumpRedraw = fn; }
   public attachTopBarActions(logbookBtn: HTMLButtonElement, settingsBtn: HTMLButtonElement): void {
     this.spyWatch.attachTopBarActions(logbookBtn, settingsBtn);
   }
-
-  public getTopBarElement(): HTMLElement {
-    return this.spyWatch.getTopBarElement();
+  public getTopBarElement(): HTMLElement { return this.spyWatch.getTopBarElement(); }
+  public getNpcBlips(): ReadonlyArray<NPCMapBlip> { return this.npcs.getMapBlips(); }
+  public isOfficeOpen(): boolean { return this.clock.getSnapshot().officeOpen; }
+  public isCafeteriaOpen(): boolean { return this.clock.getSnapshot().cafeteriaOpen; }
+  public isOverlayOpen(): boolean { return this.spyWatch.isOpen() || this.npcInspect.isOpen(); }
+  public getDoorFeedback(): string { return this.district.enterables.getFeedbackText(); }
+  public getSwitchPrompt(playerPos: THREE.Vector3): HouseSwitchPrompt | null {
+    return this.district.enterables.appliances.getActiveSwitchPrompt(playerPos);
   }
-
-  public getNpcBlips(): ReadonlyArray<NPCMapBlip> {
-    return this.npcs.getMapBlips();
+  public toggleHouseLight(houseIndex: number): boolean {
+    return this.district.enterables.appliances.toggleLight(houseIndex);
   }
-
-  public isOfficeOpen(): boolean {
-    return this.clock.getSnapshot().officeOpen;
+  public toggleHouseFan(houseIndex: number): boolean {
+    return this.district.enterables.appliances.toggleFan(houseIndex);
   }
-
-  public isOverlayOpen(): boolean {
-    return this.spyWatch.isOpen() || this.npcInspect.isOpen();
+  public findNearestSeat(playerPos: THREE.Vector3): PlayerSeatSlot | null {
+    return findNearestAvailableSeat(playerPos, (x, z, fy, rSq) => this.npcs.isNpcOccupyingSeat(x, z, fy, rSq));
   }
-
-  public getDoorFeedback(): string {
-    return this.district.enterables.getFeedbackText();
+  public getCafeteriaPrompt(playerPos: THREE.Vector3): ActiveInteractPrompt | null {
+    if (playerPos.y > 1.2) return null;
+    const dx = playerPos.x - CAFETERIA_COUNTER_PROMPT_X;
+    const dz = playerPos.z - CAFETERIA_COUNTER_PROMPT_Z;
+    if (dx * dx + dz * dz > CAFETERIA_REACH_SQ) return null;
+    return this.isCafeteriaOpen()
+      ? { id: 'cafeteria', label: 'MARKET CAFETERIA', actionLabel: 'BUY · CAFETERIA' }
+      : { id: 'cafeteria', label: 'MARKET CAFETERIA', actionLabel: 'CAFETERIA CLOSED' };
   }
 
   public applySavedMemory(memory: CharacterMemory, playerState: PlayerState): void {
@@ -91,6 +104,7 @@ export class LivingWorldWiring {
     this.atmosphere.applyPhase(snap.phase, 1);
     this.atmosphere.followPlayer(playerState.position);
     this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
     this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
     this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
@@ -105,13 +119,11 @@ export class LivingWorldWiring {
     this.atmosphere.followPlayer(playerState.position);
     this.atmosphere.followCamera(camera);
     this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
     this.district.enterables.update(
-      deltaSeconds,
-      playerState.position,
-      snap.officeOpen,
-      this.npcs.isOfficeNpcNearDoor(),
-      (dx, dz) => this.npcs.isNpcNearDoor(dx, dz),
+      deltaSeconds, playerState.position, snap.officeOpen,
+      this.npcs.isOfficeNpcNearDoor(), (dx, dz) => this.npcs.isNpcNearDoor(dx, dz),
       this.atmosphere.nightGlow,
     );
     this.district.updateSigns(camera);
@@ -124,6 +136,7 @@ export class LivingWorldWiring {
     this.atmosphere.applyPhase(snap.phase, 1);
     this.atmosphere.followPlayer(playerState.position);
     this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
     this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
     if (camera) {
@@ -138,11 +151,13 @@ export class LivingWorldWiring {
     if (playerPos) {
       const doorPrompt = this.district.enterables.getActivePrompt(playerPos, this.clock.getSnapshot().officeOpen);
       if (doorPrompt) return doorPrompt;
+      const cafePrompt = this.getCafeteriaPrompt(playerPos);
+      if (cafePrompt) return cafePrompt;
+      const seat = this.findNearestSeat(playerPos);
+      if (seat) return { id: 'player_sit', label: seat.label, actionLabel: 'SIT' };
     }
     const npcPrompt = this.npcs.getActivePrompt();
-    if (npcPrompt) {
-      return { id: npcPrompt.id, label: npcPrompt.name, actionLabel: npcPrompt.actionLabel };
-    }
+    if (npcPrompt) return { id: npcPrompt.id, label: npcPrompt.name, actionLabel: npcPrompt.actionLabel };
     return stationPrompt;
   }
 

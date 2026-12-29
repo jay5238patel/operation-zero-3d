@@ -88,7 +88,7 @@ export class ResidentialInteriorsBuilder {
     this.lampAssets = createHouseLampAssets(disposables);
   }
 
-  public buildHouseInterior(ctx: FurnitureCtx, houseIndex: number, hx: number, hz: number): void {
+  public buildHouseInterior(ctx: FurnitureCtx, houseIndex: number, hx: number, hz: number): THREE.MeshBasicMaterial {
     const a = this.assets;
     const fy = INTERIOR_FLOOR_Y;
     const blanketMat = a.blanketMats[houseIndex % a.blanketMats.length];
@@ -104,14 +104,14 @@ export class ResidentialInteriorsBuilder {
     const rug = new THREE.Mesh(a.rugGeo, rugMat);
     rug.position.set(hx + 0.75, fy + 0.02, hz - 0.15);
     ctx.visualGroup.add(floor, strip, rug);
-    buildIndoorCeilingLamp(ctx.visualGroup, this.lampAssets, hx, hz);
+    const bulbMat = buildIndoorCeilingLamp(ctx.visualGroup, this.lampAssets, ctx.disposables, hx, hz);
     buildHouseDoorNameplate(ctx.visualGroup, this.lampAssets, ctx.disposables, houseIndex, hx, hz);
 
     // Bed 0 (SW corner, solid collider) & Bed 1 (NW corner, solid collider) — pillow at West (hx-2.55)
     this.addRaisedBed(ctx, `House${houseIndex}_BedSW`, hx - 1.85, hz + 2.05, blanketMat);
     this.addRaisedBed(ctx, `House${houseIndex}_BedNW`, hx - 1.85, hz - 2.05, blanketMat);
 
-    // 3rd sleeping spot (low floor mattress/cot in SE corner, clear of doorway aisle z=hz)
+    // 3rd sleeping spot (low floor mattress/cot in SE corner, solid collider, clear of doorway aisle z=hz)
     const cotX = hx + 1.45;
     const cotZ = hz + 2.05;
     const cot = new THREE.Mesh(a.cotMatGeo, a.sheetMat);
@@ -122,20 +122,22 @@ export class ResidentialInteriorsBuilder {
     cotBlanket.position.set(cotX + 0.34, fy + 0.15, cotZ);
     const cotPillow = new THREE.Mesh(a.cotPillowGeo, a.pillowMat);
     cotPillow.position.set(cotX - 0.74, fy + 0.17, cotZ);
-    ctx.visualGroup.add(cot, cotBlanket, cotPillow);
+    ctx.colliderGroup.add(cot);
+    ctx.visualGroup.add(cotBlanket, cotPillow);
 
-    // Compact table & chair against West back wall (clear center walkway from doorway to beds)
+    // Compact table & chair against West back wall (both solid colliders, clear center walkway)
     const table = new THREE.Mesh(a.tableGeo, a.tableMat);
     table.name = `House${houseIndex}_Table`;
     table.position.set(hx - 2.38, fy + 0.37, hz);
     table.receiveShadow = true;
-    ctx.colliderGroup.add(table);
-
     const chair = new THREE.Mesh(a.chairGeo, a.chairMat);
+    chair.name = `House${houseIndex}_Chair`;
     chair.position.set(hx - 1.62, fy + 0.22, hz);
     const chairBack = new THREE.Mesh(a.chairBackGeo, a.chairMat);
     chairBack.position.set(hx - 1.42, fy + 0.65, hz);
-    ctx.visualGroup.add(chair, chairBack);
+    ctx.colliderGroup.add(table, chair);
+    ctx.visualGroup.add(chairBack);
+    return bulbMat;
   }
 
   private addRaisedBed(

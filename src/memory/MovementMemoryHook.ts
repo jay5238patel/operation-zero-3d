@@ -233,7 +233,7 @@ export class MovementMemoryHook {
       pose.position.y = 0;
       pose.position.z = Math.round(state.position.z * 100) / 100;
       pose.yaw = Math.round(state.yaw * 1000) / 1000;
-      pose.stance = state.stance;
+      pose.stance = state.stance === 'sit' ? 'stand' : state.stance;
       this.store.markDirty(false);
     }
   }

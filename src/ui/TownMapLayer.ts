@@ -1,7 +1,8 @@
 import type { NPCMapBlip } from '../npcs/NPCManager';
+import { CAFETERIA_X, CAFETERIA_Z } from '../world/MarketCafeteria';
 import { TOWN_ZONES } from '../world/TownZones';
 
-/** Shared canvas drawing helper for Town Zones and live civilian NPC dots on MiniMap & FullMap. */
+/** Shared canvas drawing helper for Town Zones, Market Cafeteria marker, and live civilian NPC dots on MiniMap & FullMap. */
 export function drawTownZonesRadar(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -23,6 +24,16 @@ export function drawTownZonesRadar(
     ctx.strokeStyle = z.color;
     ctx.lineWidth = 0.8;
     ctx.strokeRect(rx, ry, rw, rh);
+  }
+  // Market Cafeteria marker on Mini-Map radar
+  const cpx = cx + (CAFETERIA_X - px) * scale;
+  const cpy = cy + (CAFETERIA_Z - pz) * scale;
+  if (cpx >= 6 && cpx <= size - 6 && cpy >= 20 && cpy <= size - 6) {
+    ctx.fillStyle = '#d96b38';
+    ctx.strokeStyle = '#fff1cf';
+    ctx.lineWidth = 1;
+    ctx.fillRect(cpx - 3.5, cpy - 3.5, 7, 7);
+    ctx.strokeRect(cpx - 3.5, cpy - 3.5, 7, 7);
   }
 }
 
@@ -56,6 +67,7 @@ export function drawTownZonesFullMap(
   toPxX: (wx: number) => number,
   toPxY: (wz: number) => number,
   officeOpen: boolean,
+  cafeteriaOpen = false,
 ): void {
   ctx.font = '700 9px ui-monospace, monospace';
   ctx.textAlign = 'center';
@@ -78,6 +90,18 @@ export function drawTownZonesFullMap(
     ctx.fillStyle = z.id === 'office' ? (officeOpen ? '#7cf2cb' : '#ffa6a3') : z.color;
     ctx.fillText(lbl, rx + rw * 0.5, ry + 3);
   }
+
+  // Dedicated CAFETERIA badge on Full Tactical Map
+  const cpx = toPxX(CAFETERIA_X);
+  const cpy = toPxY(CAFETERIA_Z);
+  ctx.fillStyle = cafeteriaOpen ? '#38d39f' : '#d96b38';
+  ctx.strokeStyle = '#121820';
+  ctx.lineWidth = 1.1;
+  ctx.fillRect(cpx - 4.5, cpy - 4.5, 9, 9);
+  ctx.strokeRect(cpx - 4.5, cpy - 4.5, 9, 9);
+  ctx.font = '700 7.5px ui-monospace, monospace';
+  ctx.fillStyle = cafeteriaOpen ? '#9cf5d6' : '#ffd2a6';
+  ctx.fillText(cafeteriaOpen ? 'CAFE (OPEN)' : 'CAFETERIA', cpx, cpy + 7);
 }
 
 export function drawNpcBlipsFullMap(

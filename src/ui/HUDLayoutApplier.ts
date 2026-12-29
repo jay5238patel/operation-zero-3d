@@ -32,6 +32,17 @@ export function applyHudLayout(
   applyHudPlacement(targets.survivalHudEl, hudLayout.survivalHud);
   applyHudPlacement(targets.topBarEl, hudLayout.topBar);
   applyHudPlacement(targets.statusCardEl, hudLayout.statusCard);
+  if (hudLayout.statusCard && window.innerWidth > window.innerHeight) {
+    const sc = hudLayout.statusCard;
+    const scH = targets.statusCardEl.offsetHeight || 36;
+    const scW = targets.statusCardEl.offsetWidth || 114;
+    const halfScH = Math.ceil((scH * sc.scale) * 0.5);
+    const halfScW = Math.ceil((scW * sc.scale) * 0.5);
+    const mmW = (targets.minimapEl.offsetWidth || 97) * (hudLayout.minimap?.scale ?? 1);
+    const mmLeftOffset = Math.ceil(mmW + 22 + halfScW);
+    targets.statusCardEl.style.top = `max(calc(env(safe-area-inset-top, 0px) + ${MINIMAP_TOP_MARGIN_PX + halfScH}px), ${sc.y}%)`;
+    targets.statusCardEl.style.left = `min(calc(100vw - env(safe-area-inset-right, 0px) - ${mmLeftOffset}px), ${sc.x}%)`;
+  }
   applyHudPlacement(targets.debugHudEl, hudLayout.debugHud);
   if (usePlacement) {
     applyHudPlacement(targets.useBtnEl, usePlacement);
