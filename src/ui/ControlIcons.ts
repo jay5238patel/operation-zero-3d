@@ -38,6 +38,8 @@ const SVG_PATHS: Record<string, string> = {
     + '<path d="M10.5 15V9h2.2a1.8 1.8 0 0 1 0 3.6h-2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   horn: '<path d="M4.5 10.5h3.8l6.2-3.8v10.6l-6.2-3.8H4.5v-3Z"/>'
     + '<path d="M17.5 9.2a4 4 0 0 1 0 5.6M19.8 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  headlight: '<path d="M4 9.5c0-2 1.6-3.5 3.6-3.5H12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7.6C5.6 18 4 16.5 4 14.5v-5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'
+    + '<path d="M15.5 8h4.5M15.5 12h5.2M15.5 16h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   exit: '<path d="M10 4.5H6a1.8 1.8 0 0 0-1.8 1.8v11.4A1.8 1.8 0 0 0 6 19.5h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'
     + '<path d="M9 12h10.5m-3.5-3.5L19.5 12 16 15.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
   flightStick: '<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".6"/>'

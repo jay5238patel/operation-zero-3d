@@ -20,6 +20,7 @@ import { applyHudLayout } from './ui/HUDLayoutApplier';
 import { LayoutCustomizerUI } from './ui/LayoutCustomizerUI';
 import { MiniMapUI } from './ui/MiniMapUI';
 import { TownDistrict } from './world/TownDistrict';
+import { DrivingTrack } from './world/DrivingTrack';
 import { LivingWorldWiring } from './core/LivingWorldWiring';
 import { VehiclesWiring } from './core/VehiclesWiring';
 
@@ -33,18 +34,29 @@ function bootstrap(): void {
 
   const survivalStations = new SurvivalStations(engine.scene, testGround.group);
   const townDistrict = new TownDistrict(engine.scene, testGround.group, testGround.textures);
-  const dynamicBoxes = [...townDistrict.enterables.dynamicColliders];
-  const circleColliders = [...townDistrict.circleColliders];
+  const drivingTrack = new DrivingTrack(engine.scene, testGround.group);
+
+  const worldDynBoxes = [
+    ...townDistrict.enterables.dynamicColliders,
+    ...townDistrict.dynamicColliders,
+    ...drivingTrack.dynamicColliders,
+  ];
+  const worldCircles = [
+    ...townDistrict.circleColliders,
+    ...survivalStations.circleColliders,
+    ...drivingTrack.circleColliders,
+  ];
+  const playerCircles = [...worldCircles];
 
   const playerModel = new PlayerModel();
   engine.scene.add(playerModel.group);
 
   const memoryStore = new MemoryStore();
   const livingWorld = new LivingWorldWiring(container, engine.renderer, engine.scene, testGround.group, townDistrict, memoryStore);
-  circleColliders.push(...livingWorld.npcs.npcColliders);
+  playerCircles.push(...livingWorld.npcs.npcColliders);
 
-  const playerController = new PlayerController(testGround.group, circleColliders, dynamicBoxes);
-  const thirdPersonCamera = new ThirdPersonCamera(engine.camera, playerController.obstacles, dynamicBoxes);
+  const playerController = new PlayerController(testGround.group, playerCircles, worldDynBoxes);
+  const thirdPersonCamera = new ThirdPersonCamera(engine.camera, playerController.obstacles, worldDynBoxes);
   thirdPersonCamera.setInteriorBoundsProvider((pos) => townDistrict.enterables.getInteriorBounds(pos));
   const touchControls = new TouchControls(container);
 
@@ -62,12 +74,14 @@ function bootstrap(): void {
   });
   const vehicles = new VehiclesWiring(
     container, engine.scene, testGround.textures, playerController.obstacles,
-    townDistrict.circleColliders, townDistrict.enterables.dynamicColliders,
+    worldCircles, worldDynBoxes,
     playerModel, thirdPersonCamera, memoryStore,
     (vis) => touchControls.setOnFootVisible(vis), () => playerController.state.position,
     livingWorld.npcs.npcColliders,
   );
-  dynamicBoxes.push(...vehicles.controller.dynamicColliders);
+  worldCircles.push(...vehicles.yard.circleColliders);
+  playerCircles.push(...vehicles.yard.circleColliders);
+  worldDynBoxes.push(...vehicles.yard.dynamicColliders, ...vehicles.controller.dynamicColliders);
 
   const isOverlayOpen = (): boolean =>
     spyLogbook.isOpen() || survivalModal.isOpen() || layoutCustomizer.isOpen() ||
@@ -128,9 +142,9 @@ function bootstrap(): void {
   });
 
   const handleInteractKey = (e: KeyboardEvent): void => {
-    if (e.code === 'KeyE' && !e.repeat && !isOverlayOpen()) {
+    if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat && !isOverlayOpen()) {
       if (vehicles.isDriving) vehicles.exit(playerController.state.position);
-      else triggerStationInteract();
+      else if (e.code === 'KeyE') triggerStationInteract();
     }
   };
   window.addEventListener('keydown', handleInteractKey);
@@ -147,6 +161,7 @@ function bootstrap(): void {
     vehicles.setNightGlow(livingWorld.atmosphere.nightGlow);
     survivalHud.updatePrompt(pickActivePrompt());
     thirdPersonCamera.snap(playerController.state);
+    drivingTrack.update(engine.camera);
     survivalStations.updateLabels(engine.camera);
     touchControls.updateHUD(playerController.state);
     miniMap.forceRedraw(playerController.state.position.x, playerController.state.position.z, thirdPersonCamera.yaw, survivalSystem.isCarryingCrate());
@@ -200,6 +215,7 @@ function bootstrap(): void {
     movementHook.update(deltaSeconds, playerController.state);
     thirdPersonCamera.update(deltaSeconds, playerController.state);
     livingWorld.update(deltaSeconds, playerController.state, engine.camera);
+    drivingTrack.update(engine.camera);
     survivalHud.updatePrompt(pickActivePrompt());
     survivalHud.setDoorFeedback(vehicles.getNoticeText() || livingWorld.getDoorFeedback());
     survivalStations.updateLabels(engine.camera);
@@ -219,7 +235,7 @@ function bootstrap(): void {
     unsubscribeSurvivalHud(); unsubscribeHealthHud(); unsubscribeLayouts();
     void memoryStore.flush(true);
     const disposables = [
-      vehicles, livingWorld, layoutCustomizer, miniMap, healthBar, healthSystem, layoutStore,
+      vehicles, drivingTrack, livingWorld, layoutCustomizer, miniMap, healthBar, healthSystem, layoutStore,
       survivalModal, survivalHud, survivalSystem, survivalStations, spyLogbook, memoryStore,
       touchControls, thirdPersonCamera, playerController, playerModel, debugHud, testGround, engine,
     ];

@@ -11,7 +11,7 @@ export const HUD_CONTROL_DEFS: ReadonlyArray<ControlDef> = [
 ];
 
 export const HUD_DEFAULT_PORTRAIT: Record<string, ButtonPlacement> = {
-  minimap: { x: 82.5, y: 8.5, scale: 1, opacity: 1 },
+  minimap: { x: 82.5, y: 8.8, scale: 1, opacity: 1 },
   hpBar: { x: 50, y: 94, scale: 1, opacity: 1 },
   survivalHud: { x: 25.5, y: 15.5, scale: 1, opacity: 1 },
   topBar: { x: 50, y: 29, scale: 1, opacity: 1 },
@@ -21,7 +21,7 @@ export const HUD_DEFAULT_PORTRAIT: Record<string, ButtonPlacement> = {
 };
 
 export const HUD_DEFAULT_LANDSCAPE: Record<string, ButtonPlacement> = {
-  minimap: { x: 93.2, y: 14, scale: 1, opacity: 1 },
+  minimap: { x: 92.8, y: 16.5, scale: 1, opacity: 1 },
   hpBar: { x: 50, y: 91.5, scale: 1, opacity: 1 },
   survivalHud: { x: 13, y: 25, scale: 1, opacity: 1 },
   topBar: { x: 49, y: 5.5, scale: 1, opacity: 1 },
@@ -29,6 +29,28 @@ export const HUD_DEFAULT_LANDSCAPE: Record<string, ButtonPlacement> = {
   debugHud: { x: 13.5, y: 6.5, scale: 1, opacity: 1 },
   use: { x: 67.5, y: 52, scale: 1, opacity: 0.96 },
 };
+
+export const MINIMAP_TOP_MARGIN_PX = 10;
+
+export function getMinimapRenderedSizePx(orientation: LayoutOrientation): number {
+  return orientation === 'landscape' ? 97 : 111;
+}
+
+/** Clamps saved/default minimap vertical center so its top compass strip stays >=10px from top edge. */
+export function clampMinimapPlacement(
+  orientation: LayoutOrientation,
+  hudLayout: ProfileLayout,
+): void {
+  const m = hudLayout.minimap;
+  if (!m) return;
+  const refH = orientation === 'landscape' ? 390 : 844;
+  const halfH = (getMinimapRenderedSizePx(orientation) * m.scale) * 0.5;
+  const minCenterY = ((MINIMAP_TOP_MARGIN_PX + halfH) / refH) * 100;
+  const roundedMinY = Math.ceil(minCenterY * 10) / 10;
+  if (m.y < roundedMinY) {
+    hudLayout.minimap = { ...m, y: roundedMinY };
+  }
+}
 
 export function createDefaultHudLayout(orientation: LayoutOrientation): ProfileLayout {
   const src = orientation === 'portrait' ? HUD_DEFAULT_PORTRAIT : HUD_DEFAULT_LANDSCAPE;

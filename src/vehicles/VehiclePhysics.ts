@@ -1,7 +1,17 @@
 import * as THREE from 'three';
 import { resolveCollisionAxis, type CircleCollider, type DynamicBoxCollider } from '../player/PlayerCollision';
+import { clampToPlayableWorld } from '../world/DrivingTrackData';
 import { resolveVehicleVsNpcs, type VehicleNpcHit } from './VehicleNpcCollision';
-import type { Gear, VehicleControlInput, VehicleId, VehicleRig, VehicleSpec } from './VehicleTypes';
+import {
+  DRIVE_TIER_ACCEL_SCALE,
+  getDriveTierMaxSpeedMs,
+  type DriveTier,
+  type Gear,
+  type VehicleControlInput,
+  type VehicleId,
+  type VehicleRig,
+  type VehicleSpec,
+} from './VehicleTypes';
 
 export interface VehicleEntity {
   readonly spec: VehicleSpec;
@@ -16,12 +26,15 @@ export interface VehicleEntity {
   leanAngle: number;
   engineOn: boolean;
   gear: Gear;
+  driveTier: DriveTier;
   handbrake: boolean;
+  lightsOn: boolean;
   braking: boolean;
 }
 
-const WORLD_LIMIT = 49.0;
 const MAX_STEER_RAD = 0.5;
+const clampScratch = { x: 0, z: 0 };
+const npcHitScratch: VehicleNpcHit = { hit: false, pushX: 0, pushZ: 0 };
 
 export function updateVehicleColliderBox(e: VehicleEntity): void {
   const cos = Math.abs(Math.cos(e.yaw));
@@ -32,9 +45,7 @@ export function updateVehicleColliderBox(e: VehicleEntity): void {
   e.collider.box.max.set(e.x + hx, 1.5, e.z + hz);
 }
 
-const npcHitScratch: VehicleNpcHit = { hit: false, pushX: 0, pushZ: 0 };
-
-/** Advances vehicle kinematics, steering, banking lean, and solid collision (including NPCs & parked vehicles). */
+/** Advances vehicle kinematics, D1-D5 speed limiting, steering, banking lean, and solid collision. */
 export function stepVehiclePhysics(
   e: VehicleEntity,
   input: VehicleControlInput,
@@ -59,11 +70,20 @@ export function stepVehiclePhysics(
   }
 
   if (e.handbrake || e.gear === 'P') {
-    e.speed = moveTowardZero(e.speed, s.brakeDecel * 1.1 * dt);
+    e.speed = moveTowardZero(e.speed, s.brakeDecel * 1.15 * dt);
   } else if (input.brake) {
     e.speed = moveTowardZero(e.speed, s.brakeDecel * dt);
   } else if (e.engineOn && input.gas && e.gear === 'D') {
-    e.speed = Math.min(s.maxForwardSpeed, e.speed + s.accel * dt);
+    const capMs = getDriveTierMaxSpeedMs(e.driveTier, s);
+    if (e.speed < capMs) {
+      const remaining = capMs - e.speed;
+      const taper = Math.min(1, 0.28 + remaining / 2.2);
+      const accelStep = s.accel * DRIVE_TIER_ACCEL_SCALE[e.driveTier] * taper * dt;
+      e.speed = Math.min(capMs, e.speed + accelStep);
+    } else if (e.speed > capMs) {
+      const decel = Math.max(s.drag * e.speed, 6.5);
+      e.speed = Math.max(capMs, e.speed - decel * dt);
+    }
   } else if (e.engineOn && input.gas && e.gear === 'R') {
     e.speed = Math.max(-s.maxReverseSpeed, e.speed - s.accel * 0.72 * dt);
   } else {
@@ -73,7 +93,8 @@ export function stepVehiclePhysics(
 
   const speedRatio = Math.min(Math.abs(e.speed) / 4.2, 1);
   if (speedRatio > 0.01) {
-    const steerFactor = (e.steerAngle / MAX_STEER_RAD) * (1 - Math.min(Math.abs(e.speed) / s.maxForwardSpeed, 1) * 0.32);
+    const highSpeedDamp = 1 - Math.min(Math.abs(e.speed) / s.maxForwardSpeed, 1) * 0.45;
+    const steerFactor = (e.steerAngle / MAX_STEER_RAD) * highSpeedDamp;
     e.yaw += steerFactor * s.turnRate * speedRatio * (e.speed >= 0 ? 1 : -1) * dt;
   }
 
@@ -81,7 +102,6 @@ export function stepVehiclePhysics(
   const prevZ = e.z;
   const propX = prevX - Math.sin(e.yaw) * e.speed * dt;
   const propZ = prevZ - Math.cos(e.yaw) * e.speed * dt;
-  const hitLimit = WORLD_LIMIT - s.collisionRadius;
 
   let nx = resolveCollisionAxis(propX, prevZ, prevX, prevZ, 0, true, s.collisionRadius, obstacles, circles, worldDynBoxes);
   let nz = resolveCollisionAxis(nx, propZ, prevX, prevZ, 0, false, s.collisionRadius, obstacles, circles, worldDynBoxes);
@@ -95,16 +115,18 @@ export function stepVehiclePhysics(
     hitNpc = true;
   }
 
-  const hitWall = Math.abs(nx - propX) > 0.008 || Math.abs(nz - propZ) > 0.008;
-  nx = THREE.MathUtils.clamp(nx, -hitLimit, hitLimit);
-  nz = THREE.MathUtils.clamp(nz, -hitLimit, hitLimit);
+  clampToPlayableWorld(nx, nz, s.collisionRadius + 0.15, clampScratch);
+  const hitWall = Math.abs(nx - propX) > 0.008 || Math.abs(nz - propZ) > 0.008
+    || Math.abs(clampScratch.x - nx) > 0.01 || Math.abs(clampScratch.z - nz) > 0.01;
+  nx = clampScratch.x;
+  nz = clampScratch.z;
 
   if (hitNpc) {
     const impactKmh = Math.abs(e.speed) * 3.6;
     if (impactKmh > 6) onImpact?.(impactKmh, s.id);
     onHint('Watch out! Pedestrian ahead', true);
     e.speed = 0;
-  } else if (hitWall || Math.abs(nx - propX) > 0.05 || Math.abs(nz - propZ) > 0.05) {
+  } else if (hitWall) {
     const impactKmh = Math.abs(e.speed) * 3.6;
     if (impactKmh > 10) onImpact?.(impactKmh, s.id);
     e.speed = Math.abs(e.speed) > 2.2 ? -e.speed * 0.14 : 0;
@@ -142,14 +164,33 @@ export function placePlayerBesideVehicle(
     let rz = resolveCollisionAxis(rx, cz, rx, cz, 0, false, 0.42, obstacles, circles, worldDynBoxes);
     rx = resolveCollisionAxis(rx, rz, rx, rz, 0, true, 0.42, [], [], vehicleDynBoxes);
     rz = resolveCollisionAxis(rx, rz, rx, rz, 0, false, 0.42, [], [], vehicleDynBoxes);
-    if (Math.hypot(rx - cx, rz - cz) < 0.2 && Math.abs(rx) < 48.6 && Math.abs(rz) < 48.6) {
-      outPos.set(rx, 0, rz);
+    clampToPlayableWorld(rx, rz, 0.8, clampScratch);
+    if (Math.hypot(clampScratch.x - cx, clampScratch.z - cz) < 0.2) {
+      outPos.set(clampScratch.x, 0, clampScratch.z);
       return;
     }
   }
-  outPos.set(THREE.MathUtils.clamp(e.x, -48, 48), 0, THREE.MathUtils.clamp(e.z, -48, 48));
+  clampToPlayableWorld(e.x, e.z, 1.0, clampScratch);
+  outPos.set(clampScratch.x, 0, clampScratch.z);
 }
 
 function moveTowardZero(v: number, delta: number): number {
   return Math.abs(v) <= delta ? 0 : v - Math.sign(v) * delta;
+}
+
+/** Syncs mesh transforms, steering pivots, wheel spin, headlights/beams, and brake lights for all vehicles. */
+export function syncVehicleEntitiesVisuals(entities: readonly VehicleEntity[], nightGlow: number): void {
+  for (let i = 0; i < entities.length; i += 1) {
+    const e = entities[i];
+    e.rig.root.position.set(e.x, 0, e.z);
+    e.rig.root.rotation.y = e.yaw;
+    e.rig.leanPivot.rotation.z = e.leanAngle;
+    for (let p = 0; p < e.rig.frontSteerPivots.length; p += 1) e.rig.frontSteerPivots[p].rotation.y = e.steerAngle;
+    for (let w = 0; w < e.rig.spinWheels.length; w += 1) e.rig.spinWheels[w].rotation.x = -e.wheelSpin;
+    e.rig.headlightMat.emissiveIntensity = e.lightsOn ? 2.4 : 0.04;
+    e.rig.headlightBeams.visible = e.lightsOn;
+    e.rig.brakeLightMat.emissiveIntensity = e.braking || e.gear === 'R'
+      ? 2.8
+      : (e.lightsOn ? 1.45 : 0.35 + nightGlow * 0.55);
+  }
 }

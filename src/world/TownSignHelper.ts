@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
 
 export interface Disposable {
   dispose: () => void;
@@ -200,4 +201,39 @@ export function updateZoneSignsVisibility(
       mat.visible = visible;
     }
   }
+}
+
+/** Registers solid twin-post circle colliders and a full-width rotated OBB board collider for a grounded zone sign. */
+export function registerZoneSignColliders(
+  sign: THREE.Group,
+  width: number,
+  height: number,
+  centerY: number,
+  circleColliders: CircleCollider[],
+  dynamicBoxes: DynamicBoxCollider[],
+): void {
+  const cos = Math.cos(sign.rotation.y);
+  const sin = Math.sin(sign.rotation.y);
+  const cx = sign.position.x;
+  const cz = sign.position.z;
+  const maxY = centerY + height * 0.5 + 0.1;
+  const postOff = Math.max(0.35, width * 0.38);
+
+  circleColliders.push(
+    { x: cx - postOff * cos, z: cz + postOff * sin, radius: 0.18, maxY },
+    { x: cx + postOff * cos, z: cz - postOff * sin, radius: 0.18, maxY },
+  );
+
+  const halfW = width * 0.5 + 0.08;
+  const halfD = 0.2;
+  const hx = halfW * Math.abs(cos) + halfD * Math.abs(sin);
+  const hz = halfW * Math.abs(sin) + halfD * Math.abs(cos);
+  dynamicBoxes.push({
+    box: new THREE.Box3(
+      new THREE.Vector3(cx - hx, 0, cz - hz),
+      new THREE.Vector3(cx + hx, maxY, cz + hz),
+    ),
+    active: true,
+    obb: { cx, cz, halfW, halfD, cos, sin, minY: 0, maxY },
+  });
 }

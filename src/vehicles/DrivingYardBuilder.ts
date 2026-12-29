@@ -1,11 +1,20 @@
 import * as THREE from 'three';
-import { createZoneSign, updateZoneSignsVisibility, type Disposable, type SignFadeEntry } from '../world/TownSignHelper';
+import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
+import {
+  createZoneSign,
+  registerZoneSignColliders,
+  updateZoneSignsVisibility,
+  type Disposable,
+  type SignFadeEntry,
+} from '../world/TownSignHelper';
 import type { WorldTextures } from '../world/WorldTextures';
 import { DRIVING_SCHOOL_ZONE, DRIVING_YARD, REVERSE_BAY, VEHICLE_SPECS } from './VehicleTypes';
 
 /** Builds the NE Roadside Driving Yard, parking bays, DRIVING SCHOOL sign/ring, and lesson checkpoint beacon. */
 export class DrivingYardBuilder {
   public readonly visualGroup = new THREE.Group();
+  public readonly circleColliders: CircleCollider[] = [];
+  public readonly dynamicColliders: DynamicBoxCollider[] = [];
   private readonly disposables: Disposable[] = [];
   private readonly fadeRegistry: SignFadeEntry[] = [];
   private readonly camForward = new THREE.Vector3();
@@ -35,11 +44,12 @@ export class DrivingYardBuilder {
       [42.0, -12.0], [36.0, -12.0], [29.8, -12.0],
     ]);
 
-    // Grounded DRIVING SCHOOL sign & zone ring
+    // Grounded DRIVING SCHOOL sign (solid posts + rotated board OBB) & zone ring
     const sign = createZoneSign('DRIVING SCHOOL', '#f5b942', 2.9, 0.64, 2.25, this.disposables, this.fadeRegistry);
     sign.position.set(DRIVING_SCHOOL_ZONE.x - 0.8, 0, DRIVING_SCHOOL_ZONE.z + 1.4);
     sign.rotation.y = Math.PI * 0.72;
     this.visualGroup.add(sign);
+    registerZoneSignColliders(sign, 2.9, 0.64, 2.25, this.circleColliders, this.dynamicColliders);
 
     const ringGeo = new THREE.RingGeometry(1.75, 2.0, 32);
     this.schoolRingMat = new THREE.MeshBasicMaterial({

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import type { CircleCollider } from '../player/PlayerCollision';
+import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
 import { EnterableBuildings } from './EnterableBuildings';
 import {
   createZoneSign,
   OfficeStatusSign,
+  registerZoneSignColliders,
   updateZoneSignsVisibility,
   type Disposable,
   type SignFadeEntry,
@@ -22,6 +23,7 @@ export class TownDistrict {
   public readonly colliderGroup = new THREE.Group();
   public readonly visualGroup = new THREE.Group();
   public readonly circleColliders: CircleCollider[] = [];
+  public readonly dynamicColliders: DynamicBoxCollider[] = [];
   public readonly enterables: EnterableBuildings;
 
   private readonly disposables: Disposable[] = [];
@@ -59,6 +61,7 @@ export class TownDistrict {
       colliderGroup: this.colliderGroup,
       visualGroup: this.visualGroup,
       circleColliders: this.circleColliders,
+      dynamicColliders: this.dynamicColliders,
       disposables: this.disposables,
       fadeRegistry: this.fadeRegistry,
       textures: this.textures,
@@ -132,6 +135,7 @@ export class TownDistrict {
     sign.position.set(-25.8, 0, 14.5);
     sign.rotation.y = Math.PI / 2;
     this.visualGroup.add(sign);
+    registerZoneSignColliders(sign, 2.5, 0.6, 2.15, this.circleColliders, this.dynamicColliders);
   }
 
   private buildOfficeExteriorDecor(): void {
@@ -158,6 +162,7 @@ export class TownDistrict {
     const titleSign = createZoneSign('OFFICE COMPLEX', '#5ca7e6', 2.8, 0.64, 2.25, this.disposables, this.fadeRegistry);
     titleSign.position.set(25.2, 0, 13.8);
     titleSign.rotation.y = -Math.PI / 2;
+    registerZoneSignColliders(titleSign, 2.8, 0.64, 2.25, this.circleColliders, this.dynamicColliders);
 
     this.officeSign.group.position.set(31.14, 3.85, 6.0);
     this.officeSign.group.rotation.y = -Math.PI / 2;

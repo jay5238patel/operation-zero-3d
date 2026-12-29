@@ -4,7 +4,7 @@ export type ControlProfileId = 'onFoot' | 'hud' | 'car' | 'aeroplane';
 export type LayoutOrientation = 'portrait' | 'landscape';
 
 export type OnFootControlId = 'joystick' | 'aim' | 'sprint' | 'jump' | 'crouch' | 'prone' | 'use';
-export type CarControlId = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'handbrake' | 'horn' | 'exit';
+export type CarControlId = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'handbrake' | 'horn' | 'lights' | 'exit';
 export type AeroplaneControlId = 'flightStick' | 'throttle' | 'yawLeft' | 'yawRight' | 'flaps' | 'gear' | 'exit';
 
 export interface ButtonPlacement {
@@ -69,6 +69,7 @@ export const PROFILE_CONTROL_DEFS: Record<ControlProfileId, ReadonlyArray<Contro
     { id: 'brake', label: 'Brake', icon: 'brake', shape: 'paddle', w: 56, h: 66 },
     { id: 'handbrake', label: 'Drift', icon: 'handbrake', shape: 'circle', w: 52, h: 52 },
     { id: 'horn', label: 'Horn', icon: 'horn', shape: 'circle', w: 46, h: 46 },
+    { id: 'lights', label: 'Lights', icon: 'headlight', shape: 'circle', w: 46, h: 46 },
     { id: 'exit', label: 'Exit', icon: 'exit', shape: 'circle', w: 46, h: 46 },
   ],
   aeroplane: [
@@ -106,6 +107,7 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
         gas: p(86, 78, 1, 0.92),
         handbrake: p(86, 66, 1, 0.9),
         horn: p(68, 69, 1, 0.85),
+        lights: p(15, 69, 1, 0.9),
         exit: p(86, 56, 1, 0.9),
       },
       aeroplane: {
@@ -138,6 +140,7 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
       gas: p(92, 76, 1, 0.92),
       handbrake: p(92, 50, 1, 0.9),
       horn: p(80, 56, 1, 0.85),
+      lights: p(9, 56, 1, 0.9),
       exit: p(70.5, 56, 1, 0.9),
     },
     aeroplane: {

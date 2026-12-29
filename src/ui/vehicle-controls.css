@@ -83,6 +83,19 @@
   background: rgba(42, 18, 20, 0.52);
 }
 
+.oz-veh-btn--exit-hidden {
+  display: none !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.oz-veh-btn--lights-on {
+  background: rgba(255, 224, 130, 0.34);
+  border-color: #ffe082;
+  color: #fff6cf;
+  box-shadow: 0 0 16px rgba(255, 224, 130, 0.62);
+}
+
 .oz-veh-btn .oz-icon-svg {
   width: 22px;
   height: 22px;
@@ -98,49 +111,50 @@
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
+  gap: 5px;
+  padding: 4px 7px;
   border-radius: 999px;
-  background: rgba(10, 16, 22, 0.86);
+  background: rgba(10, 16, 22, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
   white-space: nowrap;
+  max-width: calc(100vw - 16px);
 }
 
 .oz-veh-speed {
   display: flex;
   align-items: baseline;
   gap: 2px;
-  min-width: 54px;
+  min-width: 48px;
   justify-content: center;
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 }
 
 .oz-veh-speed__num {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
   color: #f5f7fa;
   line-height: 1;
 }
 
 .oz-veh-speed__unit {
-  font-size: 8px;
+  font-size: 7.5px;
   font-weight: 700;
   color: rgba(214, 224, 232, 0.68);
   text-transform: uppercase;
 }
 
 .oz-veh-eng {
-  height: 26px;
-  padding: 0 8px;
+  height: 25px;
+  padding: 0 7px;
   border-radius: 999px;
   border: 1px solid rgba(239, 83, 80, 0.62);
   background: rgba(239, 83, 80, 0.2);
   color: #ffb4b2;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 8.8px;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
   touch-action: manipulation;
@@ -153,7 +167,8 @@
   color: #84f2ce;
 }
 
-.oz-veh-gears {
+.oz-veh-gears,
+.oz-veh-tiers {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -164,19 +179,23 @@
 }
 
 .oz-veh-gear {
-  width: 24px;
+  width: 22px;
   height: 22px;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: rgba(218, 228, 236, 0.72);
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
   outline: none;
   padding: 0;
+}
+
+.oz-veh-gear--drive {
+  width: 27px;
 }
 
 .oz-veh-gear--active {
@@ -185,54 +204,58 @@
   box-shadow: 0 0 8px rgba(245, 185, 66, 0.55);
 }
 
+.oz-veh-tier-btn {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(56, 211, 159, 0.2);
+  color: #9ff7d8;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+  padding: 0;
+}
+
+.oz-veh-tier-btn:disabled {
+  opacity: 0.28;
+  background: transparent;
+  color: rgba(218, 228, 236, 0.55);
+  cursor: default;
+}
+
 @media (max-width: 480px) {
   .oz-veh-dash {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
-    gap: 5px;
-    padding: 4px 7px;
+    gap: 4px;
+    padding: 3px 6px;
   }
 
-  .oz-veh-speed {
-    min-width: 48px;
-  }
-
-  .oz-veh-speed__num {
-    font-size: 14.5px;
-  }
-
-  .oz-veh-eng {
-    height: 24px;
-    padding: 0 7px;
-    font-size: 8.5px;
-  }
-
-  .oz-veh-gear {
-    width: 22px;
-    height: 20px;
-    font-size: 9.8px;
-  }
+  .oz-veh-speed { min-width: 44px; }
+  .oz-veh-speed__num { font-size: 14px; }
+  .oz-veh-eng { height: 23px; padding: 0 6px; font-size: 8.2px; }
+  .oz-veh-gear { width: 20px; height: 20px; font-size: 9.2px; }
+  .oz-veh-gear--drive { width: 25px; }
+  .oz-veh-tier-btn { width: 20px; height: 20px; font-size: 12px; }
 }
 
 @media (max-height: 460px) {
   .oz-veh-dash {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
-    gap: 5px;
-    padding: 3px 8px;
+    gap: 4px;
+    padding: 3px 7px;
   }
 
-  .oz-veh-speed__num {
-    font-size: 14px;
-  }
-
-  .oz-veh-eng {
-    height: 23px;
-    padding: 0 7px;
-    font-size: 8.5px;
-  }
-
-  .oz-veh-gear {
-    width: 22px;
-    height: 20px;
-    font-size: 9.5px;
-  }
+  .oz-veh-speed__num { font-size: 13.5px; }
+  .oz-veh-eng { height: 22px; padding: 0 6px; font-size: 8.2px; }
+  .oz-veh-gear { width: 20px; height: 20px; font-size: 9.2px; }
+  .oz-veh-gear--drive { width: 25px; }
+  .oz-veh-tier-btn { width: 20px; height: 20px; font-size: 12px; }
 }

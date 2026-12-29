@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import type { CircleCollider } from '../player/PlayerCollision';
+import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
 import { PARK_BENCH_SEAT_Y, PARK_BENCHES } from './ParkBenchSlots';
-import { createZoneSign, type Disposable, type SignFadeEntry } from './TownSignHelper';
+import { createZoneSign, registerZoneSignColliders, type Disposable, type SignFadeEntry } from './TownSignHelper';
 import { MARKET_SLOTS } from './TownZones';
 import type { WorldTextures } from './WorldTextures';
 
@@ -9,6 +9,7 @@ export interface TownBuildCtx {
   colliderGroup: THREE.Group;
   visualGroup: THREE.Group;
   circleColliders: CircleCollider[];
+  dynamicColliders: DynamicBoxCollider[];
   disposables: Disposable[];
   fadeRegistry: SignFadeEntry[];
   textures: WorldTextures;
@@ -133,6 +134,7 @@ export function buildPublicPark(ctx: TownBuildCtx): void {
   sign.position.set(0, 0, 24.4);
   sign.rotation.y = Math.PI;
   ctx.visualGroup.add(sign);
+  registerZoneSignColliders(sign, 2.6, 0.62, 2.15, ctx.circleColliders, ctx.dynamicColliders);
 }
 
 /** Builds Market Square (North perimeter) with warm tiled plaza, awnings, stacked goods, and grounded sign. */
@@ -190,4 +192,5 @@ export function buildMarketSquare(ctx: TownBuildCtx): void {
   const sign = createZoneSign('MARKET SQUARE', '#f0b650', 2.8, 0.64, 2.25, ctx.disposables, ctx.fadeRegistry);
   sign.position.set(0, 0, -24.6);
   ctx.visualGroup.add(sign);
+  registerZoneSignColliders(sign, 2.8, 0.64, 2.25, ctx.circleColliders, ctx.dynamicColliders);
 }

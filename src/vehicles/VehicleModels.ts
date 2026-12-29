@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildBikeLightBeams, buildCarLightBeams } from './VehicleLightBeams';
 import type { VehicleRig } from './VehicleTypes';
 
 function addBox(
@@ -122,7 +123,8 @@ export function buildSedanCar(): VehicleRig {
     spinWheels.push(wheel);
   }
 
-  return { root, leanPivot, frontSteerPivots, spinWheels, headlightMat, brakeLightMat, disposables };
+  const headlightBeams = buildCarLightBeams(leanPivot, disposables);
+  return { root, leanPivot, frontSteerPivots, spinWheels, headlightMat, brakeLightMat, headlightBeams, disposables };
 }
 
 /** Builds a sleek low-poly Street Motorbike (forward = -Z) with banking lean pivot and steering fork. */
@@ -138,7 +140,7 @@ export function buildStreetBike(): VehicleRig {
   const chromeMat = new THREE.MeshLambertMaterial({ color: 0xbac4cc });
   const tireMat = new THREE.MeshLambertMaterial({ color: 0x181c20 });
   const seatMat = new THREE.MeshLambertMaterial({ color: 0x2a2d32 });
-  const headlightMat = new THREE.MeshLambertMaterial({ color: 0xfff5d6, emissive: 0xffe49c, emissiveIntensity: 0.08 });
+  const headlightMat = new THREE.MeshLambertMaterial({ color: 0xfff5d6, emissive: 0xffe49c, emissiveIntensity: 0.04 });
   const brakeLightMat = new THREE.MeshLambertMaterial({ color: 0x7c1f1f, emissive: 0xff2222, emissiveIntensity: 0.12 });
   const shadowGeo = new THREE.PlaneGeometry(0.95, 2.25);
   const shadowMat = new THREE.MeshBasicMaterial({
@@ -175,6 +177,7 @@ export function buildStreetBike(): VehicleRig {
   rearWheel.position.set(0, 0.34, 0.68);
   leanPivot.add(rearWheel);
 
+  const headlightBeams = buildBikeLightBeams(leanPivot, disposables);
   return {
     root,
     leanPivot,
@@ -182,6 +185,7 @@ export function buildStreetBike(): VehicleRig {
     spinWheels: [frontWheel, rearWheel],
     headlightMat,
     brakeLightMat,
+    headlightBeams,
     disposables,
   };
 }

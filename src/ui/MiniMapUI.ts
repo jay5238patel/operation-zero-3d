@@ -167,7 +167,7 @@ export class MiniMapUI {
     ctx.fillStyle = '#0f1820';
     ctx.fillRect(0, 0, size, size);
 
-    const radarRadiusM = 28;
+    const radarRadiusM = 32;
     const scale = size / (radarRadiusM * 2);
     const cx = size * 0.5;
     const cy = size * 0.5 + 6;

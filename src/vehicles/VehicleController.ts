@@ -6,23 +6,19 @@ import { buildSedanCar, buildStreetBike } from './VehicleModels';
 import {
   placePlayerBesideVehicle,
   stepVehiclePhysics,
+  syncVehicleEntitiesVisuals,
   updateVehicleColliderBox,
   type VehicleEntity,
 } from './VehiclePhysics';
 import {
-  VEHICLE_SPECS,
-  type Gear,
-  type VehicleControlInput,
-  type VehicleId,
-  type VehicleMapBlip,
-  type VehicleRig,
-  type VehicleSnapshot,
-  type VehicleSpec,
+  DRIVE_TIER_CAP_KMH, VEHICLE_SPECS, type DriveTier, type Gear,
+  type VehicleControlInput, type VehicleId, type VehicleMapBlip,
+  type VehicleRig, type VehicleSnapshot, type VehicleSpec,
 } from './VehicleTypes';
 
 const INTERACT_DIST_SQ = 3.4 * 3.4;
 
-/** Manages drivable Car & Motorbike state, lights, audio horn, enter/exit, and map blips. */
+/** Manages drivable Car & Motorbike state, lights, D1-D5 speed tiers, exit safety, audio, and map blips. */
 export class VehicleController {
   public readonly group = new THREE.Group();
   public readonly dynamicColliders: DynamicBoxCollider[] = [];
@@ -42,7 +38,8 @@ export class VehicleController {
   private readonly blips: VehicleMapBlip[] = [];
   private readonly snapshot: VehicleSnapshot = {
     activeId: null, activeKind: null, activeLabel: '', speedKmh: 0, speedMs: 0,
-    engineOn: false, gear: 'P', handbrake: true, hornPulse: 0, x: 0, z: 0, yaw: 0, steerAngle: 0,
+    engineOn: false, gear: 'P', driveTier: 1, handbrake: true, lightsOn: false,
+    hornPulse: 0, x: 0, z: 0, yaw: 0, steerAngle: 0,
   };
 
   constructor(
@@ -54,25 +51,26 @@ export class VehicleController {
   ) {
     this.group.name = 'Vehicles';
     this.obstacles = obstacles; this.circles = circles; this.worldDynBoxes = worldDynBoxes;
-    this.npcColliders = npcColliders;
-    this.onImpact = onImpact; this.onNotice = onNotice;
+    this.npcColliders = npcColliders; this.onImpact = onImpact; this.onNotice = onNotice;
     this.addEntity(VEHICLE_SPECS.car, buildSedanCar());
     this.addEntity(VEHICLE_SPECS.bike, buildStreetBike());
     scene.add(this.group);
-    this.syncVisuals();
+    syncVehicleEntitiesVisuals(this.entities, this.nightGlow);
   }
 
   public get isDriving(): boolean { return this.activeEntity !== null; }
   public getActiveSpec(): VehicleSpec | null { return this.activeEntity?.spec ?? null; }
+  public setNightGlow(factor: number): void { this.nightGlow = THREE.MathUtils.clamp(factor, 0, 1); }
 
   public getSnapshot(): Readonly<VehicleSnapshot> {
     const e = this.activeEntity;
     const ms = this.snapshot as { -readonly [K in keyof VehicleSnapshot]: VehicleSnapshot[K] };
     ms.activeId = e ? e.spec.id : null; ms.activeKind = e ? e.spec.kind : null; ms.activeLabel = e ? e.spec.label : '';
     ms.speedMs = e ? e.speed : 0; ms.speedKmh = e ? Math.round(Math.abs(e.speed) * 3.6) : 0;
-    ms.engineOn = e ? e.engineOn : false; ms.gear = e ? e.gear : 'P'; ms.handbrake = e ? e.handbrake : true;
-    ms.hornPulse = this.hornPulse; ms.x = e ? e.x : 0; ms.z = e ? e.z : 0;
-    ms.yaw = e ? e.yaw : 0; ms.steerAngle = e ? e.steerAngle : 0;
+    ms.engineOn = e ? e.engineOn : false; ms.gear = e ? e.gear : 'P';
+    ms.driveTier = e ? e.driveTier : 1; ms.handbrake = e ? e.handbrake : true;
+    ms.lightsOn = e ? e.lightsOn : false; ms.hornPulse = this.hornPulse;
+    ms.x = e ? e.x : 0; ms.z = e ? e.z : 0; ms.yaw = e ? e.yaw : 0; ms.steerAngle = e ? e.steerAngle : 0;
     return this.snapshot;
   }
 
@@ -83,10 +81,6 @@ export class VehicleController {
       b.x = e.x; b.z = e.z; b.yaw = e.yaw; b.active = e === this.activeEntity;
     }
     return this.blips;
-  }
-
-  public setNightGlow(factor: number): void {
-    this.nightGlow = THREE.MathUtils.clamp(factor, 0, 1);
   }
 
   public getNearbyPrompt(playerPos: THREE.Vector3): { id: string; label: string; actionLabel: string } | null {
@@ -107,64 +101,75 @@ export class VehicleController {
     const id = prompt.id.replace('vehicle_', '') as VehicleId;
     const target = this.entities.find((e) => e.spec.id === id);
     if (!target) return null;
-    this.activeEntity = target;
-    target.collider.active = false;
-    this.onNotice?.(`Entered ${target.spec.label} · Start Engine (P -> D/R)`, false);
+    this.activeEntity = target; target.collider.active = false;
+    this.onNotice?.(`Entered ${target.spec.label} · Start Engine (P -> D1/R)`, false);
     return id;
   }
 
   public exitVehicle(playerPos: THREE.Vector3): boolean {
     const e = this.activeEntity;
     if (!e) return false;
-    e.speed = 0; e.braking = false;
+    if (Math.abs(e.speed) * 3.6 >= 0.5) {
+      this.hint('Stop vehicle (0 km/h) to exit', true);
+      return false;
+    }
+    e.speed = 0; e.braking = false; e.engineOn = false; e.handbrake = true; e.gear = 'P'; e.driveTier = 1;
+    this.audio.playIgnition(false);
     placePlayerBesideVehicle(e, playerPos, this.obstacles, this.circles, this.worldDynBoxes, this.dynamicColliders);
-    e.collider.active = true;
-    updateVehicleColliderBox(e);
-    this.activeEntity = null;
+    e.collider.active = true; updateVehicleColliderBox(e); this.activeEntity = null;
+    this.onNotice?.('Parked · Engine OFF · Handbrake ON', false);
     return true;
   }
 
   public toggleEngine(): void {
-    const e = this.activeEntity;
-    if (!e) return;
-    e.engineOn = !e.engineOn;
-    this.audio.playIgnition(e.engineOn);
+    const e = this.activeEntity; if (!e) return;
+    e.engineOn = !e.engineOn; this.audio.playIgnition(e.engineOn);
     this.onNotice?.(`${e.spec.label} Engine ${e.engineOn ? 'ON' : 'OFF'}`, false);
   }
 
+  public toggleLights(): void {
+    const e = this.activeEntity; if (!e) return;
+    e.lightsOn = !e.lightsOn;
+    this.onNotice?.(`Headlights ${e.lightsOn ? 'ON' : 'OFF'}`, false);
+  }
+
   public setGear(next: Gear): void {
-    const e = this.activeEntity;
-    if (!e || e.gear === next) return;
-    if (next === 'P' && Math.abs(e.speed) > 1.8) {
-      this.hint('Slow down to shift into Park (P)', true);
-      return;
-    }
+    const e = this.activeEntity; if (!e) return;
+    if (next === 'D' && e.gear === 'D') { this.shiftDriveTier(e.driveTier >= 5 ? -4 : 1); return; }
+    if (e.gear === next) return;
+    if (next === 'P' && Math.abs(e.speed) > 1.8) { this.hint('Slow down to shift into Park (P)', true); return; }
     e.gear = next;
-    if (next === 'P') e.speed *= 0.2;
+    if (next === 'D') { e.driveTier = 1; this.onNotice?.('Drive D1 (15 km/h max)', false); }
+    else if (next === 'P') e.speed *= 0.2;
+  }
+
+  public shiftDriveTier(delta: number): void {
+    const e = this.activeEntity; if (!e || e.gear !== 'D') return;
+    const next = THREE.MathUtils.clamp(e.driveTier + delta, 1, 5) as DriveTier;
+    if (next === e.driveTier) return;
+    e.driveTier = next;
+    const cap = DRIVE_TIER_CAP_KMH[next];
+    this.onNotice?.(cap === null ? `Drive D5 (MAX ${Math.round(e.spec.maxForwardSpeed * 3.6)} km/h)` : `Drive D${next} (${cap} km/h max)`, false);
   }
 
   public toggleHandbrake(): void {
-    const e = this.activeEntity;
-    if (!e) return;
+    const e = this.activeEntity; if (!e) return;
     e.handbrake = !e.handbrake;
     this.onNotice?.(e.handbrake ? 'Handbrake ON' : 'Handbrake OFF', false);
   }
 
   public honk(): void {
     if (!this.activeEntity) return;
-    this.hornPulse = 1;
-    this.audio.playHorn(this.activeEntity.spec.kind === 'bike');
+    this.hornPulse = 1; this.audio.playHorn(this.activeEntity.spec.kind === 'bike');
     this.onNotice?.(this.activeEntity.spec.kind === 'bike' ? 'Beep! Beep!' : 'Honk!', false);
   }
 
   public resetVehiclePosition(id: VehicleId): void {
-    const e = this.entities.find((item) => item.spec.id === id);
-    if (!e) return;
+    const e = this.entities.find((item) => item.spec.id === id); if (!e) return;
     e.x = e.spec.spawnX; e.z = e.spec.spawnZ; e.yaw = e.spec.spawnYaw;
     e.speed = 0; e.steerAngle = 0; e.leanAngle = 0;
-    e.engineOn = false; e.gear = 'P'; e.handbrake = true;
-    updateVehicleColliderBox(e);
-    this.syncVisuals();
+    e.engineOn = false; e.gear = 'P'; e.driveTier = 1; e.handbrake = true; e.lightsOn = false;
+    updateVehicleColliderBox(e); syncVehicleEntitiesVisuals(this.entities, this.nightGlow);
   }
 
   public update(deltaSeconds: number, input: VehicleControlInput, playerState: PlayerState): void {
@@ -176,16 +181,15 @@ export class VehicleController {
         e, input, dt, this.obstacles, this.circles, this.worldDynBoxes, this.dynamicColliders,
         this.handleHint, this.onImpact, this.npcColliders,
       );
-      const mutPos = playerState.position;
-      mutPos.set(e.x, e.spec.kind === 'bike' ? 0.34 : 0, e.z);
+      playerState.position.set(e.x, e.spec.kind === 'bike' ? 0.34 : 0, e.z);
       if (e.spec.kind === 'bike') {
-        mutPos.x += Math.sin(e.yaw) * 0.16;
-        mutPos.z += Math.cos(e.yaw) * 0.16;
+        playerState.position.x += Math.sin(e.yaw) * 0.16;
+        playerState.position.z += Math.cos(e.yaw) * 0.16;
       }
       (playerState as { yaw: number }).yaw = e.yaw;
       (playerState as { speed: number }).speed = Math.abs(e.speed);
     }
-    this.syncVisuals();
+    syncVehicleEntitiesVisuals(this.entities, this.nightGlow);
   }
 
   public dispose(): void {
@@ -202,36 +206,17 @@ export class VehicleController {
     const ent: VehicleEntity = {
       spec, rig, collider, x: spec.spawnX, z: spec.spawnZ, yaw: spec.spawnYaw,
       speed: 0, steerAngle: 0, wheelSpin: 0, leanAngle: 0,
-      engineOn: false, gear: 'P', handbrake: true, braking: false,
+      engineOn: false, gear: 'P', driveTier: 1, handbrake: true, lightsOn: false, braking: false,
     };
-    this.entities.push(ent);
-    this.dynamicColliders.push(collider);
+    this.entities.push(ent); this.dynamicColliders.push(collider);
     this.blips.push({ id: spec.id, kind: spec.kind, label: spec.label, x: ent.x, z: ent.z, yaw: ent.yaw, active: false });
-    updateVehicleColliderBox(ent);
-    this.group.add(rig.root);
+    updateVehicleColliderBox(ent); this.group.add(rig.root);
   }
 
-  private syncVisuals(): void {
-    for (let i = 0; i < this.entities.length; i += 1) {
-      const e = this.entities[i];
-      e.rig.root.position.set(e.x, 0, e.z);
-      e.rig.root.rotation.y = e.yaw;
-      e.rig.leanPivot.rotation.z = e.leanAngle;
-      for (let p = 0; p < e.rig.frontSteerPivots.length; p += 1) e.rig.frontSteerPivots[p].rotation.y = e.steerAngle;
-      for (let w = 0; w < e.rig.spinWheels.length; w += 1) e.rig.spinWheels[w].rotation.x = -e.wheelSpin;
-      e.rig.headlightMat.emissiveIntensity = e.engineOn ? 0.45 + this.nightGlow * 2.2 : 0.18 + this.nightGlow * 0.9;
-      e.rig.brakeLightMat.emissiveIntensity = e.braking || e.gear === 'R' ? 2.8 : 0.7 + this.nightGlow * 1.45;
-    }
-  }
-
-  private readonly handleHint = (text: string, warn: boolean): void => {
-    this.hint(text, warn);
-  };
-
+  private readonly handleHint = (text: string, warn: boolean): void => { this.hint(text, warn); };
   private hint(text: string, warn: boolean): void {
     const now = performance.now();
     if (now - this.lastHintAt < 1100) return;
-    this.lastHintAt = now;
-    this.onNotice?.(text, warn);
+    this.lastHintAt = now; this.onNotice?.(text, warn);
   }
 }

@@ -13,7 +13,7 @@ import {
   type LayoutOrientation,
   type ProfileLayout,
 } from './ButtonLayoutDefaults';
-import { migrateLegacyUsePlacement } from './HudLayoutDefaults';
+import { clampMinimapPlacement, migrateLegacyUsePlacement } from './HudLayoutDefaults';
 
 export type LayoutListener = (orientation: LayoutOrientation, layouts: ButtonLayouts) => void;
 
@@ -141,6 +141,8 @@ export class ButtonLayoutStore {
     migrateLandscapeCarLayout(this.store.data.buttonLayouts.landscape.car);
     migrateLegacyUsePlacement('portrait', this.store.data.buttonLayouts.portrait.onFoot);
     migrateLegacyUsePlacement('landscape', this.store.data.buttonLayouts.landscape.onFoot);
+    clampMinimapPlacement('portrait', this.store.data.buttonLayouts.portrait.hud);
+    clampMinimapPlacement('landscape', this.store.data.buttonLayouts.landscape.hud);
     this.store.data.buttonLayouts.portrait.hud.use = { ...this.store.data.buttonLayouts.portrait.onFoot.use };
     this.store.data.buttonLayouts.landscape.hud.use = { ...this.store.data.buttonLayouts.landscape.onFoot.use };
     return this.store.data.buttonLayouts;
@@ -174,8 +176,8 @@ export function applyPlacementToElement(el: HTMLElement, placement: ButtonPlacem
 
 const REF_LAND_W = 844;
 const REF_LAND_H = 390;
-const MINIMAP_LEFT_PX = REF_LAND_W - 10 - 94;
-const MINIMAP_CLEAR_TOP_PX = 8 + 94 + 16;
+const MINIMAP_LEFT_PX = REF_LAND_W - 10 - 97;
+const MINIMAP_CLEAR_TOP_PX = 10 + 97 + 16;
 
 function migrateLandscapeCarLayout(carLayout: ProfileLayout): void {
   const exit = carLayout.exit;

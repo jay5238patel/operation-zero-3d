@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clampToPlayableWorld } from '../world/DrivingTrackData';
 import { resolveCollisionAxis, type CircleCollider, type DynamicBoxCollider } from './PlayerCollision';
 
 export type PlayerStance = 'stand' | 'crouch' | 'prone';
@@ -44,7 +45,7 @@ export class PlayerController {
 
   private readonly circleColliders: readonly CircleCollider[];
   private readonly dynamicBoxes: readonly DynamicBoxCollider[];
-  private readonly yardHalfExtent: number;
+  private readonly clampOut = { x: 0, z: 0 };
   private readonly mutableState = {
     position: new THREE.Vector3(0, 0, SPAWN_Z),
     yaw: 0, // Facing -Z toward yard center & ConcreteBarricade
@@ -64,11 +65,10 @@ export class PlayerController {
     circleColliders: readonly CircleCollider[] = [],
     dynamicBoxes: readonly DynamicBoxCollider[] = [],
   ) {
-    const { obstacles, halfExtent } = this.collectWorldBounds(worldGroup);
+    const { obstacles } = this.collectWorldBounds(worldGroup);
     this.obstacles = obstacles;
     this.circleColliders = circleColliders;
     this.dynamicBoxes = dynamicBoxes;
-    this.yardHalfExtent = halfExtent;
     this.state = this.mutableState;
   }
 
@@ -128,8 +128,9 @@ export class PlayerController {
       s.position.z = this.resolveAxis(s.position.x, s.position.z + dirZ * maxSpeed * dt, false);
     }
 
-    s.position.x = THREE.MathUtils.clamp(s.position.x, -this.yardHalfExtent, this.yardHalfExtent);
-    s.position.z = THREE.MathUtils.clamp(s.position.z, -this.yardHalfExtent, this.yardHalfExtent);
+    clampToPlayableWorld(s.position.x, s.position.z, PLAYER_RADIUS + 0.35, this.clampOut);
+    s.position.x = this.clampOut.x;
+    s.position.z = this.clampOut.z;
 
     if (!s.grounded) {
       this.verticalVelocity -= GRAVITY * dt;

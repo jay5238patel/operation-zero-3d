@@ -108,3 +108,16 @@ export function buildCarriedCrate(disposables: Disposable[]): THREE.Mesh {
   disposables.push(geo, mat);
   return mesh;
 }
+
+/** Returns solid circle colliders for the cylindrical water barrel, ration posts, and shelter canopy posts. */
+export function getSurvivalPostColliders(): Array<{ x: number; z: number; radius: number; maxY: number }> {
+  return [
+    { x: -13.35, z: -2.0, radius: 0.34, maxY: 1.0 },
+    { x: -1.25, z: -12.35, radius: 0.14, maxY: 2.5 },
+    { x: 1.25, z: -12.35, radius: 0.14, maxY: 2.5 },
+    { x: -13.05, z: 11.0, radius: 0.12, maxY: 2.3 },
+    { x: -10.95, z: 11.0, radius: 0.12, maxY: 2.3 },
+    { x: -13.05, z: 13.0, radius: 0.12, maxY: 2.3 },
+    { x: -10.95, z: 13.0, radius: 0.12, maxY: 2.3 },
+  ];
+}

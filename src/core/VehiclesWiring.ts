@@ -69,7 +69,9 @@ export class VehiclesWiring {
 
     this.controlsUI = new VehicleControlsUI(container, {
       onToggleEngine: () => this.controller.toggleEngine(),
+      onToggleLights: () => this.controller.toggleLights(),
       onSetGear: (gear) => this.controller.setGear(gear),
+      onShiftTier: (delta) => this.controller.shiftDriveTier(delta),
       onToggleHandbrake: () => this.controller.toggleHandbrake(),
       onHorn: () => this.controller.honk(),
       onExit: () => {

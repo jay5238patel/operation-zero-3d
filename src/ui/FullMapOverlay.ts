@@ -81,6 +81,12 @@ export class FullMapOverlay {
       item.append(swatch, el('span', '', z.label));
       legend.appendChild(item);
     }
+    const trackItem = el('div', 'oz-map-legend__item');
+    const trackSwatch = el('span', 'oz-map-legend__swatch');
+    trackSwatch.style.background = '#38d39f';
+    trackItem.append(trackSwatch, el('span', '', 'Driving Track'));
+    legend.appendChild(trackItem);
+
     const npcItem = el('div', 'oz-map-legend__item');
     const npcSwatch = el('span', 'oz-map-legend__swatch');
     npcSwatch.style.background = '#79c0ff';
@@ -147,17 +153,21 @@ export class FullMapOverlay {
     ctx.fillStyle = '#0f1820';
     ctx.fillRect(0, 0, size, size);
 
-    const halfSpan = 45;
+    const worldCX = 40;
+    const worldCZ = -20;
+    const halfSpan = 90;
     const scale = size / (halfSpan * 2);
-    const toPxX = (wx: number): number => size * 0.5 + wx * scale;
-    const toPxY = (wz: number): number => size * 0.5 + wz * scale;
+    const toPxX = (wx: number): number => size * 0.5 + (wx - worldCX) * scale;
+    const toPxY = (wz: number): number => size * 0.5 + (wz - worldCZ) * scale;
 
     ctx.strokeStyle = 'rgba(180, 210, 225, 0.09)';
     ctx.lineWidth = 1;
-    for (let g = -40; g <= 40; g += 8) {
+    for (let g = -48; g <= 128; g += 16) {
       const gx = toPxX(g);
-      const gz = toPxY(g);
       ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, size); ctx.stroke();
+    }
+    for (let g = -104; g <= 64; g += 16) {
+      const gz = toPxY(g);
       ctx.beginPath(); ctx.moveTo(0, gz); ctx.lineTo(size, gz); ctx.stroke();
     }
 
@@ -196,22 +206,20 @@ export class FullMapOverlay {
     ctx.textAlign = 'right';
     ctx.fillText('E', size - 5, size * 0.5);
 
-    ctx.font = '600 8px sans-serif';
+    ctx.font = '600 7.5px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let i = 0; i < MAP_STATIONS.length; i += 1) {
       const m = MAP_STATIONS[i];
       const mx = toPxX(m.x);
       const my = toPxY(m.z);
-      const r = m.id === 'oddjob_drop' && carryingCrate ? 5.5 : 4.2;
+      const r = m.id === 'oddjob_drop' && carryingCrate ? 4.8 : 3.2;
       drawMarkerShape(ctx, m.shape, mx, my, r, m.color);
-      ctx.fillStyle = 'rgba(237, 242, 245, 0.9)';
-      ctx.fillText(m.label, mx, my + r + 2);
     }
 
     if (this.providers.getVehicleBlips) {
       const beacon = this.providers.getLessonBeacon ? this.providers.getLessonBeacon() : null;
-      drawVehiclesFullMap(ctx, this.providers.getVehicleBlips(), beacon, toPxX, toPxY);
+      drawVehiclesFullMap(ctx, this.providers.getVehicleBlips(), beacon, toPxX, toPxY, scale);
     }
 
     if (this.providers.getNpcBlips) {

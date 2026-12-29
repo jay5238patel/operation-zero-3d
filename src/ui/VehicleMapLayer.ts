@@ -1,4 +1,5 @@
 import { DRIVING_SCHOOL_ZONE, DRIVING_YARD, type VehicleMapBlip } from '../vehicles/VehicleTypes';
+import { DRIVING_TRACK, TRACK_PARKING_APRON } from '../world/DrivingTrackData';
 
 export interface MapBeacon {
   readonly x: number;
@@ -7,7 +8,7 @@ export interface MapBeacon {
   readonly label: string;
 }
 
-/** Shared canvas renderer for Driving Yard, Car/Bike icons, and live Lesson Checkpoint beacons. */
+/** Shared canvas renderer for Driving Yard, Out-of-City Track, Car/Bike icons, and Lesson beacons. */
 export function drawDrivingYardRadar(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -28,6 +29,59 @@ export function drawDrivingYardRadar(
     ctx.lineWidth = 0.9;
     ctx.strokeRect(rx, ry, rw, rh);
   }
+  drawTrackShape(ctx, (wx) => cx + (wx - px) * scale, (wz) => cy + (wz - pz) * scale, scale, 16);
+}
+
+function drawTrackShape(
+  ctx: CanvasRenderingContext2D,
+  toPxX: (wx: number) => number,
+  toPxY: (wz: number) => number,
+  scale: number,
+  clipTop: number,
+): void {
+  const t = DRIVING_TRACK;
+  // Ramp connector road
+  const rampX = toPxX(t.rampStartX);
+  const rampY = toPxY(t.rampCenterZ - t.rampHalfWidth);
+  const rampW = (t.westLineX - t.rampStartX) * scale;
+  const rampH = t.rampHalfWidth * 2 * scale;
+  if (rampY + rampH >= clipTop) {
+    ctx.fillStyle = 'rgba(56, 211, 159, 0.16)';
+    ctx.fillRect(rampX, rampY, rampW, rampH);
+    ctx.strokeStyle = 'rgba(56, 211, 159, 0.65)';
+    ctx.lineWidth = 0.85;
+    ctx.strokeRect(rampX, rampY, rampW, rampH);
+  }
+
+  // Stadium oval circuit
+  const tcx = toPxX(t.centerX);
+  const ncy = toPxY(t.northCenterZ);
+  const scy = toPxY(t.southCenterZ);
+  const roadPx = Math.max(2, t.roadWidth * scale);
+  ctx.save();
+  if (clipTop > 0) {
+    ctx.beginPath();
+    ctx.rect(0, clipTop, ctx.canvas.width, ctx.canvas.height);
+    ctx.clip();
+  }
+  ctx.beginPath();
+  ctx.arc(tcx, ncy, t.curveRadius * scale, Math.PI, Math.PI * 2);
+  ctx.arc(tcx, scy, t.curveRadius * scale, 0, Math.PI);
+  ctx.closePath();
+  ctx.strokeStyle = 'rgba(56, 211, 159, 0.25)';
+  ctx.lineWidth = roadPx;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(226, 240, 236, 0.52)';
+  ctx.setLineDash([3, 3]);
+  ctx.lineWidth = Math.max(0.8, 0.12 * scale);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Infield precision parking apron
+  const a = TRACK_PARKING_APRON;
+  ctx.fillStyle = 'rgba(245, 185, 66, 0.2)';
+  ctx.fillRect(toPxX(a.centerX - a.width * 0.5), toPxY(a.centerZ - a.depth * 0.5), a.width * scale, a.depth * scale);
+  ctx.restore();
 }
 
 export function drawVehiclesRadar(
@@ -86,6 +140,7 @@ export function drawVehiclesFullMap(
   beacon: MapBeacon | null,
   toPxX: (wx: number) => number,
   toPxY: (wz: number) => number,
+  scale = 2,
 ): void {
   const rx = toPxX(DRIVING_YARD.minX);
   const ry = toPxY(DRIVING_YARD.minZ);
@@ -96,11 +151,19 @@ export function drawVehiclesFullMap(
   ctx.strokeStyle = '#f5b942';
   ctx.lineWidth = 1.25;
   ctx.strokeRect(rx, ry, rw, rh);
-  ctx.font = '700 8px ui-monospace, monospace';
+  ctx.font = '700 7.5px ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#ffd67a';
-  ctx.fillText('DRIVING YARD', rx + rw * 0.5, ry + 3);
+  ctx.fillText('YARD', rx + rw * 0.5, ry - 9);
+
+  drawTrackShape(ctx, toPxX, toPxY, scale, 0);
+  ctx.fillStyle = '#6cf0c2';
+  ctx.font = '700 8.5px ui-monospace, monospace';
+  ctx.fillText('DRIVING TRACK', toPxX(DRIVING_TRACK.centerX), toPxY(DRIVING_TRACK.minZ) + 4);
+  ctx.fillStyle = '#ffd67a';
+  ctx.font = '600 6.5px ui-monospace, monospace';
+  ctx.fillText('BAYS', toPxX(TRACK_PARKING_APRON.centerX), toPxY(TRACK_PARKING_APRON.centerZ) - 3);
 
   const dsx = toPxX(DRIVING_SCHOOL_ZONE.x);
   const dsy = toPxY(DRIVING_SCHOOL_ZONE.z);
@@ -113,7 +176,7 @@ export function drawVehiclesFullMap(
   ctx.fill();
   ctx.stroke();
 
-  ctx.font = '600 7.5px sans-serif';
+  ctx.font = '600 6.8px sans-serif';
   ctx.textAlign = 'center';
   for (let i = 0; i < blips.length; i += 1) {
     const v = blips[i];
@@ -121,7 +184,7 @@ export function drawVehiclesFullMap(
     const vy = toPxY(v.z);
     drawVehicleChip(ctx, vx, vy, v.yaw, v.kind, true);
     ctx.fillStyle = v.kind === 'car' ? '#9be0ff' : '#ffb0ab';
-    ctx.fillText(v.kind === 'car' ? 'Car' : 'Bike', vx, vy + 7);
+    ctx.fillText(v.kind === 'car' ? 'Car' : 'Bike', vx, vy - 11);
   }
 
   if (beacon) {

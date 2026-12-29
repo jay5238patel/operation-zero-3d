@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CircleCollider } from '../../player/PlayerCollision';
 import type { PlayerState } from '../../player/PlayerController';
 import {
   buildCarriedCrate,
@@ -7,6 +8,7 @@ import {
   buildRationStall,
   buildShelterCot,
   buildWaterCamp,
+  getSurvivalPostColliders,
   type Disposable,
   type ZoneHandle,
 } from './StationBuilders';
@@ -45,6 +47,7 @@ const LABEL_WORLD_HEIGHT = 0.75;
 /** Manages the 4 perimeter survival stations, proximity prompts, and carried crate mesh. */
 export class SurvivalStations {
   public readonly group = new THREE.Group();
+  public readonly circleColliders: CircleCollider[] = getSurvivalPostColliders();
   private readonly disposables: Disposable[] = [];
   private readonly anchors: StationAnchor[] = [];
   private readonly labels: LabelEntry[] = [];
