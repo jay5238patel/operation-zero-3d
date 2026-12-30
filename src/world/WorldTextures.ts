@@ -72,7 +72,7 @@ export class WorldTextures {
       }
       sprinkleNoise(ctx, 256, 256, 950, 17, 'rgba(38, 58, 28, 0.34)', 'rgba(134, 168, 92, 0.26)', 2.4);
     }
-    return finalizeTexture(c, 22, 22);
+    return finalizeTexture(c, 36, 36);
   }
 
   private buildConcretePad(): THREE.CanvasTexture {

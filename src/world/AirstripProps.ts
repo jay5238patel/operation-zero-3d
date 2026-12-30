@@ -123,7 +123,7 @@ function buildRunwayEdgeLights(visualGroup: THREE.Group, disposables: Disposable
 
 function buildHorizonCoast(visualGroup: THREE.Group, disposables: Disposable[]): void {
   const coastTex = createHorizonCoastTexture();
-  const coastGeo = new THREE.RingGeometry(245, 580, 36);
+  const coastGeo = new THREE.RingGeometry(430, 760, 40);
   const coastMat = new THREE.MeshBasicMaterial({ map: coastTex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 });
   const coast = new THREE.Mesh(coastGeo, coastMat);
   coast.rotation.x = -Math.PI / 2;

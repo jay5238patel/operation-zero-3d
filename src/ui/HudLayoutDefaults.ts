@@ -17,7 +17,7 @@ export const HUD_DEFAULT_PORTRAIT: Record<string, ButtonPlacement> = {
   topBar: { x: 50, y: 29, scale: 1, opacity: 1 },
   statusCard: { x: 50, y: 24.5, scale: 1, opacity: 1 },
   debugHud: { x: 26, y: 4.5, scale: 1, opacity: 1 },
-  use: { x: 46, y: 66.5, scale: 1, opacity: 0.96 },
+  use: { x: 56, y: 60.5, scale: 1, opacity: 0.96 },
 };
 
 export const HUD_DEFAULT_LANDSCAPE: Record<string, ButtonPlacement> = {
@@ -89,13 +89,15 @@ export function createDefaultHudLayout(orientation: LayoutOrientation): ProfileL
   return out;
 }
 
-/** One-time safe migration: only moves legacy Piece 7.1 default `use` button positions to up-left of AIM. */
+/** One-time safe migration: shifts legacy default `use` button positions clear of Portrait Sprint-Lock padlock & AIM. */
 export function migrateLegacyUsePlacement(orientation: LayoutOrientation, onFootLayout: ProfileLayout): void {
   const u = onFootLayout.use;
   if (!u) return;
   if (orientation === 'portrait') {
-    if (Math.abs(u.x - 76) <= 1 && Math.abs(u.y - 65.5) <= 1.2) {
-      onFootLayout.use = { ...u, x: 46, y: 66.5 };
+    const isLegacy71 = Math.abs(u.x - 76) <= 1 && Math.abs(u.y - 65.5) <= 1.2;
+    const isLegacy80 = Math.abs(u.x - 46) <= 1.2 && Math.abs(u.y - 66.5) <= 1.2;
+    if (isLegacy71 || isLegacy80) {
+      onFootLayout.use = { ...u, x: 56, y: 60.5 };
     }
   } else {
     if (Math.abs(u.x - 84.5) <= 1 && Math.abs(u.y - 49) <= 1.2) {

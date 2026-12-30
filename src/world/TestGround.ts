@@ -10,7 +10,7 @@ interface ObstacleSpec {
   metalness: number;
 }
 
-const WORLD_GROUND_SIZE = 580;
+const WORLD_GROUND_SIZE = 960;
 const YARD_PAD_SIZE = 28;
 
 const OBSTACLE_SPECS: readonly ObstacleSpec[] = [

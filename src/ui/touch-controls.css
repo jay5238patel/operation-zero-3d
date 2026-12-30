@@ -359,6 +359,28 @@ body {
   box-shadow: 0 0 12px rgba(245, 185, 66, 0.52);
 }
 
+.oz-btn--punch {
+  position: fixed;
+  z-index: 36;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-color: rgba(255, 198, 178, 0.72);
+  background: rgba(44, 20, 20, 0.48);
+  color: #fff3ee;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 220, 210, 0.22);
+}
+
+.oz-btn--punch .oz-icon-svg {
+  width: 26px;
+  height: 26px;
+}
+
+.oz-btn--punch-cool {
+  opacity: 0.55 !important;
+  border-color: rgba(255, 140, 120, 0.45);
+}
+
 .oz-btn--jump {
   grid-column: 3;
   grid-row: 1;

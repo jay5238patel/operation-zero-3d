@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Disposable } from './TownSignHelper';
+import type { Disposable, SignFadeEntry } from './TownSignHelper';
 
 export const CAFETERIA_X = 13.0;
 export const CAFETERIA_Z = -36.5;
@@ -34,7 +34,7 @@ export class MarketCafeteria {
   private readonly lightDotMat: THREE.MeshBasicMaterial;
   private lastOpen: boolean | null = null;
 
-  constructor(colliderGroup: THREE.Group, visualGroup: THREE.Group, disposables: Disposable[]) {
+  constructor(colliderGroup: THREE.Group, visualGroup: THREE.Group, disposables: Disposable[], fadeRegistry?: SignFadeEntry[]) {
     const cx = CAFETERIA_X;
     const cz = CAFETERIA_Z;
 
@@ -59,7 +59,7 @@ export class MarketCafeteria {
     const addSolid = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material): void => {
       const geo = new THREE.BoxGeometry(w, h, d);
       const m = new THREE.Mesh(geo, mat);
-      m.name = name; m.position.set(x, y, z); m.receiveShadow = true;
+      m.name = name; m.position.set(x, y, z); m.receiveShadow = name === 'CafeteriaCounter';
       colliderGroup.add(m);
       disposables.push(geo);
     };
@@ -112,31 +112,36 @@ export class MarketCafeteria {
       visualGroup.add(bulb);
     }
 
-    // Overhead warm signboard: "CAFETERIA · 11AM–7PM"
+    // Compact fascia signboard ("CAFETERIA · 11AM–7PM") lowered & fade-enabled so Portrait HUD stays unobstructed
+    const signGroup = new THREE.Group();
+    signGroup.position.set(cx, 2.52, cz + 1.56);
     const signTex = this.makeTitleTex();
-    const signGeo = new THREE.PlaneGeometry(3.8, 0.72);
-    const signMat = new THREE.MeshBasicMaterial({ map: signTex });
-    const signBack = addVis(3.96, 0.84, 0.1, cx, 3.36, cz + 1.05, postMat);
-    signBack.castShadow = false;
+    const signGeo = new THREE.PlaneGeometry(3.05, 0.5);
+    const signMat = new THREE.MeshBasicMaterial({ map: signTex, transparent: true, opacity: 1 });
+    const signBackMat = new THREE.MeshLambertMaterial({ color: 0x2d2621, transparent: true, opacity: 1 });
+    const signBack = new THREE.Mesh(new THREE.BoxGeometry(3.18, 0.58, 0.08), signBackMat);
     const signFace = new THREE.Mesh(signGeo, signMat);
-    signFace.position.set(cx, 3.36, cz + 1.11);
-    visualGroup.add(signFace);
+    signFace.position.z = 0.046;
+    signGroup.add(signBack, signFace);
 
-    // Live OPEN / CLOSED badge
+    // Compact live OPEN / CLOSED badge tucked right beneath the fascia board
     this.openTex = this.makeStatusTex('OPEN', '#103527', '#38d39f');
     this.closedTex = this.makeStatusTex('CLOSED', '#3a1618', '#ef5350');
-    this.statusMat = new THREE.MeshBasicMaterial({ map: this.closedTex });
-    const statusGeo = new THREE.PlaneGeometry(1.15, 0.36);
+    this.statusMat = new THREE.MeshBasicMaterial({ map: this.closedTex, transparent: true, opacity: 1 });
+    const statusGeo = new THREE.PlaneGeometry(0.92, 0.27);
+    const statusBackGeo = new THREE.BoxGeometry(1.0, 0.33, 0.07);
     const statusFace = new THREE.Mesh(statusGeo, this.statusMat);
-    statusFace.position.set(cx, 2.74, cz + 1.98);
-    const statusBack = addVis(1.24, 0.44, 0.08, cx, 2.74, cz + 1.93, postMat);
-    statusBack.castShadow = false;
-    this.lightDotMat = new THREE.MeshBasicMaterial({ color: 0xef5350 });
+    statusFace.position.set(0, -0.38, 0.36);
+    const statusBack = new THREE.Mesh(statusBackGeo, signBackMat);
+    statusBack.position.set(0, -0.38, 0.32);
+    this.lightDotMat = new THREE.MeshBasicMaterial({ color: 0xef5350, transparent: true, opacity: 1 });
     const dot = new THREE.Mesh(bulbGeo, this.lightDotMat);
-    dot.scale.setScalar(0.65);
-    dot.position.set(cx + 0.78, 2.74, cz + 1.98);
-    visualGroup.add(statusFace, dot);
-    disposables.push(signTex, signGeo, signMat, this.openTex, this.closedTex, this.statusMat, statusGeo, this.lightDotMat);
+    dot.scale.setScalar(0.55);
+    dot.position.set(0.62, -0.38, 0.36);
+    signGroup.add(statusBack, statusFace, dot);
+    visualGroup.add(signGroup);
+    fadeRegistry?.push({ target: signGroup, materials: [signMat, signBackMat, this.statusMat, this.lightDotMat], worldPos: new THREE.Vector3() });
+    disposables.push(signTex, signGeo, signMat, signBackMat, signBack.geometry, this.openTex, this.closedTex, this.statusMat, statusGeo, statusBackGeo, this.lightDotMat);
 
     // Outdoor Cafe Tables + sit-able Chairs (ALL solid colliders!)
     for (const [ti, tx] of [10.4, 14.8].entries()) {

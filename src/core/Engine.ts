@@ -56,7 +56,7 @@ export class Engine {
       options.fov ?? 60,
       width / Math.max(height, 1),
       options.near ?? 0.35,
-      options.far ?? 620,
+      options.far ?? 960,
     );
     this.camera.position.set(14, 9.5, 18);
     this.camera.lookAt(0, 1.2, 0);

@@ -1,8 +1,9 @@
 import type { NPCMapBlip } from '../npcs/NPCManager';
+import { EXPANDED_CITY_BLOCKS, OUTER_RING_ROADS } from '../world/ExpandedTown';
 import { CAFETERIA_X, CAFETERIA_Z } from '../world/MarketCafeteria';
 import { TOWN_ZONES } from '../world/TownZones';
 
-/** Shared canvas drawing helper for Town Zones, Market Cafeteria marker, and live civilian NPC dots on MiniMap & FullMap. */
+/** Shared canvas drawing helper for Expanded Town, Town Zones, Market Cafeteria marker, and live NPC dots. */
 export function drawTownZonesRadar(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -12,6 +13,15 @@ export function drawTownZonesRadar(
   scale: number,
   size: number,
 ): void {
+  ctx.fillStyle = 'rgba(130, 145, 160, 0.22)';
+  for (let i = 0; i < EXPANDED_CITY_BLOCKS.length; i += 1) {
+    const b = EXPANDED_CITY_BLOCKS[i];
+    const rx = cx + (b.x - b.w * 0.5 - px) * scale;
+    const ry = cy + (b.z - b.d * 0.5 - pz) * scale;
+    const rw = b.w * scale; const rh = b.d * scale;
+    if (rx + rw < 0 || rx > size || ry + rh < 16 || ry > size) continue;
+    ctx.fillRect(rx, ry, rw, rh);
+  }
   for (let i = 0; i < TOWN_ZONES.length; i += 1) {
     const z = TOWN_ZONES[i];
     const rx = cx + (z.minX - px) * scale;
@@ -69,10 +79,25 @@ export function drawTownZonesFullMap(
   officeOpen: boolean,
   cafeteriaOpen = false,
 ): void {
-  ctx.font = '700 9px ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
+  ctx.fillStyle = 'rgba(110, 126, 140, 0.34)';
+  for (let i = 0; i < OUTER_RING_ROADS.length; i += 1) {
+    const r = OUTER_RING_ROADS[i];
+    ctx.fillRect(toPxX(r.x - r.w * 0.5), toPxY(r.z - r.d * 0.5), toPxX(r.x + r.w * 0.5) - toPxX(r.x - r.w * 0.5), toPxY(r.z + r.d * 0.5) - toPxY(r.z - r.d * 0.5));
+  }
+  ctx.fillStyle = 'rgba(155, 174, 190, 0.28)';
+  ctx.strokeStyle = 'rgba(180, 200, 215, 0.25)';
+  ctx.lineWidth = 0.6;
+  for (let i = 0; i < EXPANDED_CITY_BLOCKS.length; i += 1) {
+    const b = EXPANDED_CITY_BLOCKS[i];
+    const bx = toPxX(b.x - b.w * 0.5);
+    const by = toPxY(b.z - b.d * 0.5);
+    const bw = toPxX(b.x + b.w * 0.5) - bx;
+    const bh = toPxY(b.z + b.d * 0.5) - by;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeRect(bx, by, bw, bh);
+  }
 
+  ctx.font = '700 7px ui-monospace, monospace';
   for (let i = 0; i < TOWN_ZONES.length; i += 1) {
     const z = TOWN_ZONES[i];
     const rx = toPxX(z.minX);
@@ -86,22 +111,34 @@ export function drawTownZonesFullMap(
     ctx.lineWidth = 1.25;
     ctx.strokeRect(rx, ry, rw, rh);
 
-    const lbl = z.id === 'office' ? `OFFICE (${officeOpen ? 'OPEN' : 'CLOSED'})` : z.shortLabel;
     ctx.fillStyle = z.id === 'office' ? (officeOpen ? '#7cf2cb' : '#ffa6a3') : z.color;
-    ctx.fillText(lbl, rx + rw * 0.5, ry + 3);
+    if (z.id === 'houses') {
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText('HOUSES', rx - 3, ry + rh * 0.5);
+    } else if (z.id === 'office') {
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(officeOpen ? 'OFFICE' : 'OFF (CL)', rx + rw + 3, ry + rh - 8);
+    } else if (z.id === 'market') {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('MARKET', rx + rw * 0.5, ry - 2);
+    } else {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('PARK', rx + rw * 0.5, ry + rh + 2);
+    }
   }
 
-  // Dedicated CAFETERIA badge on Full Tactical Map
+  // Compact CAFE marker tucked neatly beside Market square
   const cpx = toPxX(CAFETERIA_X);
   const cpy = toPxY(CAFETERIA_Z);
   ctx.fillStyle = cafeteriaOpen ? '#38d39f' : '#d96b38';
   ctx.strokeStyle = '#121820';
-  ctx.lineWidth = 1.1;
-  ctx.fillRect(cpx - 4.5, cpy - 4.5, 9, 9);
-  ctx.strokeRect(cpx - 4.5, cpy - 4.5, 9, 9);
-  ctx.font = '700 7.5px ui-monospace, monospace';
+  ctx.lineWidth = 1;
+  ctx.fillRect(cpx - 3.5, cpy - 3.5, 7, 7);
+  ctx.strokeRect(cpx - 3.5, cpy - 3.5, 7, 7);
+  ctx.font = '700 6.5px ui-monospace, monospace';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillStyle = cafeteriaOpen ? '#9cf5d6' : '#ffd2a6';
-  ctx.fillText(cafeteriaOpen ? 'CAFE (OPEN)' : 'CAFETERIA', cpx, cpy + 7);
+  ctx.fillText('CAFE', cpx + 6, cpy);
 }
 
 export function drawNpcBlipsFullMap(

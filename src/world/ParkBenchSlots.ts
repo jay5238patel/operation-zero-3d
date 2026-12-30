@@ -31,7 +31,7 @@ export const PARK_BENCH_SLOTS: ReadonlyArray<ParkBenchSeatSlot> = PARK_BENCHES.f
   ];
 });
 
-/** Deterministic unique slot index per NPC id so up to 8 park visitors never share the same seat. */
+/** Strictly one NPC per bench seat slot (8 unique seats total). */
 const NPC_SEAT_INDEX: Record<string, number> = {
   npc_arjun: 0,
   npc_priya: 1,
@@ -41,12 +41,32 @@ const NPC_SEAT_INDEX: Record<string, number> = {
   npc_meena: 5,
   npc_rohan: 6,
   npc_suresh: 7,
-  npc_fatima: 3,
-  npc_ravi: 2,
-  npc_kabir: 7,
 };
+
+/** Unique standing park spots for NPCs beyond the 8 bench seats so zero NPCs ever share a bench slot. */
+const NPC_PARK_STAND_SPOTS: Record<string, { x: number; z: number; facingYaw: number }> = {
+  npc_fatima: { x: -9.8, z: 31.8, facingYaw: Math.PI * 0.5 },
+  npc_ravi: { x: 0.0, z: 27.6, facingYaw: 0 },
+  npc_kabir: { x: 9.8, z: 31.8, facingYaw: -Math.PI * 0.5 },
+};
+
+export interface ParkSpotAssignment {
+  readonly x: number;
+  readonly z: number;
+  readonly facingYaw: number;
+  readonly isSeated: boolean;
+}
 
 export function getBenchSeatForNpc(npcId: string, fallbackSlot: number): ParkBenchSeatSlot {
   const idx = NPC_SEAT_INDEX[npcId] ?? fallbackSlot;
   return PARK_BENCH_SLOTS[((idx % PARK_BENCH_SLOTS.length) + PARK_BENCH_SLOTS.length) % PARK_BENCH_SLOTS.length];
 }
+
+export function getParkSpotForNpc(npcId: string, fallbackSlot: number): ParkSpotAssignment {
+  const stand = NPC_PARK_STAND_SPOTS[npcId];
+  if (stand) return { x: stand.x, z: stand.z, facingYaw: stand.facingYaw, isSeated: false };
+  const idx = NPC_SEAT_INDEX[npcId] ?? fallbackSlot;
+  const seat = PARK_BENCH_SLOTS[((idx % PARK_BENCH_SLOTS.length) + PARK_BENCH_SLOTS.length) % PARK_BENCH_SLOTS.length];
+  return { x: seat.x, z: seat.z, facingYaw: seat.facingYaw, isSeated: true };
+}
+

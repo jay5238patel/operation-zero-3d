@@ -113,11 +113,11 @@ export class VehicleController {
       this.hint('Stop vehicle (0 km/h) to exit', true);
       return false;
     }
-    e.speed = 0; e.braking = false; e.engineOn = false; e.handbrake = true; e.gear = 'P'; e.driveTier = 1;
+    e.speed = 0; e.braking = false; e.engineOn = false; e.handbrake = true; e.gear = 'P'; e.driveTier = 1; e.lightsOn = false;
     this.audio.playIgnition(false);
     placePlayerBesideVehicle(e, playerPos, this.obstacles, this.circles, this.worldDynBoxes, this.dynamicColliders);
     e.collider.active = true; updateVehicleColliderBox(e); this.activeEntity = null;
-    this.onNotice?.('Parked · Engine OFF · Handbrake ON', false);
+    this.onNotice?.('Parked · Engine & Lights OFF · Handbrake ON', false);
     return true;
   }
 

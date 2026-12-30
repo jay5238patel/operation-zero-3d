@@ -197,8 +197,8 @@ export function updateZoneSignsVisibility(
     const visible = alpha > 0.02;
     for (let m = 0; m < entry.materials.length; m += 1) {
       const mat = entry.materials[m];
-      mat.opacity = alpha;
-      mat.visible = visible;
+      if (Math.abs(mat.opacity - alpha) > 0.015) mat.opacity = alpha;
+      if (mat.visible !== visible) mat.visible = visible;
     }
   }
 }

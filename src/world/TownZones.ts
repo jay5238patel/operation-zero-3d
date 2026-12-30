@@ -120,9 +120,9 @@ export function getHouseBedSpot(homeIndex: number, bedSlot: number): BedSleepSpo
 export function getHouseRelaxSpot(homeIndex: number, slot: number): ZonePoint {
   const h = HOUSE_SLOTS[((homeIndex % HOUSE_SLOTS.length) + HOUSE_SLOTS.length) % HOUSE_SLOTS.length];
   const s = slot % 3;
-  if (s === 0) return { x: h.x + 0.55, z: h.z - 0.75 };
-  if (s === 1) return { x: h.x + 0.55, z: h.z + 0.65 };
-  return { x: h.x - 0.25, z: h.z - 0.1 };
+  if (s === 0) return { x: h.x + 0.72, z: h.z - 1.1 };
+  if (s === 1) return { x: h.x + 0.72, z: h.z + 0.85 };
+  return { x: h.x - 0.48, z: h.z - 0.15 };
 }
 
 export function findHouseIndexAt(x: number, z: number): number {
@@ -193,14 +193,19 @@ export const MARKET_VENDOR_WAYPOINTS: ReadonlyArray<ZonePoint & { facingYaw: num
   { x: 4.5, z: -38.35, facingYaw: 0 },   // Suresh — Stall 2
 ];
 
-/** Customer / stroller spots in front of market stalls on the plaza side (+Z). */
+/** 11 unique non-overlapping plaza spots in Market Square (each >= 2.1m apart, clear of stalls & cafeteria tables). */
 export const MARKET_WAYPOINTS: ReadonlyArray<ZonePoint & { facingYaw?: number }> = [
-  { x: -13, z: -33.2, facingYaw: Math.PI },
-  { x: -4.5, z: -33.2, facingYaw: Math.PI },
-  { x: 4.5, z: -33.2, facingYaw: Math.PI },
-  { x: 13, z: -33.4, facingYaw: Math.PI },
-  { x: -8.5, z: -27.2 },
-  { x: 4.5, z: -27.2 },
+  { x: -14.2, z: -33.2, facingYaw: Math.PI },
+  { x: -11.6, z: -33.2, facingYaw: Math.PI },
+  { x: -5.8, z: -33.2, facingYaw: Math.PI },
+  { x: -3.1, z: -33.2, facingYaw: Math.PI },
+  { x: 3.1, z: -33.2, facingYaw: Math.PI },
+  { x: 5.9, z: -33.2, facingYaw: Math.PI },
+  { x: 12.6, z: -34.2, facingYaw: Math.PI },
+  { x: -12.0, z: -28.0, facingYaw: Math.PI * 0.2 },
+  { x: -7.5, z: -27.0, facingYaw: 0 },
+  { x: -2.0, z: -27.5, facingYaw: -Math.PI * 0.15 },
+  { x: 4.5, z: -27.2, facingYaw: 0 },
 ];
 
 /** Clear benches/paths inside Public Park (offset away from bench seats and fountain rim). */

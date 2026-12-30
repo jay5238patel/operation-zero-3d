@@ -117,7 +117,6 @@ export class ResidentialInteriorsBuilder {
     const cot = new THREE.Mesh(a.cotMatGeo, a.sheetMat);
     cot.name = `House${houseIndex}_CotSE`;
     cot.position.set(cotX, fy + 0.07, cotZ);
-    cot.receiveShadow = true;
     const cotBlanket = new THREE.Mesh(a.cotBlanketGeo, blanketMat);
     cotBlanket.position.set(cotX + 0.34, fy + 0.15, cotZ);
     const cotPillow = new THREE.Mesh(a.cotPillowGeo, a.pillowMat);
@@ -129,7 +128,6 @@ export class ResidentialInteriorsBuilder {
     const table = new THREE.Mesh(a.tableGeo, a.tableMat);
     table.name = `House${houseIndex}_Table`;
     table.position.set(hx - 2.38, fy + 0.37, hz);
-    table.receiveShadow = true;
     const chair = new THREE.Mesh(a.chairGeo, a.chairMat);
     chair.name = `House${houseIndex}_Chair`;
     chair.position.set(hx - 1.62, fy + 0.22, hz);
@@ -152,7 +150,6 @@ export class ResidentialInteriorsBuilder {
     const frame = new THREE.Mesh(a.bedFrameGeo, a.bedFrameMat);
     frame.name = name;
     frame.position.set(cx, fy + 0.2, cz);
-    frame.receiveShadow = true;
     ctx.colliderGroup.add(frame);
 
     const mattress = new THREE.Mesh(a.mattressGeo, a.sheetMat);
@@ -179,56 +176,44 @@ export interface HouseShellAssets {
 
 export function createHouseShellAssets(disposables: Disposable[]): HouseShellAssets {
   const assets: HouseShellAssets = {
-    trimMat: new THREE.MeshLambertMaterial({ color: 0xe6dfd3 }),
-    doorMat: new THREE.MeshLambertMaterial({ color: 0x5c3a26 }),
+    trimMat: new THREE.MeshLambertMaterial({ color: 0xe6dfd3, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }),
+    doorMat: new THREE.MeshLambertMaterial({ color: 0x5c3a26, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }),
     knobMat: new THREE.MeshLambertMaterial({ color: 0xf0c96d }),
     winFrameGeo: new THREE.BoxGeometry(0.14, 1.18, 1.28),
     winGlassGeo: new THREE.PlaneGeometry(1.06, 0.96),
     roofGeo: new THREE.ConeGeometry(5.65, 2.55, 4),
     awningGeo: new THREE.BoxGeometry(1.18, 0.12, 2.45),
-    doorGeo: new THREE.BoxGeometry(0.11, 2.33, 1.62),
-    handleGeo: new THREE.BoxGeometry(0.22, 0.08, 0.18),
+    doorGeo: new THREE.BoxGeometry(0.16, 2.44, 1.68),
+    handleGeo: new THREE.BoxGeometry(0.24, 0.08, 0.18),
   };
   disposables.push(...Object.values(assets));
   return assets;
 }
 
 export function buildHouseShellWallsAndDoor(
-  cGroup: THREE.Group,
-  vGroup: THREE.Group,
-  disposables: Disposable[],
-  shell: HouseShellAssets,
-  windowGlowMat: THREE.Material,
-  stuccoTex: THREE.CanvasTexture,
-  roofTex: THREE.CanvasTexture,
-  index: number,
-  hx: number,
-  hz: number,
-  wallColor: number,
-  roofColor: number,
-  addWall: (
-    group: THREE.Group, d: Disposable[], name: string,
-    w: number, h: number, dp: number, x: number, y: number, z: number, mat: THREE.Material,
-  ) => void,
+  cGroup: THREE.Group, vGroup: THREE.Group, disposables: Disposable[],
+  shell: HouseShellAssets, windowGlowMat: THREE.Material,
+  stuccoTex: THREE.CanvasTexture, roofTex: THREE.CanvasTexture,
+  index: number, hx: number, hz: number, wallColor: number, roofColor: number,
+  addWall: (g: THREE.Group, d: Disposable[], n: string, w: number, h: number, dp: number, x: number, y: number, z: number, m: THREE.Material) => void,
 ): THREE.Group {
-  const wallMat = new THREE.MeshLambertMaterial({ map: stuccoTex, color: wallColor });
-  const roofMat = new THREE.MeshLambertMaterial({ map: roofTex, color: roofColor });
+  const wallMat = new THREE.MeshLambertMaterial({ map: stuccoTex, color: wallColor, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+  const roofMat = new THREE.MeshLambertMaterial({ map: roofTex, color: roofColor, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
   disposables.push(wallMat, roofMat);
 
-  const t = 0.28;
-  const h = 4.2;
+  const t = 0.28, h = 4.2;
   addWall(cGroup, disposables, `House${index}_Back`, t, h, 6.4, hx - 3.3 + t * 0.5, h * 0.5, hz, wallMat);
   addWall(cGroup, disposables, `House${index}_North`, 6.6, h, t, hx, h * 0.5, hz - 3.2 + t * 0.5, wallMat);
   addWall(cGroup, disposables, `House${index}_South`, 6.6, h, t, hx, h * 0.5, hz + 3.2 - t * 0.5, wallMat);
-  addWall(cGroup, disposables, `House${index}_FrontN`, t, h, 2.375, hx + 3.3 - t * 0.5, h * 0.5, hz - 2.0125, wallMat);
-  addWall(cGroup, disposables, `House${index}_FrontS`, t, h, 2.375, hx + 3.3 - t * 0.5, h * 0.5, hz + 2.0125, wallMat);
-  addWall(cGroup, disposables, `House${index}_Lintel`, t, 1.75, 1.65, hx + 3.3 - t * 0.5, 3.325, hz, wallMat);
-  addWall(cGroup, disposables, `House${index}_Ceiling`, 6.6, 0.22, 6.4, hx, 4.26, hz, shell.trimMat);
+  addWall(cGroup, disposables, `House${index}_FrontN`, t, h, 2.385, hx + 3.3 - t * 0.5, h * 0.5, hz - 2.008, wallMat);
+  addWall(cGroup, disposables, `House${index}_FrontS`, t, h, 2.385, hx + 3.3 - t * 0.5, h * 0.5, hz + 2.008, wallMat);
+  addWall(cGroup, disposables, `House${index}_Lintel`, t, 1.82, 1.68, hx + 3.3 - t * 0.5, 3.29, hz, wallMat);
+  addWall(cGroup, disposables, `House${index}_Ceiling`, 6.68, 0.24, 6.48, hx, 4.26, hz, shell.trimMat);
 
   const roof = new THREE.Mesh(shell.roofGeo, roofMat);
-  roof.position.set(hx, 5.58, hz); roof.rotation.y = Math.PI / 4; roof.castShadow = true;
+  roof.position.set(hx, 5.58, hz); roof.rotation.y = Math.PI / 4; roof.castShadow = true; roof.receiveShadow = true;
   const canopy = new THREE.Mesh(shell.awningGeo, roofMat);
-  canopy.position.set(hx + 3.85, 2.75, hz); canopy.rotation.z = -0.12;
+  canopy.position.set(hx + 3.85, 2.75, hz); canopy.rotation.z = -0.12; canopy.castShadow = true; canopy.receiveShadow = true;
   vGroup.add(roof, canopy);
 
   for (const dz of [-1.85, 1.85]) {
@@ -238,9 +223,13 @@ export function buildHouseShellWallsAndDoor(
   }
 
   const pivot = new THREE.Group();
-  pivot.position.set(hx + 3.16, 0.094, hz - 0.825);
-  const doorMesh = new THREE.Mesh(shell.doorGeo, shell.doorMat); doorMesh.position.set(0, 1.165, 0.81);
-  const handle = new THREE.Mesh(shell.handleGeo, shell.knobMat); handle.position.set(0, 0.96, 1.42);
+  pivot.position.set(hx + 3.16, 0.06, hz - 0.825);
+  const doorMesh = new THREE.Mesh(shell.doorGeo, shell.doorMat);
+  doorMesh.position.set(0, 1.21, 0.825);
+  doorMesh.castShadow = true;
+  doorMesh.receiveShadow = true;
+  const handle = new THREE.Mesh(shell.handleGeo, shell.knobMat);
+  handle.position.set(0, 0.99, 1.44);
   pivot.add(doorMesh, handle);
   vGroup.add(pivot);
   return pivot;

@@ -156,16 +156,16 @@ export class FullMapOverlay {
     ctx.fillStyle = '#0f1820';
     ctx.fillRect(0, 0, size, size);
 
-    const worldCX = 16;
-    const worldCZ = 15;
-    const halfSpan = 122;
+    const worldCX = 2;
+    const worldCZ = 8;
+    const halfSpan = 178;
     const scale = size / (halfSpan * 2);
     const toPxX = (wx: number): number => size * 0.5 + (wx - worldCX) * scale;
     const toPxY = (wz: number): number => size * 0.5 + (wz - worldCZ) * scale;
 
     ctx.strokeStyle = 'rgba(180, 210, 225, 0.09)';
     ctx.lineWidth = 1;
-    for (let g = -96; g <= 128; g += 24) {
+    for (let g = -160; g <= 180; g += 40) {
       const gx = toPxX(g); const gz = toPxY(g);
       ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, size); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, gz); ctx.lineTo(size, gz); ctx.stroke();

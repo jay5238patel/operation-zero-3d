@@ -3,7 +3,7 @@ import { createDefaultHudLayout, HUD_CONTROL_DEFS } from './HudLayoutDefaults';
 export type ControlProfileId = 'onFoot' | 'hud' | 'car' | 'aeroplane';
 export type LayoutOrientation = 'portrait' | 'landscape';
 
-export type OnFootControlId = 'joystick' | 'aim' | 'sprint' | 'jump' | 'crouch' | 'prone' | 'use';
+export type OnFootControlId = 'joystick' | 'aim' | 'punch' | 'sprint' | 'jump' | 'crouch' | 'prone' | 'use';
 export type CarControlId = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'handbrake' | 'horn' | 'lights' | 'exit';
 export type AeroplaneControlId = 'flightStick' | 'throttle' | 'yawLeft' | 'yawRight' | 'flaps' | 'gear' | 'lights' | 'exit';
 
@@ -55,6 +55,7 @@ export const PROFILE_CONTROL_DEFS: Record<ControlProfileId, ReadonlyArray<Contro
   onFoot: [
     { id: 'joystick', label: 'Move', icon: 'joystick', shape: 'joystick', w: 112, h: 112 },
     { id: 'aim', label: 'Aim', icon: 'aim', shape: 'circle', w: 50, h: 50 },
+    { id: 'punch', label: 'Punch', icon: 'punch', shape: 'circle', w: 54, h: 54 },
     { id: 'sprint', label: 'Sprint', icon: 'sprint', shape: 'circle', w: 50, h: 50 },
     { id: 'jump', label: 'Jump', icon: 'jump', shape: 'circle', w: 50, h: 50 },
     { id: 'crouch', label: 'Crouch', icon: 'crouch', shape: 'circle', w: 50, h: 50 },
@@ -93,8 +94,9 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
     return {
       onFoot: {
         joystick: p(18, 76, 1, 0.94),
-        use: p(46, 66.5, 1, 0.96),
+        use: p(56, 60.5, 1, 0.96),
         aim: p(61, 74, 1, 0.94),
+        punch: p(59, 83, 1, 0.96),
         sprint: p(76, 74, 1, 0.94),
         jump: p(91, 74, 1, 0.96),
         prone: p(76, 82, 1, 0.94),
@@ -125,6 +127,7 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
       joystick: p(10.5, 74, 1, 0.94),
       use: p(67.5, 52, 1, 0.96),
       aim: p(76.5, 66, 1, 0.94),
+      punch: p(76.5, 83, 1, 0.96),
       sprint: p(84.5, 66, 1, 0.94),
       jump: p(92.5, 66, 1, 0.96),
       prone: p(84.5, 83, 1, 0.94),

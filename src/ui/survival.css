@@ -213,6 +213,10 @@
 .oz-use-btn.oz-hud-placed:active { transform: translate(-50%, -50%) scale(calc(var(--oz-scale, 1) * 0.94)); }
 .oz-use-btn--locked:active { background: rgba(239, 83, 80, 0.28); }
 
+.oz-switch-panel {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 108px);
+}
+
 .oz-surv-overlay {
   position: fixed;
   inset: 0;
@@ -336,9 +340,14 @@
     bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
     left: 50%;
     right: auto;
-    min-width: 118px;
-    font-size: 9.8px;
-    padding: 6px 12px;
+    min-width: 112px;
+    max-width: 176px;
+    font-size: 9.6px;
+    padding: 6px 11px;
+  }
+
+  .oz-switch-panel {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 390px);
   }
 
   .oz-surv-toast {

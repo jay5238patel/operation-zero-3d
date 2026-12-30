@@ -30,6 +30,8 @@ export class PlayerModel {
   private hipY = STAND_HIP_Y;
   private bodyPitch = 0;
   private headPitch = 0;
+  private punchProgress = 0;
+  private punchHand: 'right' | 'left' = 'right';
 
   constructor() {
     this.group.name = 'PlayerModel';
@@ -38,6 +40,11 @@ export class PlayerModel {
       return res;
     });
     this.rig.bodyRig.position.y = STAND_HIP_Y;
+  }
+
+  public setPunchState(progress: number, hand: 'right' | 'left'): void {
+    this.punchProgress = progress;
+    this.punchHand = hand;
   }
 
   public update(deltaSeconds: number, state: PlayerModelState): void {
@@ -131,22 +138,41 @@ export class PlayerModel {
       elbowL = 0.66;
     }
 
+    let bodyYaw = 0;
+    if (this.punchProgress > 0 && state.stance !== 'prone' && state.stance !== 'sit') {
+      const punch = Math.sin(Math.min(1, this.punchProgress) * Math.PI);
+      if (this.punchHand === 'right') {
+        armR = 1.56 * punch + armR * (1 - punch);
+        elbowR = 0.12 * punch + elbowR * (1 - punch);
+        armL = 0.85 * punch + armL * (1 - punch);
+        elbowL = 1.15 * punch + elbowL * (1 - punch);
+        bodyYaw = 0.34 * punch;
+      } else {
+        armL = 1.56 * punch + armL * (1 - punch);
+        elbowL = 0.12 * punch + elbowL * (1 - punch);
+        armR = 0.85 * punch + armR * (1 - punch);
+        elbowR = 1.15 * punch + elbowR * (1 - punch);
+        bodyYaw = -0.34 * punch;
+      }
+      targetBodyPitch -= 0.14 * punch;
+    }
+
     this.hipY = THREE.MathUtils.lerp(this.hipY, targetHipY, blend);
     this.bodyPitch = THREE.MathUtils.lerp(this.bodyPitch, targetBodyPitch, blend);
     this.headPitch = THREE.MathUtils.lerp(this.headPitch, targetHeadPitch, blend);
 
     const r = this.rig;
     r.bodyRig.position.y = this.hipY;
-    r.bodyRig.rotation.set(this.bodyPitch, 0, 0);
+    r.bodyRig.rotation.set(this.bodyPitch, bodyYaw, 0);
     r.headPivot.rotation.x = this.headPitch;
     r.leftLeg.rotation.x = THREE.MathUtils.lerp(r.leftLeg.rotation.x, legL, limbBlend);
     r.rightLeg.rotation.x = THREE.MathUtils.lerp(r.rightLeg.rotation.x, legR, limbBlend);
     r.leftShin.rotation.x = THREE.MathUtils.lerp(r.leftShin.rotation.x, -kneeL, limbBlend);
     r.rightShin.rotation.x = THREE.MathUtils.lerp(r.rightShin.rotation.x, -kneeR, limbBlend);
-    r.leftArm.rotation.x = THREE.MathUtils.lerp(r.leftArm.rotation.x, armL, limbBlend);
-    r.rightArm.rotation.x = THREE.MathUtils.lerp(r.rightArm.rotation.x, armR, limbBlend);
-    r.leftForearm.rotation.x = THREE.MathUtils.lerp(r.leftForearm.rotation.x, elbowL, limbBlend);
-    r.rightForearm.rotation.x = THREE.MathUtils.lerp(r.rightForearm.rotation.x, elbowR, limbBlend);
+    r.leftArm.rotation.x = THREE.MathUtils.lerp(r.leftArm.rotation.x, armL, this.punchProgress > 0 ? 0.55 : limbBlend);
+    r.rightArm.rotation.x = THREE.MathUtils.lerp(r.rightArm.rotation.x, armR, this.punchProgress > 0 ? 0.55 : limbBlend);
+    r.leftForearm.rotation.x = THREE.MathUtils.lerp(r.leftForearm.rotation.x, elbowL, this.punchProgress > 0 ? 0.55 : limbBlend);
+    r.rightForearm.rotation.x = THREE.MathUtils.lerp(r.rightForearm.rotation.x, elbowR, this.punchProgress > 0 ? 0.55 : limbBlend);
   }
 
   public dispose(): void {

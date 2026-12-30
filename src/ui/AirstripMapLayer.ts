@@ -114,14 +114,20 @@ function drawStripGeometry(
 
   if (labels) {
     ctx.fillStyle = '#6cf0c2';
-    ctx.font = '700 8px ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('FLIGHT SCHOOL · HANGAR', toX(a.hangarCenterX), toY(a.hangarCenterZ) - 9);
+    ctx.font = '700 7.2px ui-monospace, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('FLIGHT SCHOOL', toX(a.hangarCenterX - a.hangarWidth * 0.5) - 3, toY(a.hangarCenterZ) + 4);
     ctx.fillStyle = '#eef5fa';
-    ctx.fillText('09', toX(a.threshold09X), toY(a.runwayCenterZ) + 12);
-    ctx.fillText('27', toX(a.threshold27X), toY(a.runwayCenterZ) + 12);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+    ctx.fillText('09', toX(a.runwayMinX) - 3, toY(a.runwayCenterZ));
+    ctx.textAlign = 'left';
+    ctx.fillText('27', toX(a.runwayMaxX) + 3, toY(a.runwayCenterZ));
     ctx.fillStyle = '#ffe399';
-    ctx.fillText('RUNWAY 09/27 (200m)', toX(a.runwayCenterX), toY(a.runwayMaxZ) + 10);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('RUNWAY 09/27 (200m)', toX(a.runwayCenterX), toY(a.runwayMaxZ) + 4);
   }
   ctx.restore();
 }

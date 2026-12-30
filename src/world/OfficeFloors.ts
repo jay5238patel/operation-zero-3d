@@ -23,14 +23,14 @@ import type { Disposable } from './TownSignHelper';
 
 function box(
   group: THREE.Group, disposables: Disposable[], name: string,
-  w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, cast = false,
+  w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, cast = false, recv = cast,
 ): THREE.Mesh {
   const geo = new THREE.BoxGeometry(w, h, d);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = name;
   mesh.position.set(x, y, z);
   mesh.castShadow = cast;
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = recv;
   group.add(mesh);
   disposables.push(geo);
   return mesh;

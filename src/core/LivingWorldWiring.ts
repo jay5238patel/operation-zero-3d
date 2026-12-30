@@ -107,6 +107,7 @@ export class LivingWorldWiring {
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
     this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
+    this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
     this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
     this.spyWatch.refresh(true);
   }
@@ -115,17 +116,18 @@ export class LivingWorldWiring {
     this.clock.update(deltaSeconds);
     const snap = this.clock.getSnapshot();
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
+    this.district.enterables.update(
+      deltaSeconds, playerState.position, snap.officeOpen,
+      this.npcs.isOfficeNpcNearDoor(), (dx, dz) => this.npcs.isNpcNearDoor(dx, dz),
+      this.atmosphere.nightGlow,
+    );
+    this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
     this.atmosphere.applyPhase(snap.phase, 1 - Math.exp(-3.2 * dt));
     this.atmosphere.followPlayer(playerState.position);
     this.atmosphere.followCamera(camera);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
-    this.district.enterables.update(
-      deltaSeconds, playerState.position, snap.officeOpen,
-      this.npcs.isOfficeNpcNearDoor(), (dx, dz) => this.npcs.isNpcNearDoor(dx, dz),
-      this.atmosphere.nightGlow,
-    );
     this.district.updateSigns(camera);
     this.npcs.update(deltaSeconds, snap, playerState, this.district.enterables.dynamicColliders);
     this.spyWatch.refresh(false);
@@ -133,12 +135,13 @@ export class LivingWorldWiring {
 
   public syncStatic(playerState: PlayerState, camera?: THREE.PerspectiveCamera): void {
     const snap = this.clock.getSnapshot();
+    this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
+    this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
     this.atmosphere.applyPhase(snap.phase, 1);
     this.atmosphere.followPlayer(playerState.position);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
-    this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
     if (camera) {
       this.atmosphere.followCamera(camera);
       this.district.updateSigns(camera);

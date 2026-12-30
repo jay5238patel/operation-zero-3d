@@ -28,6 +28,7 @@ export interface NPCEntity {
   moving: boolean;
   sleepingPose: boolean;
   seatedPose: boolean;
+  staggerTimer?: number;
 }
 
 const YARD_CLAMP = 46;
@@ -201,6 +202,12 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
     shinTargetL = 1.44; shinTargetR = 1.44;
     armTargetL = -0.34; armTargetR = -0.34;
     rig.shadow.visible = false;
+  } else if ((e.staggerTimer ?? 0) > 0) {
+    rig.shadow.visible = true;
+    bodyY = STAND_Y - 0.03;
+    bodyPitch = -0.22;
+    armTargetL = -0.85; armTargetR = -0.78;
+    legTargetL = 0.14; legTargetR = -0.14;
   } else if (e.moving) {
     rig.shadow.visible = true;
     e.walkPhase += dt * 7.8 * Math.min(speedScale, 1.8);

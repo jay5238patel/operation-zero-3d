@@ -1,5 +1,5 @@
 import { CAFETERIA_VENDOR_SPOT } from '../world/MarketCafeteria';
-import { getBenchSeatForNpc } from '../world/ParkBenchSlots';
+import { getParkSpotForNpc } from '../world/ParkBenchSlots';
 import {
   getHouseBedSpot,
   getHouseRelaxSpot,
@@ -25,6 +25,7 @@ export interface NPCRoutineTarget {
 }
 
 const RESIDENT_SLOTS = new Map<string, number>();
+const MARKET_INDEX_BY_ID = new Map<string, number>();
 {
   const perHouse = new Map<number, number>();
   for (let i = 0; i < NPC_ROSTER.length; i += 1) {
@@ -32,6 +33,7 @@ const RESIDENT_SLOTS = new Map<string, number>();
     const slot = perHouse.get(d.homeIndex) ?? 0;
     RESIDENT_SLOTS.set(d.id, slot);
     perHouse.set(d.homeIndex, slot + 1);
+    MARKET_INDEX_BY_ID.set(d.id, i);
   }
 }
 
@@ -180,9 +182,9 @@ function pickWork(def: NPCDef, waitingOutside: boolean): { zone: TownZoneId; pt:
 }
 
 function pickMarket(def: NPCDef): ZonePoint & { facingYaw?: number } {
-  return MARKET_WAYPOINTS[def.marketSlot % MARKET_WAYPOINTS.length];
+  const idx = MARKET_INDEX_BY_ID.get(def.id) ?? def.marketSlot;
+  return MARKET_WAYPOINTS[idx % MARKET_WAYPOINTS.length];
 }
 function pickPark(def: NPCDef): ZonePoint & { facingYaw: number; isSeated: boolean } {
-  const seat = getBenchSeatForNpc(def.id, def.parkSlot);
-  return { x: seat.x, z: seat.z, facingYaw: seat.facingYaw, isSeated: true };
+  return getParkSpotForNpc(def.id, def.parkSlot);
 }

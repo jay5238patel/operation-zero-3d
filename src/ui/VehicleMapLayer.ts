@@ -151,19 +151,17 @@ export function drawVehiclesFullMap(
   ctx.strokeStyle = '#f5b942';
   ctx.lineWidth = 1.25;
   ctx.strokeRect(rx, ry, rw, rh);
-  ctx.font = '700 7.5px ui-monospace, monospace';
+  ctx.font = '700 6.5px ui-monospace, monospace';
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
+  ctx.textBaseline = 'bottom';
   ctx.fillStyle = '#ffd67a';
-  ctx.fillText('YARD', rx + rw * 0.5, ry - 9);
+  ctx.fillText('YARD', rx + rw * 0.5, ry - 2);
 
   drawTrackShape(ctx, toPxX, toPxY, scale, 0);
   ctx.fillStyle = '#6cf0c2';
-  ctx.font = '700 8.5px ui-monospace, monospace';
-  ctx.fillText('DRIVING TRACK', toPxX(DRIVING_TRACK.centerX), toPxY(DRIVING_TRACK.minZ) + 4);
-  ctx.fillStyle = '#ffd67a';
-  ctx.font = '600 6.5px ui-monospace, monospace';
-  ctx.fillText('BAYS', toPxX(TRACK_PARKING_APRON.centerX), toPxY(TRACK_PARKING_APRON.centerZ) - 3);
+  ctx.font = '700 7.2px ui-monospace, monospace';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText('DRIVING TRACK', toPxX(DRIVING_TRACK.centerX), toPxY(DRIVING_TRACK.minZ) - 2);
 
   const dsx = toPxX(DRIVING_SCHOOL_ZONE.x);
   const dsy = toPxY(DRIVING_SCHOOL_ZONE.z);
@@ -176,15 +174,16 @@ export function drawVehiclesFullMap(
   ctx.fill();
   ctx.stroke();
 
-  ctx.font = '600 6.8px sans-serif';
-  ctx.textAlign = 'center';
+  ctx.font = '600 6px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
   for (let i = 0; i < blips.length; i += 1) {
     const v = blips[i];
     const vx = toPxX(v.x);
     const vy = toPxY(v.z);
     drawVehicleChip(ctx, vx, vy, v.yaw, v.kind, true);
     ctx.fillStyle = v.kind === 'car' ? '#9be0ff' : '#ffb0ab';
-    ctx.fillText(v.kind === 'car' ? 'Car' : 'Bike', vx, vy - 11);
+    ctx.fillText(v.kind === 'car' ? 'Car' : 'Bike', vx + 6, vy + (v.kind === 'car' ? -1 : 3));
   }
 
   if (beacon) {

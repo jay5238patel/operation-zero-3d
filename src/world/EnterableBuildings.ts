@@ -38,6 +38,7 @@ export class EnterableBuildings {
   private readonly sharedHouseLight: THREE.PointLight;
   private readonly officeLight: THREE.PointLight;
   private readonly officeUpperCamBounds: InteriorRoomBounds;
+  private indoorDimFactor = 1;
   private feedbackText = '';
   private feedbackTimer = 0;
 
@@ -66,6 +67,8 @@ export class EnterableBuildings {
     };
     this.officeLight = this.buildOffice(colliderGroup, visualGroup, disposables, officeTex, windowGlowMat);
   }
+
+  public getIndoorDimFactor(): number { return this.indoorDimFactor; }
 
   public update(
     deltaSeconds: number,
@@ -108,6 +111,7 @@ export class EnterableBuildings {
       for (let s = 0; s < d.slabs.length; s += 1) {
         const slab = d.slabs[s];
         const target = d.targetOpen ? slab.openAngle : 0;
+        if (Math.abs(target - slab.currentAngle) < 0.001) continue;
         slab.currentAngle = THREE.MathUtils.lerp(slab.currentAngle, target, blend);
         if (Math.abs(target - slab.currentAngle) < 0.008) slab.currentAngle = target;
         slab.pivot.rotation.y = slab.currentAngle;
@@ -121,8 +125,13 @@ export class EnterableBuildings {
       this.sharedHouseLight.position.set(activeHouse.centerX, 3.3, activeHouse.centerZ);
       this.sharedHouseLight.intensity = 1.15 + nightGlow * 2.15;
       this.sharedHouseLight.visible = true;
+      this.indoorDimFactor = 1;
+    } else if (activeHouse) {
+      this.sharedHouseLight.visible = false;
+      this.indoorDimFactor = activeHouse.targetOpen ? 0.56 : 0.36;
     } else {
       this.sharedHouseLight.visible = false;
+      this.indoorDimFactor = 1;
     }
 
     if (insideOffice) {
@@ -199,7 +208,7 @@ export class EnterableBuildings {
       index, hx, hz, wallColor, roofColor, (g, ds, n, w, h, d, x, y, z, m) => this.addWall(g, ds, n, w, h, d, x, y, z, m),
     );
     const collider: DynamicBoxCollider = { box: new THREE.Box3(), active: true };
-    const slab: DoorSlabBinding = { pivot, collider, localCenterZ: 0.81, halfThickness: 0.06, halfLength: 0.81, minY: 0, maxY: 2.45, openAngle: Math.PI * 0.54, currentAngle: 0 };
+    const slab: DoorSlabBinding = { pivot, collider, localCenterZ: 0.825, halfThickness: 0.08, halfLength: 0.825, minY: 0, maxY: 2.48, openAngle: Math.PI * 0.54, currentAngle: 0 };
     syncDoorSlabCollider(slab);
     this.dynamicColliders.push(collider);
     this.doors.push({

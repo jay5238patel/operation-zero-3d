@@ -57,6 +57,22 @@
   justify-content: center;
 }
 
+.oz-flt-guide {
+  position: absolute;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 6.4px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: rgba(225, 242, 248, 0.62);
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.oz-flt-guide--up { top: 6px; left: 50%; transform: translateX(-50%); }
+.oz-flt-guide--dn { bottom: 6px; left: 50%; transform: translateX(-50%); color: rgba(110, 240, 192, 0.85); }
+.oz-flt-guide--lt { left: 5px; top: 50%; transform: translateY(-50%); }
+.oz-flt-guide--rt { right: 5px; top: 50%; transform: translateY(-50%); }
+
 .oz-flt-stick__knob {
   width: 44px;
   height: 44px;
@@ -65,19 +81,21 @@
   background: rgba(56, 211, 159, 0.28);
   box-shadow: 0 0 10px rgba(56, 211, 159, 0.34);
   pointer-events: none;
+  position: relative;
+  z-index: 2;
 }
 
-/* Vertical Throttle Slider */
+/* Vertical Throttle Slider with enlarged invisible touch hit area */
 .oz-flt-throttle {
   pointer-events: auto;
   touch-action: none;
-  width: 54px;
-  height: 98px;
+  width: 56px;
+  height: 100px;
   border-radius: 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.54);
-  background: rgba(14, 20, 28, 0.52);
+  border: 1.5px solid rgba(255, 255, 255, 0.56);
+  background: rgba(14, 20, 28, 0.56);
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -85,13 +103,21 @@
   padding: 5px 0;
 }
 
+.oz-flt-throttle::before {
+  content: '';
+  position: absolute;
+  inset: -8px -12px;
+  touch-action: none;
+}
+
 .oz-flt-throttle__fill {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
   height: 0%;
-  background: linear-gradient(to top, rgba(56, 211, 159, 0.45), rgba(245, 185, 66, 0.65));
+  border-radius: 10px;
+  background: linear-gradient(to top, rgba(56, 211, 159, 0.5), rgba(245, 185, 66, 0.72));
   pointer-events: none;
 }
 
@@ -102,9 +128,47 @@
   font-weight: 800;
   font-size: 8.5px;
   color: #f4f8fb;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   pointer-events: none;
 }
+
+/* One-tap Throttle Quick Buttons + Wheel Brake */
+.oz-flt-thr-btns {
+  position: fixed;
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.oz-flt-qbtn {
+  height: 28px;
+  min-width: 38px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
+  background: rgba(14, 22, 30, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #edf5fa;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.oz-flt-qbtn:active { transform: scale(0.93); }
+.oz-flt-qbtn--max { border-color: rgba(56, 211, 159, 0.85); color: #8af7d0; background: rgba(16, 46, 36, 0.82); }
+.oz-flt-qbtn--zero { border-color: rgba(245, 185, 66, 0.7); color: #ffe399; }
+.oz-flt-qbtn--brake { border-color: rgba(239, 83, 80, 0.82); color: #ffb8b5; background: rgba(52, 18, 20, 0.82); min-width: 48px; }
 
 /* Compact Flight Instruments Strip clear of HP bar, Mini-Map, and controls */
 .oz-flt-strip {
@@ -127,15 +191,7 @@
   font-family: ui-monospace, Menlo, monospace;
 }
 
-.oz-flt-chip {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #eef5fa;
-}
-
+.oz-flt-chip { display: flex; align-items: baseline; gap: 2px; font-size: 10.5px; font-weight: 800; color: #eef5fa; }
 .oz-flt-chip__k { font-size: 7.2px; color: rgba(190, 212, 228, 0.72); }
 .oz-flt-chip--ok { color: #6ef0c0; }
 .oz-flt-chip--off { color: #ff9c99; }
@@ -143,7 +199,7 @@
 
 .oz-flt-cockpit-pill {
   height: 22px;
-  padding: 0 8px;
+  padding: 0 9px;
   border-radius: 999px;
   border: 1px solid rgba(245, 185, 66, 0.72);
   background: rgba(245, 185, 66, 0.22);
@@ -151,34 +207,46 @@
   font-family: inherit;
   font-size: 8.5px;
   font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-/* Flashing Stall / Boundary Warning Banner */
+/* Flashing Stall / Boundary / Rotate Warning Banner (above FLY GUIDE z-44 and top bar z-54) */
 .oz-flt-warn {
   position: fixed;
   top: calc(max(10px, env(safe-area-inset-top)) + 104px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 45;
+  z-index: 56;
   display: none;
   padding: 5px 14px;
   border-radius: 999px;
-  background: rgba(180, 28, 28, 0.92);
+  background: rgba(180, 28, 28, 0.94);
   border: 1.5px solid #ffd5d5;
   color: #ffffff;
   font-family: ui-monospace, Menlo, monospace;
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.08em;
+  white-space: nowrap;
   box-shadow: 0 0 20px rgba(239, 83, 80, 0.7);
   animation: ozFltPulse 0.45s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
+.oz-flt-warn--rotate {
+  background: rgba(18, 96, 68, 0.95);
+  border-color: #7ef7cd;
+  color: #e9fff7;
+  box-shadow: 0 0 18px rgba(56, 211, 159, 0.75);
+}
+
 .oz-flt-warn--visible { display: block; }
-@keyframes ozFltPulse { from { opacity: 0.75; transform: translateX(-50%) scale(0.98); } to { opacity: 1; transform: translateX(-50%) scale(1.03); } }
+@keyframes ozFltPulse { from { opacity: 0.8; transform: translateX(-50%) scale(0.98); } to { opacity: 1; transform: translateX(-50%) scale(1.03); } }
 
 /* Cockpit Pre-Flight Checklist Modal */
 .oz-ck-step {
@@ -195,20 +263,25 @@
   font-weight: 700;
   cursor: pointer;
   text-align: left;
+  flex-shrink: 0;
 }
 .oz-ck-step--done { border-color: rgba(56, 211, 159, 0.65); background: rgba(56, 211, 159, 0.16); color: #a7f8da; }
 .oz-ck-step--next { border-color: #f5b942; background: rgba(245, 185, 66, 0.18); box-shadow: 0 0 12px rgba(245, 185, 66, 0.35); }
-.oz-ck-feedback { font-size: 10.5px; font-weight: 700; min-height: 16px; color: #9cefd1; text-align: center; }
+.oz-ck-feedback { font-size: 10.5px; font-weight: 700; min-height: 16px; margin-bottom: 4px; color: #9cefd1; text-align: center; flex-shrink: 0; }
 .oz-ck-feedback--err { color: #ff9c99; }
 
 @media (max-width: 480px) {
   .oz-flt-strip { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); gap: 4px; padding: 3px 7px; }
   .oz-flt-chip { font-size: 9.2px; }
-  .oz-flt-warn { top: calc(max(10px, env(safe-area-inset-top)) + 286px); }
+  .oz-flt-warn { top: calc(max(10px, env(safe-area-inset-top)) + 298px); font-size: 10px; }
+  .oz-flt-thr-btns { top: calc(max(10px, env(safe-area-inset-top)) + 410px); bottom: auto; right: max(10px, env(safe-area-inset-right)); }
+  .oz-flt-qbtn { height: 27px; min-width: 34px; padding: 0 7px; font-size: 8.6px; }
 }
 
 @media (max-height: 460px) {
   .oz-flt-strip { bottom: calc(env(safe-area-inset-bottom, 0px) + 56px); gap: 5px; padding: 3px 8px; }
   .oz-flt-chip { font-size: 9.6px; }
-  .oz-flt-warn { top: calc(max(8px, env(safe-area-inset-top)) + 98px); }
+  .oz-flt-warn { top: calc(max(8px, env(safe-area-inset-top)) + 104px); }
+  .oz-flt-thr-btns { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); }
+  .oz-ck-step { padding: 6px 9px; font-size: 11px; }
 }

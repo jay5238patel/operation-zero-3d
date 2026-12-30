@@ -128,7 +128,11 @@ export class AviationWiring {
     }
 
     const thrOverride = this.flightUI.consumeThrottleOverride();
-    if (thrOverride !== null && this.plane.isBoarded) this.plane.state.throttle = thrOverride;
+    const thrStep = this.flightUI.consumeThrottleStep();
+    if (this.plane.isBoarded) {
+      if (thrOverride !== null) this.plane.state.throttle = thrOverride;
+      else if (thrStep !== 0) this.plane.state.throttle = Math.max(0, Math.min(1, this.plane.state.throttle + thrStep));
+    }
     const input = this.flightUI.consumeInput();
     const snap = this.plane.update(safeDt, input);
     this.flightUI.update(snap, this.plane.canExitSafely);

@@ -18,6 +18,8 @@ const SVG_PATHS: Record<string, string> = {
   aim: '<circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8"/>'
     + '<path d="M12 2.2v4.6M12 17.2v4.6M2.2 12h4.6M17.2 12h4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
     + '<circle cx="12" cy="12" r="1.6"/>',
+  punch: '<path d="M6.2 9.4a1.7 1.7 0 0 1 3.4 0v1.1h.6V8a1.7 1.7 0 0 1 3.4 0v2.5h.6V8.6a1.7 1.7 0 0 1 3.4 0v2.3h.5V9.9a1.5 1.5 0 0 1 3 0v5.1c0 3.3-2.6 5.8-6.4 5.8H11c-2.9 0-5.1-1.9-5.8-4.5l-.8-3.4a1.6 1.6 0 0 1 1.8-1.9Z"/>'
+    + '<path d="M5.5 13.8h10.2" stroke="#101820" stroke-width="1.1" stroke-linecap="round" opacity=".45"/>',
   use: '<path d="M9.5 4.2a1.2 1.2 0 0 1 2.4 0v6h.7V3.2a1.2 1.2 0 0 1 2.4 0v7h.7V4.9a1.2 1.2 0 0 1 2.4 0v8.6c0 4-2.5 6.8-6.4 6.8-2.8 0-5.1-1.7-6.3-4.6l-1.5-3.6a1.3 1.3 0 0 1 2.3-1.2l1.2 2V6.2a1.2 1.2 0 0 1 2.1-.7v4.7h.7v-6Z"/>',
   map: '<path d="M3.5 5.8 9 3.6l6 2.2 5.5-2.2v14.6L15 20.4l-6-2.2-5.5 2.2V5.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'
     + '<path d="M9 3.6v14.6M15 5.8v14.6" stroke="currentColor" stroke-width="1.6"/>',

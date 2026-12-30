@@ -195,25 +195,22 @@ export class SurvivalSystem {
     return { ok: true, message };
   }
 
+  public drainStamina(amount: number): void {
+    this.store.data.survival.stamina = clampPct(this.store.data.survival.stamina - Math.max(0, amount));
+    this.needsPersist = true; this.syncSnapshot(); this.emitHud();
+  }
+
+  public showTransientFeedback(message: string, isWarn: boolean): void { this.setFeedback(message, isWarn); }
+
   public resetTransientState(): void {
-    this.carryingCrate = false;
-    this.illnessSeconds = 0;
-    this.feedbackText = '';
-    this.feedbackIsWarn = false;
-    this.feedbackTimer = 0;
-    this.needsPersist = false;
-    this.dirtyElapsed = 0;
-    this.syncSnapshot();
-    this.emitHud();
+    this.carryingCrate = false; this.illnessSeconds = 0; this.feedbackText = ''; this.feedbackIsWarn = false;
+    this.feedbackTimer = 0; this.needsPersist = false; this.dirtyElapsed = 0; this.syncSnapshot(); this.emitHud();
   }
 
   public dispose(): void { this.unsubscribeStore(); this.listeners.clear(); }
 
   private persistAction(message: string, isWarn: boolean): void {
-    this.needsPersist = false;
-    this.dirtyElapsed = 0;
-    this.setFeedback(message, isWarn);
-    void this.store.saveNow();
+    this.needsPersist = false; this.dirtyElapsed = 0; this.setFeedback(message, isWarn); void this.store.saveNow();
   }
 
   private setFeedback(message: string, isWarn: boolean): void {

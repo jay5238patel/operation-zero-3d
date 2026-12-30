@@ -51,7 +51,7 @@ export function resolveAntialias(quality: GraphicsQuality): boolean {
   return quality !== 'smooth';
 }
 
-/** Uses fast BasicShadowMap for Smooth 60FPS and PCFSoftShadowMap for Balanced/Sharp. */
+/** Uses fast BasicShadowMap for Smooth 60FPS and PCFShadowMap for Balanced/Sharp. */
 export function resolveShadowMapType(quality: GraphicsQuality): THREE.ShadowMapType {
-  return quality === 'smooth' ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+  return quality === 'smooth' ? THREE.BasicShadowMap : THREE.PCFShadowMap;
 }

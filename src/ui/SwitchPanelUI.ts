@@ -1,3 +1,4 @@
+import { isTouchOrMobile } from '../core/GraphicsSettings';
 import type { HouseSwitchPrompt } from '../world/HouseAppliances';
 
 const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend'];
@@ -21,13 +22,14 @@ export class SwitchPanelUI {
     this.root.setAttribute('role', 'group');
     this.root.setAttribute('aria-label', 'House light and fan switches');
     this.root.style.cssText = [
-      'position:fixed', 'left:50%', 'bottom:calc(env(safe-area-inset-bottom,0px) + 116px)',
+      'position:fixed', 'left:50%',
       'transform:translateX(-50%)', 'z-index:48', 'display:none', 'gap:8px', 'align-items:center',
       'pointer-events:none',
     ].join(';');
 
-    this.lightBtn = this.makeBtn('LIGHT: ON [E]', 'data-switch-light');
-    this.fanBtn = this.makeBtn('FAN: ON [F]', 'data-switch-fan');
+    const touch = isTouchOrMobile();
+    this.lightBtn = this.makeBtn(touch ? 'LIGHT: ON' : 'LIGHT: ON [E]', 'data-switch-light');
+    this.fanBtn = this.makeBtn(touch ? 'FAN: ON' : 'FAN: ON [F]', 'data-switch-fan');
     this.root.append(this.lightBtn, this.fanBtn);
     container.appendChild(this.root);
 
@@ -47,7 +49,8 @@ export class SwitchPanelUI {
   }
 
   public update(prompt: HouseSwitchPrompt | null): void {
-    const key = prompt ? `${prompt.houseIndex}:${prompt.lightOn ? 1 : 0}:${prompt.fanOn ? 1 : 0}` : '';
+    const touch = isTouchOrMobile();
+    const key = prompt ? `${prompt.houseIndex}:${prompt.lightOn ? 1 : 0}:${prompt.fanOn ? 1 : 0}:${touch ? 1 : 0}` : '';
     if (key === this.lastKey) return;
     this.lastKey = key;
     if (!prompt) {
@@ -57,8 +60,8 @@ export class SwitchPanelUI {
     }
     this.activeHouse = prompt.houseIndex;
     this.root.style.display = 'flex';
-    this.styleBtn(this.lightBtn, prompt.lightOn, `LIGHT: ${prompt.lightOn ? 'ON' : 'OFF'} [E]`);
-    this.styleBtn(this.fanBtn, prompt.fanOn, `FAN: ${prompt.fanOn ? 'ON' : 'OFF'} [F]`);
+    this.styleBtn(this.lightBtn, prompt.lightOn, `LIGHT: ${prompt.lightOn ? 'ON' : 'OFF'}${touch ? '' : ' [E]'}`);
+    this.styleBtn(this.fanBtn, prompt.fanOn, `FAN: ${prompt.fanOn ? 'ON' : 'OFF'}${touch ? '' : ' [F]'}`);
   }
 
   public dispose(): void {

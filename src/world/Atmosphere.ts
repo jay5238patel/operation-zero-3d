@@ -54,6 +54,8 @@ export class Atmosphere {
   private readonly currentSunDir = new THREE.Vector3(24, 36, 20).normalize();
   private readonly sunOffset = new THREE.Vector3(24, 36, 20);
   private readonly focusPos = new THREE.Vector3(0, 0, 0);
+  private indoorDimFactor = 1;
+  private targetIndoorDim = 1;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, initialPhase: DaylightPhase = 'Day') {
     this.scene = scene;
@@ -66,11 +68,11 @@ export class Atmosphere {
 
     const pal = DAYLIGHT_PALETTES[initialPhase];
     this.bgColor = pal.horizon.clone();
-    this.fog = new THREE.Fog(pal.horizon.getHex(), 46, 138);
+    this.fog = new THREE.Fog(pal.horizon.getHex(), 52, 165);
     scene.background = this.bgColor;
     scene.fog = this.fog;
 
-    this.skyGeo = new THREE.SphereGeometry(460, 20, 14);
+    this.skyGeo = new THREE.SphereGeometry(680, 20, 14);
     this.skyMat = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,
@@ -100,18 +102,22 @@ export class Atmosphere {
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(512, 512);
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 92;
-    const frustumHalf = 22;
+    this.sunLight.shadow.camera.far = 88;
+    const frustumHalf = 20;
     this.sunLight.shadow.camera.left = -frustumHalf;
     this.sunLight.shadow.camera.right = frustumHalf;
     this.sunLight.shadow.camera.top = frustumHalf;
     this.sunLight.shadow.camera.bottom = -frustumHalf;
-    this.sunLight.shadow.bias = -0.0008;
-    this.sunLight.shadow.normalBias = 0.04;
+    this.sunLight.shadow.bias = -0.00045;
+    this.sunLight.shadow.normalBias = 0.018;
     this.group.add(this.sunLight, this.sunLight.target);
 
     this.applyPhase(initialPhase, 1);
     scene.add(this.group);
+  }
+
+  public setIndoorDimFactor(factor: number): void {
+    this.targetIndoorDim = Math.min(Math.max(factor, 0.2), 1);
   }
 
   public applyPhase(phase: DaylightPhase, alpha: number): void {
@@ -124,12 +130,15 @@ export class Atmosphere {
     this.skyMat.uniforms.uHorizon.value.lerp(pal.horizon, t);
     this.skyMat.uniforms.uSunGlow.value.lerp(pal.sunGlow, t);
 
+    this.indoorDimFactor += (this.targetIndoorDim - this.indoorDimFactor) * Math.min(1, t * 2.5 + 0.12);
     this.hemiLight.color.lerp(pal.hemiSky, t);
     this.hemiLight.groundColor.lerp(pal.hemiGround, t);
-    this.hemiLight.intensity += (pal.hemiIntensity - this.hemiLight.intensity) * t;
+    const targetHemi = pal.hemiIntensity * this.indoorDimFactor;
+    this.hemiLight.intensity += (targetHemi - this.hemiLight.intensity) * Math.min(1, t * 2 + 0.15);
 
     this.sunLight.color.lerp(pal.sunColor, t);
-    this.sunLight.intensity += (pal.sunIntensity - this.sunLight.intensity) * t;
+    const targetSun = pal.sunIntensity * (this.indoorDimFactor < 0.9 ? 0.52 + this.indoorDimFactor * 0.48 : 1);
+    this.sunLight.intensity += (targetSun - this.sunLight.intensity) * Math.min(1, t * 2 + 0.15);
     this.sunOffset.x += (pal.sunX - this.sunOffset.x) * t;
     this.sunOffset.y += (pal.sunY - this.sunOffset.y) * t;
     this.sunOffset.z += (pal.sunZ - this.sunOffset.z) * t;
@@ -147,7 +156,7 @@ export class Atmosphere {
     this.skyMat.uniforms.uNightFactor.value = this.nightGlow;
   }
 
-  /** Keeps the 512x512 BasicShadowMap tightly centered on the player (snapped to 0.5m to reduce shimmer). */
+  /** Keeps the 512x512 shadow map tightly centered on the player (snapped to 0.5m to reduce shimmer). */
   public followPlayer(playerPos: THREE.Vector3): void {
     const sx = Math.round(playerPos.x * 2) * 0.5;
     const sz = Math.round(playerPos.z * 2) * 0.5;
@@ -164,9 +173,9 @@ export class Atmosphere {
   }
 
   public setAirborneView(airborne: boolean, altitudeM: number): void {
-    const t = airborne ? Math.min(1, Math.max(0.25, altitudeM / 45)) : 0;
-    this.fog.near = 46 + t * 90;
-    this.fog.far = 138 + t * 290;
+    const t = airborne ? Math.min(1, Math.max(0.3, altitudeM / 42)) : 0;
+    this.fog.near = 52 + t * 115;
+    this.fog.far = 165 + t * 380;
   }
 
   public dispose(): void {

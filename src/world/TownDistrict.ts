@@ -74,7 +74,7 @@ export class TownDistrict {
     this.buildOfficeExteriorDecor();
     buildPublicPark(ctx);
     buildMarketSquare(ctx);
-    this.cafeteria = new MarketCafeteria(this.colliderGroup, this.visualGroup, this.disposables);
+    this.cafeteria = new MarketCafeteria(this.colliderGroup, this.visualGroup, this.disposables, this.fadeRegistry);
     this.buildStreetLamps();
 
     worldGroup.add(this.colliderGroup);

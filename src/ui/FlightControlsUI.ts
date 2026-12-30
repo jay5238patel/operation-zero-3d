@@ -3,6 +3,7 @@ import type { PlaneControlInput, PlaneSnapshot } from '../vehicles/PlanePhysics'
 import type { ProfileLayout } from './ButtonLayoutDefaults';
 import { applyPlacementToElement } from './ButtonLayoutStore';
 import { createControlIcon } from './ControlIcons';
+import { attachStickGuideLabels, createThrottleQuickControls, type ThrottleControlsRefs } from './ThrottleButtonsHelper';
 
 export interface FlightControlsCallbacks {
   onCycleFlaps: () => void;
@@ -13,7 +14,7 @@ export interface FlightControlsCallbacks {
   isBlocked?: () => boolean;
 }
 
-/** Live aeroplane HUD wired to ButtonLayoutStore `aeroplane` profile + instruments strip + stall banner. */
+/** Live aeroplane HUD wired to ButtonLayoutStore `aeroplane` profile + quick throttle/brake + rotate cue. */
 export class FlightControlsUI {
   private readonly root = document.createElement('div');
   private readonly stick = document.createElement('div');
@@ -21,6 +22,7 @@ export class FlightControlsUI {
   private readonly throttleEl = document.createElement('div');
   private readonly throttleFill = document.createElement('div');
   private readonly throttleVal = document.createElement('span');
+  private readonly quickCtrls: ThrottleControlsRefs;
   private readonly yawLBtn: HTMLButtonElement;
   private readonly yawRBtn: HTMLButtonElement;
   private readonly flapsBtn: HTMLButtonElement;
@@ -35,13 +37,13 @@ export class FlightControlsUI {
 
   private readonly keys = new Set<string>();
   private readonly cleanups: Array<() => void> = [];
-  private stickPtr: number | null = null;
-  private throttlePtr: number | null = null;
   private stickX = 0; // roll [-1..1]
   private stickY = 0; // pitch [-1..1], positive = pull back (nose up)
   private throttleOverride: number | null = null;
+  private throttleStepDelta = 0;
   private yawLHeld = false;
   private yawRHeld = false;
+  private brakeHeld = false;
   private visible = false;
   private lastHudKey = '';
   private readonly cb: FlightControlsCallbacks;
@@ -51,6 +53,7 @@ export class FlightControlsUI {
     this.root.className = 'oz-flight-hud';
 
     this.stick.className = 'oz-flt-stick';
+    attachStickGuideLabels(this.stick);
     this.stickKnob.className = 'oz-flt-stick__knob';
     this.stick.appendChild(this.stickKnob);
 
@@ -59,37 +62,32 @@ export class FlightControlsUI {
     const tLbl = document.createElement('span'); tLbl.className = 'oz-flt-throttle__lbl'; tLbl.textContent = 'THR';
     this.throttleVal.className = 'oz-flt-throttle__val'; this.throttleVal.textContent = '0%';
     this.throttleEl.append(this.throttleFill, tLbl, this.throttleVal);
+    this.quickCtrls = createThrottleQuickControls(
+      (v) => { this.throttleOverride = v; this.throttleStepDelta = 0; },
+      (d) => { this.throttleStepDelta += d; },
+      (held) => { this.brakeHeld = held; },
+    );
 
     this.yawLBtn = this.makeBtn('yawLeft', 'YAW L', 'Yaw Left');
     this.yawRBtn = this.makeBtn('yawRight', 'YAW R', 'Yaw Right');
-    const fObj = this.makeBtnWithLbl('flaps', '0°', 'Cycle Flaps');
-    this.flapsBtn = fObj.btn; this.flapsLbl = fObj.lbl;
-    const gObj = this.makeBtnWithLbl('gearDown', 'DN', 'Toggle Gear');
-    this.gearBtn = gObj.btn; this.gearLbl = gObj.lbl;
+    const fObj = this.makeBtnWithLbl('flaps', '0°', 'Cycle Flaps'); this.flapsBtn = fObj.btn; this.flapsLbl = fObj.lbl;
+    const gObj = this.makeBtnWithLbl('gearDown', 'DN', 'Toggle Gear'); this.gearBtn = gObj.btn; this.gearLbl = gObj.lbl;
     this.lightsBtn = this.makeBtn('headlight', 'LIGHT', 'Aircraft Lights');
     this.exitBtn = this.makeBtn('exit', 'EXIT', 'Exit Aircraft');
     this.exitBtn.classList.add('oz-flt-btn--exit');
 
-    const strip = document.createElement('div');
-    strip.className = 'oz-flt-strip';
+    const strip = document.createElement('div'); strip.className = 'oz-flt-strip';
     this.chips = {
-      kts: this.addChip(strip, 'KTS', '0'),
-      alt: this.addChip(strip, 'FT', '0'),
-      vs: this.addChip(strip, '°', '0'),
-      flaps: this.addChip(strip, 'FLP', '0°'),
-      gear: this.addChip(strip, 'GR', 'DN'),
-      eng: this.addChip(strip, 'ENG', 'OFF'),
+      kts: this.addChip(strip, 'KTS', '0'), alt: this.addChip(strip, 'FT', '0'),
+      vs: this.addChip(strip, '°', '0'), flaps: this.addChip(strip, 'FLP', '0°'),
+      gear: this.addChip(strip, 'GR', 'DN'), eng: this.addChip(strip, 'ENG', 'OFF'),
     };
-    this.cockpitPill.type = 'button';
-    this.cockpitPill.className = 'oz-flt-cockpit-pill';
-    this.cockpitPill.textContent = 'COCKPIT';
+    this.cockpitPill.type = 'button'; this.cockpitPill.className = 'oz-flt-cockpit-pill'; this.cockpitPill.textContent = 'COCKPIT';
     strip.appendChild(this.cockpitPill);
 
-    this.warnBanner.className = 'oz-flt-warn';
-    this.warnBanner.setAttribute('role', 'alert');
-
+    this.warnBanner.className = 'oz-flt-warn'; this.warnBanner.setAttribute('role', 'alert');
     this.root.append(
-      this.stick, this.throttleEl, this.yawLBtn, this.yawRBtn,
+      this.stick, this.throttleEl, this.quickCtrls.cluster, this.yawLBtn, this.yawRBtn,
       this.flapsBtn, this.gearBtn, this.lightsBtn, this.exitBtn, strip, this.warnBanner,
     );
     container.appendChild(this.root);
@@ -108,16 +106,17 @@ export class FlightControlsUI {
   }
 
   public setVisible(show: boolean): void {
-    this.visible = show;
-    this.lastHudKey = '';
+    this.visible = show; this.lastHudKey = '';
     this.root.classList.toggle('oz-flight-hud--visible', show);
-    if (!show) { this.resetInput(); this.warnBanner.classList.remove('oz-flt-warn--visible'); }
+    if (!show) { this.resetInput(); this.warnBanner.classList.remove('oz-flt-warn--visible', 'oz-flt-warn--rotate'); }
   }
 
   public consumeThrottleOverride(): number | null {
-    const v = this.throttleOverride;
-    this.throttleOverride = null;
-    return v;
+    const v = this.throttleOverride; this.throttleOverride = null; return v;
+  }
+
+  public consumeThrottleStep(): number {
+    const d = this.throttleStepDelta; this.throttleStepDelta = 0; return d;
   }
 
   public consumeInput(): PlaneControlInput {
@@ -130,14 +129,19 @@ export class FlightControlsUI {
       roll: Math.abs(this.stickX) > 0.04 ? this.stickX : kRoll,
       yaw: this.yawRHeld ? 1 : this.yawLHeld ? -1 : kYaw,
       throttleDelta: thrDelta,
-      brake: this.keys.has('Space'),
+      brake: this.brakeHeld || this.keys.has('Space'),
     };
   }
 
   public update(s: Readonly<PlaneSnapshot>, canExit: boolean): void {
     if (!this.visible) return;
     const thrPct = Math.round(s.throttle * 100);
-    const warnText = s.stallWarning ? 'STALL WARNING · PITCH DOWN' : s.boundaryWarning ? 'AIRSPACE BOUNDARY · TURN BACK' : '';
+    const rotateKts = s.flapsDeg >= 30 ? 36 : s.flapsDeg >= 15 ? 40 : 48;
+    const readyRotate = !s.airborne && s.ignitionRunning && !s.parkingBrake && s.knots >= rotateKts - 2;
+    const warnText = s.stallWarning ? 'STALL WARNING · PITCH DOWN'
+      : s.boundaryWarning ? 'AIRSPACE BOUNDARY · TURN BACK'
+        : readyRotate ? 'ROTATE! PULL STICK DOWN' : '';
+    const isRotateCue = !s.stallWarning && !s.boundaryWarning && readyRotate;
     const key = `${s.knots}|${s.altitudeFt}|${s.pitchDeg}|${s.flapsDeg}|${s.gearDown}|${s.ignitionRunning}|${thrPct}|${s.lightsOn}|${canExit}|${warnText}|${s.airborne}`;
     if (key === this.lastHudKey) return;
     this.lastHudKey = key;
@@ -145,8 +149,7 @@ export class FlightControlsUI {
     this.chips.kts.textContent = String(s.knots);
     this.chips.alt.textContent = String(s.altitudeFt);
     this.chips.vs.textContent = `${s.pitchDeg >= 0 ? '+' : ''}${s.pitchDeg}`;
-    this.chips.flaps.textContent = `${s.flapsDeg}°`;
-    this.flapsLbl.textContent = `${s.flapsDeg}°`;
+    this.chips.flaps.textContent = `${s.flapsDeg}°`; this.flapsLbl.textContent = `${s.flapsDeg}°`;
     this.flapsBtn.classList.toggle('oz-flt-btn--amber', s.flapsDeg > 0);
     this.chips.gear.textContent = s.gearDown ? 'DN' : 'UP';
     this.chips.gear.className = s.gearDown ? 'oz-flt-chip--ok' : 'oz-flt-chip--warn';
@@ -155,55 +158,52 @@ export class FlightControlsUI {
     this.chips.eng.textContent = s.ignitionRunning ? `${Math.round(s.rpm)}` : 'OFF';
     this.chips.eng.className = s.ignitionRunning ? 'oz-flt-chip--ok' : 'oz-flt-chip--off';
     this.lightsBtn.classList.toggle('oz-flt-btn--lights-on', s.lightsOn);
-    this.throttleFill.style.height = `${thrPct}%`;
-    this.throttleVal.textContent = `${thrPct}%`;
+    this.throttleFill.style.height = `${thrPct}%`; this.throttleVal.textContent = `${thrPct}%`;
     this.exitBtn.classList.toggle('oz-flt-btn--hidden', !canExit);
     this.cockpitPill.style.display = s.airborne ? 'none' : 'inline-flex';
     this.warnBanner.textContent = warnText;
     this.warnBanner.classList.toggle('oz-flt-warn--visible', warnText !== '');
+    this.warnBanner.classList.toggle('oz-flt-warn--rotate', isRotateCue);
   }
 
   public dispose(): void {
+    this.quickCtrls.dispose();
     for (let i = 0; i < this.cleanups.length; i += 1) this.cleanups[i]();
-    this.cleanups.length = 0;
-    this.root.remove();
+    this.cleanups.length = 0; this.root.remove();
   }
 
   private bindEvents(): void {
-    const updateStick = (e: PointerEvent): void => {
+    const bindDrag = (el: HTMLElement, onMove: (e: PointerEvent) => void, onEnd?: () => void): void => {
+      let ptrId: number | null = null;
+      this.listen(el, 'pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); ptrId = e.pointerId;
+        try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+        onMove(e);
+      });
+      this.listen(el, 'pointermove', (e) => { if (e.pointerId === ptrId) { e.preventDefault(); e.stopPropagation(); onMove(e); } });
+      const end = (e: PointerEvent) => { if (e.pointerId === ptrId) { ptrId = null; onEnd?.(); } };
+      this.listen(el, 'pointerup', end); this.listen(el, 'pointercancel', end); this.listen(el, 'lostpointercapture', end);
+    };
+    bindDrag(this.stick, (e) => {
       const r = this.stick.getBoundingClientRect();
       const maxR = Math.max(18, r.width * 0.36);
       const dx = Math.max(-maxR, Math.min(maxR, e.clientX - (r.left + r.width * 0.5)));
       const dy = Math.max(-maxR, Math.min(maxR, e.clientY - (r.top + r.height * 0.5)));
-      this.stickX = dx / maxR; this.stickY = dy / maxR; // Pulling down (+dy) = nose UP (+pitch)
+      this.stickX = dx / maxR; this.stickY = dy / maxR;
       this.stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-    };
-    this.listen(this.stick, 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.stickPtr = e.pointerId; this.stick.setPointerCapture?.(e.pointerId); updateStick(e); });
-    this.listen(this.stick, 'pointermove', (e) => { if (e.pointerId === this.stickPtr) { e.preventDefault(); e.stopPropagation(); updateStick(e); } });
-    const endStick = (e: PointerEvent) => { if (e.pointerId === this.stickPtr) { this.stickPtr = null; this.stickX = 0; this.stickY = 0; this.stickKnob.style.transform = ''; } };
-    this.listen(this.stick, 'pointerup', endStick); this.listen(this.stick, 'pointercancel', endStick);
-
-    const updateThr = (e: PointerEvent): void => {
+    }, () => { this.stickX = 0; this.stickY = 0; this.stickKnob.style.transform = ''; });
+    bindDrag(this.throttleEl, (e) => {
       const r = this.throttleEl.getBoundingClientRect();
       this.throttleOverride = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / Math.max(1, r.height)));
-    };
-    this.listen(this.throttleEl, 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.throttlePtr = e.pointerId; this.throttleEl.setPointerCapture?.(e.pointerId); updateThr(e); });
-    this.listen(this.throttleEl, 'pointermove', (e) => { if (e.pointerId === this.throttlePtr) { e.preventDefault(); e.stopPropagation(); updateThr(e); } });
-    const endThr = (e: PointerEvent) => { if (e.pointerId === this.throttlePtr) this.throttlePtr = null; };
-    this.listen(this.throttleEl, 'pointerup', endThr); this.listen(this.throttleEl, 'pointercancel', endThr);
-
+    });
     const hold = (b: HTMLButtonElement, fn: (on: boolean) => void) => {
       this.listen(b, 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(true); b.classList.add('oz-flt-btn--active'); });
       const off = () => { fn(false); b.classList.remove('oz-flt-btn--active'); };
       this.listen(b, 'pointerup', off); this.listen(b, 'pointercancel', off); this.listen(b, 'pointerleave', off);
     };
-    hold(this.yawLBtn, (on) => { this.yawLHeld = on; });
-    hold(this.yawRBtn, (on) => { this.yawRHeld = on; });
-
-    this.tap(this.flapsBtn, () => this.cb.onCycleFlaps());
-    this.tap(this.gearBtn, () => this.cb.onToggleGear());
-    this.tap(this.lightsBtn, () => this.cb.onToggleLights());
-    this.tap(this.cockpitPill, () => this.cb.onOpenCockpit());
+    hold(this.yawLBtn, (on) => { this.yawLHeld = on; }); hold(this.yawRBtn, (on) => { this.yawRHeld = on; });
+    this.tap(this.flapsBtn, () => this.cb.onCycleFlaps()); this.tap(this.gearBtn, () => this.cb.onToggleGear());
+    this.tap(this.lightsBtn, () => this.cb.onToggleLights()); this.tap(this.cockpitPill, () => this.cb.onOpenCockpit());
     this.tap(this.exitBtn, () => this.cb.onExit());
 
     this.listen(window, 'keydown', (e) => {
@@ -223,9 +223,10 @@ export class FlightControlsUI {
   }
 
   private resetInput(): void {
-    this.keys.clear(); this.stickPtr = null; this.throttlePtr = null;
+    this.keys.clear(); this.brakeHeld = false;
     this.stickX = 0; this.stickY = 0; this.stickKnob.style.transform = '';
-    this.yawLHeld = false; this.yawRHeld = false;
+    this.yawLHeld = false; this.yawRHeld = false; this.throttleStepDelta = 0;
+    this.quickCtrls.brakeBtn.classList.remove('oz-flt-btn--active');
   }
 
   private addChip(parent: HTMLElement, key: string, val: string): HTMLSpanElement {

@@ -82,7 +82,7 @@ export class FlyingSchool {
     } else if (id === 'takeoff_waypoints') {
       this.plane.resetToRunway09(true);
       this.rings.start();
-      this.onToast('Runway 09 ready · Throttle up & rotate at 50 KTS', false);
+      this.onToast('Runway 09 ready · Tap MAX throttle & rotate at 40 KTS', false);
     } else {
       // Approach setup cleanly west of runway 09 heading East toward centerline!
       this.plane.resetToRunway09(true);
@@ -139,7 +139,7 @@ export class FlyingSchool {
         return null;
       }
       const hint = !snap.airborne
-        ? 'Throttle UP -> rotate at 50 KTS on Runway 09'
+        ? 'MAX throttle -> pull stick down at 40 KTS'
         : !this.gearRetractedAirborne
           ? 'Climb past 50 ft & retract Landing Gear (G)'
           : `Fly through Sky Ring ${this.stepIndex + 1}/4`;

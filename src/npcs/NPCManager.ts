@@ -10,6 +10,7 @@ import { buildNPCModelRig, createNPCSharedResources, type NPCSharedResources } f
 import { animateNpcEntity, stepNpcEntity, type NPCEntity } from './NPCMotion';
 import { NPC_ROSTER } from './NPCRoster';
 import { resolveNpcSchedule, type NPCRoutineTarget } from './NPCSchedule';
+import { separateNpcs, tryNpcMeleeHit } from './NPCSeparation';
 
 export interface NPCMapBlip { x: number; z: number; color: string; sleeping: boolean; }
 export interface NPCPrompt {
@@ -25,8 +26,9 @@ export interface ZonePopulationCounts { houses: number; office: number; market: 
 
 const INSPECT_RADIUS_SQ = 2.85 * 2.85;
 const NPC_COLLIDER_RADIUS = 0.42;
+const DISTANT_ANIM_SQ = 35 * 35;
 
-/** Manages 11 scheduled civilian NPCs, 2-floor Office seating, vendor placement, colliders, and Intel logging. */
+/** Manages 11 scheduled civilian NPCs, pairwise separation, distant anim throttling, and Intel logging. */
 export class NPCManager {
   public readonly group = new THREE.Group();
   public readonly npcColliders: CircleCollider[] = [];
@@ -44,6 +46,7 @@ export class NPCManager {
   private lastPromptRoutine = '';
   private lastClockLabel = '';
   private officeDoorBusy = false;
+  private animFrame = 0;
 
   constructor(scene: THREE.Scene, store: MemoryStore, initialClock: Readonly<ClockSnapshot>) {
     this.store = store;
@@ -70,7 +73,7 @@ export class NPCManager {
       this.group.add(rig.group);
 
       this.entities.push({
-        def, rig, x: target.x, y, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false, sleepingPose, seatedPose,
+        def, rig, x: target.x, y, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false, sleepingPose, seatedPose, staggerTimer: 0,
       });
       this.npcColliders.push({
         x: target.x, z: target.z, radius: NPC_COLLIDER_RADIUS, minY: y, maxY: y + 1.9,
@@ -89,6 +92,10 @@ export class NPCManager {
   public getActivePrompt(): NPCPrompt | null { return this.nearestPrompt; }
   public isOfficeNpcNearDoor(): boolean { return this.officeDoorBusy; }
 
+  public tryMeleeHit(px: number, py: number, pz: number, fwdX: number, fwdZ: number, reach: number, minDot: number): boolean {
+    return tryNpcMeleeHit(this.entities, px, py, pz, fwdX, fwdZ, reach, minDot);
+  }
+
   public isNpcNearDoor(doorX: number, doorZ: number): boolean {
     for (let i = 0; i < this.entities.length; i += 1) {
       const e = this.entities[i];
@@ -101,23 +108,17 @@ export class NPCManager {
     for (let i = 0; i < this.entities.length; i += 1) {
       const e = this.entities[i];
       if (Math.abs(e.y - floorY) > 0.85) continue;
-      const dx = e.x - x;
-      const dz = e.z - z;
-      if (dx * dx + dz * dz <= radiusSq) return true;
+      if ((e.x - x) ** 2 + (e.z - z) ** 2 <= radiusSq) return true;
     }
     return false;
   }
 
-  public update(
-    deltaSeconds: number,
-    clock: Readonly<ClockSnapshot>,
-    playerState: PlayerState,
-    doorColliders?: readonly DynamicBoxCollider[],
-  ): void {
+  public update(deltaSeconds: number, clock: Readonly<ClockSnapshot>, playerState: PlayerState, doorColliders?: readonly DynamicBoxCollider[]): void {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     const snapped = clock.jumpVersion !== this.lastJumpVersion;
     if (snapped) this.lastJumpVersion = clock.jumpVersion;
     this.lastClockLabel = `${clock.dayNameShort} ${clock.timeText12h}`;
+    this.animFrame = (this.animFrame + 1) & 3;
 
     const speedScale = clock.mode === 'FAST' ? 3.2 : 1.0;
     const px = playerState.position.x, py = playerState.position.y, pz = playerState.position.z;
@@ -130,41 +131,41 @@ export class NPCManager {
       if (e.target.zoneId !== prevZone) countsDirty = true;
 
       if (snapped) {
-        e.x = e.target.x; e.z = e.target.z; e.moving = false;
+        e.x = e.target.x; e.z = e.target.z; e.moving = false; e.staggerTimer = 0;
         e.sleepingPose = e.target.isSleeping && isInsideSafeHouse(e.x, e.z);
         e.seatedPose = !e.sleepingPose && Boolean(e.target.isSeated);
-        e.y = e.target.y !== undefined ? e.target.y
-          : isInsideOffice(e.x, e.z) || isInsideSafeHouse(e.x, e.z) ? INTERIOR_FLOOR_Y : 0;
+        e.y = e.target.y !== undefined ? e.target.y : isInsideOffice(e.x, e.z) || isInsideSafeHouse(e.x, e.z) ? INTERIOR_FLOOR_Y : 0;
         if (e.target.facingYaw !== undefined) e.yaw = e.target.facingYaw;
-        else if (e.def.workplace === 'office' && isInsideOffice(e.x, e.z)) {
-          e.yaw = OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length];
-        }
+        else if (e.def.workplace === 'office' && isInsideOffice(e.x, e.z)) e.yaw = OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length];
+      } else if ((e.staggerTimer ?? 0) > 0) {
+        e.staggerTimer = Math.max(0, (e.staggerTimer ?? 0) - dt);
+        e.moving = false;
       } else {
         stepNpcEntity(e, dt, speedScale, clock.officeOpen, doorColliders);
       }
 
       if (e.moving && e.y < 1.5 && Math.hypot(e.x - 31.41, e.z - 6.0) < 2.2) doorBusy = true;
-
       if (!e.sleepingPose && !e.seatedPose) {
-        e.y = isInsideOffice(e.x, e.z) ? getOfficeFloorY(e.x, e.z, e.y)
-          : isInsideSafeHouse(e.x, e.z) ? INTERIOR_FLOOR_Y : 0;
+        e.y = isInsideOffice(e.x, e.z) ? getOfficeFloorY(e.x, e.z, e.y) : isInsideSafeHouse(e.x, e.z) ? INTERIOR_FLOOR_Y : 0;
       }
+    }
+
+    separateNpcs(this.entities);
+
+    for (let i = 0; i < this.entities.length; i += 1) {
+      const e = this.entities[i];
       e.rig.group.position.set(e.x, e.y, e.z);
       e.rig.group.rotation.y = e.yaw;
-      animateNpcEntity(e, dt, speedScale);
-
+      const dSq = (px - e.x) ** 2 + (pz - e.z) ** 2;
+      if (snapped || dSq <= DISTANT_ANIM_SQ || (i & 3) === this.animFrame) {
+        animateNpcEntity(e, snapped || dSq <= DISTANT_ANIM_SQ ? dt : dt * 4, speedScale);
+      }
       const col = this.npcColliders[i];
-      col.x = e.x; col.z = e.z;
-      col.minY = e.y; col.maxY = e.y + 1.9;
+      col.x = e.x; col.z = e.z; col.minY = e.y; col.maxY = e.y + 1.9;
       col.active = !e.sleepingPose && !(e.seatedPose && isInsideOffice(e.x, e.z));
-
       const blip = this.mapBlips[i];
       blip.x = e.x; blip.z = e.z; blip.sleeping = e.target.isSleeping;
-
-      if (Math.abs(py - e.y) < 1.4) {
-        const dSq = (px - e.x) * (px - e.x) + (pz - e.z) * (pz - e.z);
-        if (dSq <= bestDistSq) { bestDistSq = dSq; bestIdx = i; }
-      }
+      if (Math.abs(py - e.y) < 1.4 && dSq <= bestDistSq) { bestDistSq = dSq; bestIdx = i; }
     }
 
     this.officeDoorBusy = doorBusy;
