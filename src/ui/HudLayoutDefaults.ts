@@ -106,6 +106,25 @@ export function migrateLegacyUsePlacement(orientation: LayoutOrientation, onFoot
   }
 }
 
+/** Legacy-safe clamp: ensures punch button is present, bounded, and never overlaps top-left AGENT ZERO card. */
+export function clampPunchPlacement(orientation: LayoutOrientation, onFootLayout: ProfileLayout): void {
+  const defX = orientation === 'portrait' ? 60 : 76.5;
+  const defY = 83;
+  const p = onFootLayout.punch;
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || (p.x < 34 && p.y < 38)) {
+    onFootLayout.punch = { x: defX, y: defY, scale: 1, opacity: 0.96 };
+    return;
+  }
+  const scale = Number.isFinite(p.scale) ? Math.min(Math.max(p.scale, 0.7), 1.4) : 1;
+  const opacity = Number.isFinite(p.opacity) ? Math.min(Math.max(p.opacity, 0.35), 1) : 0.96;
+  onFootLayout.punch = {
+    x: Math.round(Math.min(Math.max(p.x, 4), 96) * 10) / 10,
+    y: Math.round(Math.min(Math.max(p.y, 4), 96) * 10) / 10,
+    scale: Math.round(scale * 100) / 100,
+    opacity: Math.round(opacity * 100) / 100,
+  };
+}
+
 /** Safe helper to apply center-anchored percentage position, scale, and opacity to a HUD element. */
 export function applyHudPlacement(el: HTMLElement | null | undefined, placement: ButtonPlacement | undefined): void {
   if (!el || !placement) return;

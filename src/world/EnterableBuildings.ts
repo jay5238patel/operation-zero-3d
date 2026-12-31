@@ -119,7 +119,7 @@ export class EnterableBuildings {
       }
     }
 
-    this.appliances.update(dt, nightGlow);
+    this.appliances.update(dt, nightGlow, playerPos);
 
     if (activeHouse && this.appliances.isLightOn(activeHouse.houseIndex)) {
       this.sharedHouseLight.position.set(activeHouse.centerX, 3.3, activeHouse.centerZ);

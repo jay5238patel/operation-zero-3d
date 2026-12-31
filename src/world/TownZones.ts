@@ -19,6 +19,26 @@ export interface TownZoneDef {
   readonly centerZ: number;
 }
 
+import {
+  findHouseIndexAt,
+  getHouseBedSpot,
+  getHouseDoorPoints,
+  getHouseRelaxSpot,
+  HOME_WAYPOINTS,
+  HOUSE_SLOTS,
+  type BedSleepSpot,
+} from './ResidentialLayout';
+
+export {
+  findHouseIndexAt,
+  getHouseBedSpot,
+  getHouseDoorPoints,
+  getHouseRelaxSpot,
+  HOME_WAYPOINTS,
+  HOUSE_SLOTS,
+  type BedSleepSpot,
+};
+
 export const TOWN_ZONES: ReadonlyArray<TownZoneDef> = [
   {
     id: 'houses',
@@ -26,12 +46,12 @@ export const TOWN_ZONES: ReadonlyArray<TownZoneDef> = [
     shortLabel: 'HOUSES',
     color: '#d98a6c',
     fillRgba: 'rgba(217, 138, 108, 0.18)',
-    minX: -43,
+    minX: -56,
     maxX: -25,
-    minZ: -8,
-    maxZ: 38,
-    centerX: -34,
-    centerZ: 15,
+    minZ: -29,
+    maxZ: 47,
+    centerX: -40.5,
+    centerZ: 9,
   },
   {
     id: 'office',
@@ -73,65 +93,6 @@ export const TOWN_ZONES: ReadonlyArray<TownZoneDef> = [
     centerZ: -32,
   },
 ];
-
-/** House centers (solid 6x4.2x6.5 buildings sit behind their east-facing doors). */
-export const HOUSE_SLOTS: ReadonlyArray<{ x: number; z: number; roofColor: number; wallColor: number }> = [
-  { x: -37, z: -2, roofColor: 0x8b4537, wallColor: 0xe4d7c5 },
-  { x: -37, z: 9, roofColor: 0x5c6f7e, wallColor: 0xd9e0df },
-  { x: -37, z: 20, roofColor: 0x9b5a3c, wallColor: 0xe7dec8 },
-  { x: -37, z: 31, roofColor: 0x4f6d5a, wallColor: 0xdfe3d5 },
-];
-
-/** Clear front-door outer approach waypoints for each residential house (0..3). */
-export const HOME_WAYPOINTS: ReadonlyArray<ZonePoint> = [
-  { x: -32.1, z: -2 },
-  { x: -32.1, z: 9 },
-  { x: -32.1, z: 20 },
-  { x: -32.1, z: 31 },
-];
-
-export interface BedSleepSpot {
-  readonly x: number;
-  readonly z: number;
-  readonly y: number;
-  readonly yaw: number;
-}
-
-export function getHouseDoorPoints(homeIndex: number): { out: ZonePoint; inside: ZonePoint; doorX: number; doorZ: number } {
-  const h = HOUSE_SLOTS[((homeIndex % HOUSE_SLOTS.length) + HOUSE_SLOTS.length) % HOUSE_SLOTS.length];
-  return {
-    out: { x: h.x + 4.9, z: h.z },
-    inside: { x: h.x + 1.55, z: h.z },
-    doorX: h.x + 3.16,
-    doorZ: h.z,
-  };
-}
-
-/** Three distinct sleeping spots inside each house (BedSW, BedNW, and floor CotSE). */
-export function getHouseBedSpot(homeIndex: number, bedSlot: number): BedSleepSpot {
-  const h = HOUSE_SLOTS[((homeIndex % HOUSE_SLOTS.length) + HOUSE_SLOTS.length) % HOUSE_SLOTS.length];
-  const slot = bedSlot % 3;
-  if (slot === 0) return { x: h.x - 1.55, z: h.z + 2.05, y: 0.72, yaw: Math.PI / 2 };
-  if (slot === 1) return { x: h.x - 1.55, z: h.z - 2.05, y: 0.72, yaw: Math.PI / 2 };
-  return { x: h.x + 1.75, z: h.z + 2.05, y: 0.28, yaw: Math.PI / 2 };
-}
-
-/** Standing/relaxing spots inside each house clear of beds, cot, table, and doorway aisle. */
-export function getHouseRelaxSpot(homeIndex: number, slot: number): ZonePoint {
-  const h = HOUSE_SLOTS[((homeIndex % HOUSE_SLOTS.length) + HOUSE_SLOTS.length) % HOUSE_SLOTS.length];
-  const s = slot % 3;
-  if (s === 0) return { x: h.x + 0.72, z: h.z - 1.1 };
-  if (s === 1) return { x: h.x + 0.72, z: h.z + 0.85 };
-  return { x: h.x - 0.48, z: h.z - 0.15 };
-}
-
-export function findHouseIndexAt(x: number, z: number): number {
-  for (let i = 0; i < HOUSE_SLOTS.length; i += 1) {
-    const h = HOUSE_SLOTS[i];
-    if (x >= h.x - 3.15 && x <= h.x + 3.05 && z >= h.z - 3.05 && z <= h.z + 3.05) return i;
-  }
-  return -1;
-}
 
 /** Spaced courtyard spots outside the Office Complex entrance (used before opening hours). */
 export const OFFICE_COURTYARD_WAYPOINTS: ReadonlyArray<ZonePoint> = [

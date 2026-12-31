@@ -55,7 +55,7 @@ export const PROFILE_CONTROL_DEFS: Record<ControlProfileId, ReadonlyArray<Contro
   onFoot: [
     { id: 'joystick', label: 'Move', icon: 'joystick', shape: 'joystick', w: 112, h: 112 },
     { id: 'aim', label: 'Aim', icon: 'aim', shape: 'circle', w: 50, h: 50 },
-    { id: 'punch', label: 'Punch', icon: 'punch', shape: 'circle', w: 54, h: 54 },
+    { id: 'punch', label: 'Punch', icon: 'punch', shape: 'circle', w: 50, h: 50 },
     { id: 'sprint', label: 'Sprint', icon: 'sprint', shape: 'circle', w: 50, h: 50 },
     { id: 'jump', label: 'Jump', icon: 'jump', shape: 'circle', w: 50, h: 50 },
     { id: 'crouch', label: 'Crouch', icon: 'crouch', shape: 'circle', w: 50, h: 50 },
@@ -96,7 +96,7 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
         joystick: p(18, 76, 1, 0.94),
         use: p(56, 60.5, 1, 0.96),
         aim: p(61, 74, 1, 0.94),
-        punch: p(59, 83, 1, 0.96),
+        punch: p(60, 83, 1, 0.96),
         sprint: p(76, 74, 1, 0.94),
         jump: p(91, 74, 1, 0.96),
         prone: p(76, 82, 1, 0.94),

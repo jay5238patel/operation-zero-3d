@@ -39,7 +39,12 @@ export class PunchButtonUI {
   }
 
   public applyLayout(placement: ButtonPlacement | undefined): void {
-    applyPlacementToElement(this.button, placement);
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const fallback: ButtonPlacement = { x: isPortrait ? 60 : 76.5, y: 83, scale: 1, opacity: 0.96 };
+    const safe = placement && Number.isFinite(placement.x) && Number.isFinite(placement.y) && !(placement.x < 34 && placement.y < 38)
+      ? placement
+      : fallback;
+    applyPlacementToElement(this.button, safe);
   }
 
   public setVisible(visible: boolean): void {

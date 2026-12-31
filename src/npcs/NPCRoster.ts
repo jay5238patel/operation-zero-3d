@@ -5,7 +5,7 @@ export interface NPCDef {
   readonly name: string;
   readonly job: string;
   readonly workplace: NPCWorkplace;
-  readonly homeIndex: number; // 0..3
+  readonly homeIndex: number; // 0..10 (strictly 1 NPC per house)
   readonly workSlot: number;
   readonly marketSlot: number;
   readonly parkSlot: number;
@@ -18,7 +18,7 @@ export interface NPCDef {
   readonly walkSpeed: number;
 }
 
-/** 10 distinct civilian NPCs populating Residential Houses, Office Complex, Market Square, and Public Park. */
+/** 11 distinct civilian NPCs, each owning a separate enterable house (0..10). */
 export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
   {
     id: 'npc_arjun',
@@ -76,7 +76,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     name: 'Ananya Verma',
     job: 'Receptionist',
     workplace: 'office',
-    homeIndex: 0,
+    homeIndex: 3,
     workSlot: 3,
     marketSlot: 1,
     parkSlot: 3,
@@ -93,7 +93,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     name: 'Karan Kapoor',
     job: 'Logistics Officer',
     workplace: 'office',
-    homeIndex: 3,
+    homeIndex: 4,
     workSlot: 4,
     marketSlot: 2,
     parkSlot: 4,
@@ -110,7 +110,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     name: 'Meena Devi',
     job: 'Spice Vendor',
     workplace: 'market',
-    homeIndex: 1,
+    homeIndex: 5,
     workSlot: 0,
     marketSlot: 0,
     parkSlot: 1,
@@ -127,7 +127,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     name: 'Rohan Das',
     job: 'Tea Seller',
     workplace: 'market',
-    homeIndex: 2,
+    homeIndex: 6,
     workSlot: 1,
     marketSlot: 1,
     parkSlot: 0,
@@ -144,7 +144,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     name: 'Fatima Khan',
     job: 'Produce Vendor',
     workplace: 'market',
-    homeIndex: 3,
+    homeIndex: 7,
     workSlot: 2,
     marketSlot: 2,
     parkSlot: 3,
@@ -161,7 +161,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     name: 'Suresh Patel',
     job: 'Hardware Dealer',
     workplace: 'market',
-    homeIndex: 0,
+    homeIndex: 8,
     workSlot: 3,
     marketSlot: 3,
     parkSlot: 4,
@@ -178,7 +178,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     name: 'Ravi Kumar',
     job: 'Park Caretaker',
     workplace: 'park',
-    homeIndex: 3,
+    homeIndex: 9,
     workSlot: 2,
     marketSlot: 4,
     parkSlot: 2,
@@ -195,7 +195,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     name: 'Kabir Sharma',
     job: 'Cafeteria Barista',
     workplace: 'cafeteria',
-    homeIndex: 1,
+    homeIndex: 10,
     workSlot: 0,
     marketSlot: 5,
     parkSlot: 4,

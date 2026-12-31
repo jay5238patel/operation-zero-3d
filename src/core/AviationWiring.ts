@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import type { MemoryStore } from '../memory/MemoryStore';
 import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
@@ -34,6 +34,8 @@ export class AviationWiring {
   private readonly onToggleOnFoot: (visible: boolean) => void;
   private noticeText = '';
   private noticeTimer = 0;
+  private readonly pilotPos = new THREE.Vector3();
+  private readonly pilotEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   private isOverlayBlockedFn: () => boolean = () => false;
 
   constructor(
@@ -139,7 +141,17 @@ export class AviationWiring {
 
     if (this.plane.isBoarded) {
       playerState.position.set(snap.x, snap.y, snap.z);
-      this.playerModel.group.visible = false;
+      this.pilotEuler.set(snap.pitch, snap.yaw, -snap.roll);
+      this.pilotPos.set(0, 0.94, -0.35).applyEuler(this.pilotEuler);
+      this.pilotPos.x += snap.x; this.pilotPos.y += snap.y; this.pilotPos.z += snap.z;
+      this.playerModel.group.visible = true;
+      this.playerModel.group.rotation.order = 'YXZ';
+      this.playerModel.update(safeDt, {
+        position: this.pilotPos, yaw: snap.yaw,
+        stance: 'sit', driveMode: 'plane',
+        moving: false, sprinting: false, grounded: true, aiming: false, speed: 0,
+      });
+      this.playerModel.group.rotation.set(snap.pitch, snap.yaw, -snap.roll);
       this.cameraCtrl.setFlightChase({
         x: snap.x, y: snap.y, z: snap.z, yaw: snap.yaw,
         pitch: snap.pitch, roll: snap.roll, speedMs: snap.speedMs, airborne: snap.airborne,
@@ -180,6 +192,7 @@ export class AviationWiring {
     this.onToggleOnFoot(!flying);
     if (!flying) {
       this.playerModel.group.visible = true;
+      this.playerModel.group.rotation.set(0, this.playerModel.group.rotation.y, 0);
       this.cameraCtrl.setFlightChase(null);
       this.atmosphere.setAirborneView(false, 0);
     }

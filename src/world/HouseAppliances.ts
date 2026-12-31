@@ -157,22 +157,33 @@ export class HouseAppliances {
     return this.houses[houseIndex]?.lightOn ?? true;
   }
 
+  public setHousePower(houseIndex: number, lightOn: boolean, fanOn: boolean, nightGlow = 0, instant = false): void {
+    const h = this.houses[houseIndex];
+    if (!h) return;
+    h.lightOn = lightOn;
+    h.fanOn = fanOn;
+    h.bulbMat.color.setHex(lightOn ? BULB_ON_HEX : BULB_OFF_HEX);
+    h.lightLedMat.color.setHex(lightOn ? LED_ON_HEX : LED_OFF_HEX);
+    h.lightRocker.rotation.z = lightOn ? -0.22 : 0.22;
+    h.fanLedMat.color.setHex(fanOn ? LED_ON_HEX : LED_OFF_HEX);
+    h.fanRocker.rotation.z = fanOn ? -0.22 : 0.22;
+    if (instant) {
+      h.fanSpeed = fanOn ? FAN_MAX_RAD_S : 0;
+      h.windowMat.emissiveIntensity = lightOn ? 0.06 + nightGlow * 1.05 : 0;
+    }
+  }
+
   public toggleLight(houseIndex: number): boolean {
     const h = this.houses[houseIndex];
     if (!h) return false;
-    h.lightOn = !h.lightOn;
-    h.bulbMat.color.setHex(h.lightOn ? BULB_ON_HEX : BULB_OFF_HEX);
-    h.lightLedMat.color.setHex(h.lightOn ? LED_ON_HEX : LED_OFF_HEX);
-    h.lightRocker.rotation.z = h.lightOn ? -0.22 : 0.22;
+    this.setHousePower(houseIndex, !h.lightOn, h.fanOn);
     return h.lightOn;
   }
 
   public toggleFan(houseIndex: number): boolean {
     const h = this.houses[houseIndex];
     if (!h) return false;
-    h.fanOn = !h.fanOn;
-    h.fanLedMat.color.setHex(h.fanOn ? LED_ON_HEX : LED_OFF_HEX);
-    h.fanRocker.rotation.z = h.fanOn ? -0.22 : 0.22;
+    this.setHousePower(houseIndex, h.lightOn, !h.fanOn);
     return h.fanOn;
   }
 
@@ -194,40 +205,31 @@ export class HouseAppliances {
     return null;
   }
 
-  public update(dt: number, nightGlow: number): void {
+  public update(dt: number, nightGlow: number, playerPos?: THREE.Vector3): void {
     const blend = 1 - Math.exp(-3.5 * dt);
+    const px = playerPos?.x ?? 0, pz = playerPos?.z ?? 0;
     for (let i = 0; i < this.houses.length; i += 1) {
       const h = this.houses[i];
-      const targetSpeed = h.fanOn ? FAN_MAX_RAD_S : 0;
-      h.fanSpeed += (targetSpeed - h.fanSpeed) * blend;
+      h.fanSpeed += ((h.fanOn ? FAN_MAX_RAD_S : 0) - h.fanSpeed) * blend;
       if (h.fanSpeed > 0.02) {
-        h.fanPivot.rotation.y += h.fanSpeed * dt;
+        const dx = px - (h.switchX - 2.41), dz = pz - (h.switchZ - 1.12);
+        if (!playerPos || dx * dx + dz * dz <= 784) h.fanPivot.rotation.y += h.fanSpeed * dt;
       }
       const winTarget = h.lightOn ? 0.06 + nightGlow * 1.05 : 0;
-      if (Math.abs(h.windowMat.emissiveIntensity - winTarget) > 0.01) {
-        h.windowMat.emissiveIntensity = winTarget;
-      }
+      if (Math.abs(h.windowMat.emissiveIntensity - winTarget) > 0.01) h.windowMat.emissiveIntensity = winTarget;
     }
   }
 
   private makeSwitchLabelTex(): THREE.CanvasTexture {
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 64;
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
     const ctx = c.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#151f28';
-      ctx.fillRect(0, 0, 128, 64);
-      ctx.strokeStyle = '#f0c96d';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, 124, 60);
-      ctx.fillStyle = '#fff5dc';
-      ctx.font = 'bold 20px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('LGT/FAN', 64, 33);
+      ctx.fillStyle = '#151f28'; ctx.fillRect(0, 0, 128, 64);
+      ctx.strokeStyle = '#f0c96d'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 124, 60);
+      ctx.fillStyle = '#fff5dc'; ctx.font = 'bold 20px ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('LGT/FAN', 64, 33);
     }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
 }

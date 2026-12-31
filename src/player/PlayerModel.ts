@@ -12,6 +12,7 @@ export interface PlayerModelState {
   grounded: boolean;
   aiming: boolean;
   speed: number;
+  driveMode?: 'car' | 'bike' | 'plane';
 }
 
 const STAND_HIP_Y = 0.86;
@@ -109,17 +110,19 @@ export class PlayerModel {
       elbowL = 2.38;
       elbowR = 2.38;
     } else if (state.stance === 'sit') {
-      targetHipY = SIT_HIP_Y + breath * 0.4;
-      targetBodyPitch = 0.05;
-      targetHeadPitch = -0.04;
-      legL = 1.48;
-      legR = 1.48;
-      kneeL = 1.48;
-      kneeR = 1.48;
-      armL = 0.42;
-      armR = 0.42;
-      elbowL = 0.72;
-      elbowR = 0.72;
+      targetHipY = SIT_HIP_Y + (state.driveMode ? 0 : breath * 0.4);
+      targetBodyPitch = state.driveMode === 'bike' ? -0.34 : state.driveMode === 'car' ? -0.04 : state.driveMode === 'plane' ? -0.06 : 0.05;
+      targetHeadPitch = state.driveMode === 'bike' ? 0.28 : -0.02;
+      if (state.driveMode === 'car' || state.driveMode === 'plane') {
+        legL = 1.48; legR = 1.48; kneeL = 0.52; kneeR = 0.52;
+        armL = 1.12; armR = 1.12; elbowL = 0.68; elbowR = 0.68;
+      } else if (state.driveMode === 'bike') {
+        legL = 1.25; legR = 1.25; kneeL = 1.38; kneeR = 1.38;
+        armL = 1.26; armR = 1.26; elbowL = 0.36; elbowR = 0.36;
+      } else {
+        legL = 1.48; legR = 1.48; kneeL = 1.48; kneeR = 1.48;
+        armL = 0.42; armR = 0.42; elbowL = 0.72; elbowR = 0.72;
+      }
     }
 
     if (!state.grounded && state.stance !== 'sit') {
@@ -157,22 +160,24 @@ export class PlayerModel {
       targetBodyPitch -= 0.14 * punch;
     }
 
-    this.hipY = THREE.MathUtils.lerp(this.hipY, targetHipY, blend);
-    this.bodyPitch = THREE.MathUtils.lerp(this.bodyPitch, targetBodyPitch, blend);
-    this.headPitch = THREE.MathUtils.lerp(this.headPitch, targetHeadPitch, blend);
+    const snapBlend = state.driveMode ? 1 : blend;
+    const snapLimb = state.driveMode ? 1 : limbBlend;
+    this.hipY = THREE.MathUtils.lerp(this.hipY, targetHipY, snapBlend);
+    this.bodyPitch = THREE.MathUtils.lerp(this.bodyPitch, targetBodyPitch, snapBlend);
+    this.headPitch = THREE.MathUtils.lerp(this.headPitch, targetHeadPitch, snapBlend);
 
     const r = this.rig;
     r.bodyRig.position.y = this.hipY;
     r.bodyRig.rotation.set(this.bodyPitch, bodyYaw, 0);
     r.headPivot.rotation.x = this.headPitch;
-    r.leftLeg.rotation.x = THREE.MathUtils.lerp(r.leftLeg.rotation.x, legL, limbBlend);
-    r.rightLeg.rotation.x = THREE.MathUtils.lerp(r.rightLeg.rotation.x, legR, limbBlend);
-    r.leftShin.rotation.x = THREE.MathUtils.lerp(r.leftShin.rotation.x, -kneeL, limbBlend);
-    r.rightShin.rotation.x = THREE.MathUtils.lerp(r.rightShin.rotation.x, -kneeR, limbBlend);
-    r.leftArm.rotation.x = THREE.MathUtils.lerp(r.leftArm.rotation.x, armL, this.punchProgress > 0 ? 0.55 : limbBlend);
-    r.rightArm.rotation.x = THREE.MathUtils.lerp(r.rightArm.rotation.x, armR, this.punchProgress > 0 ? 0.55 : limbBlend);
-    r.leftForearm.rotation.x = THREE.MathUtils.lerp(r.leftForearm.rotation.x, elbowL, this.punchProgress > 0 ? 0.55 : limbBlend);
-    r.rightForearm.rotation.x = THREE.MathUtils.lerp(r.rightForearm.rotation.x, elbowR, this.punchProgress > 0 ? 0.55 : limbBlend);
+    r.leftLeg.rotation.x = THREE.MathUtils.lerp(r.leftLeg.rotation.x, legL, snapLimb);
+    r.rightLeg.rotation.x = THREE.MathUtils.lerp(r.rightLeg.rotation.x, legR, snapLimb);
+    r.leftShin.rotation.x = THREE.MathUtils.lerp(r.leftShin.rotation.x, -kneeL, snapLimb);
+    r.rightShin.rotation.x = THREE.MathUtils.lerp(r.rightShin.rotation.x, -kneeR, snapLimb);
+    r.leftArm.rotation.x = THREE.MathUtils.lerp(r.leftArm.rotation.x, armL, this.punchProgress > 0 ? 0.55 : snapLimb);
+    r.rightArm.rotation.x = THREE.MathUtils.lerp(r.rightArm.rotation.x, armR, this.punchProgress > 0 ? 0.55 : snapLimb);
+    r.leftForearm.rotation.x = THREE.MathUtils.lerp(r.leftForearm.rotation.x, elbowL, this.punchProgress > 0 ? 0.55 : snapLimb);
+    r.rightForearm.rotation.x = THREE.MathUtils.lerp(r.rightForearm.rotation.x, elbowR, this.punchProgress > 0 ? 0.55 : snapLimb);
   }
 
   public dispose(): void {

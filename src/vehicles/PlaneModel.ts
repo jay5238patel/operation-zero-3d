@@ -43,7 +43,7 @@ export class PlaneModel {
     const stripeMat = new THREE.MeshLambertMaterial({ color: 0x1e5c8a });
     const accentMat = new THREE.MeshLambertMaterial({ color: 0xf5b942 });
     const darkMat = new THREE.MeshLambertMaterial({ color: 0x222930 });
-    const glassMat = new THREE.MeshLambertMaterial({ color: 0x1d3f54, transparent: true, opacity: 0.78 });
+    const glassMat = new THREE.MeshLambertMaterial({ color: 0x76b8e0, transparent: true, opacity: 0.42, depthWrite: false });
     const wheelMat = new THREE.MeshLambertMaterial({ color: 0x161a1e });
     this.disposables.push(bodyMat, stripeMat, accentMat, darkMat, glassMat, wheelMat);
 
@@ -54,8 +54,9 @@ export class PlaneModel {
     this.addBox(0.92, 0.78, 2.75, 0, 1.56, 2.55, bodyMat);   // Tail boom
     this.addBox(0.94, 0.18, 2.78, 0, 1.52, 2.55, stripeMat);
 
-    // Tinted cockpit canopy + framing
-    this.addBox(1.16, 0.56, 1.85, 0, 2.24, -0.45, glassMat);
+    // Transparent cockpit canopy + thin framing + pilot headrest/instrument glare shield
+    this.addBox(1.16, 0.56, 1.85, 0, 2.24, -0.45, glassMat, false);
+    this.addBox(0.98, 0.14, 0.28, 0, 2.04, -1.06, darkMat, false);
     this.addBox(1.2, 0.12, 0.65, 0, 2.54, -0.1, bodyMat);
 
     // High main wings + struts
@@ -181,12 +182,12 @@ export class PlaneModel {
     this.disposables.length = 0;
   }
 
-  private addBox(w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material): void {
+  private addBox(w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, cast = true): void {
     const geo = new THREE.BoxGeometry(w, h, d);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = cast;
+    mesh.receiveShadow = cast;
     this.root.add(mesh);
     this.disposables.push(geo);
   }

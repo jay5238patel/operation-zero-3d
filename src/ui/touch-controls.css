@@ -361,10 +361,14 @@ body {
 
 .oz-btn--punch {
   position: fixed;
+  left: 76.5%;
+  top: 83%;
   z-index: 36;
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
   padding: 0;
+  transform: translate(-50%, -50%) scale(var(--oz-scale, 1));
+  transform-origin: center center;
   border-color: rgba(255, 198, 178, 0.72);
   background: rgba(44, 20, 20, 0.48);
   color: #fff3ee;
@@ -372,8 +376,8 @@ body {
 }
 
 .oz-btn--punch .oz-icon-svg {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
 }
 
 .oz-btn--punch-cool {
@@ -464,7 +468,8 @@ body {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
   }
 
-  .oz-actions--placed .oz-btn {
+  .oz-actions--placed .oz-btn,
+  .oz-btn--punch {
     width: 48px;
     height: 48px;
   }
@@ -509,7 +514,8 @@ body {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   }
 
-  .oz-actions--placed .oz-btn {
+  .oz-actions--placed .oz-btn,
+  .oz-btn--punch {
     width: 46px;
     height: 46px;
   }

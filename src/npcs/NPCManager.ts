@@ -5,7 +5,7 @@ import type { PlayerState } from '../player/PlayerController';
 import type { ClockSnapshot } from '../world/CalendarClock';
 import { INTERIOR_FLOOR_Y } from '../world/EnterableFurniture';
 import { getOfficeFloorY } from '../world/OfficeStairs';
-import { isInsideOffice, isInsideSafeHouse, OFFICE_WORK_FACINGS } from '../world/TownZones';
+import { findHouseIndexAt, isInsideOffice, isInsideSafeHouse, OFFICE_WORK_FACINGS } from '../world/TownZones';
 import { buildNPCModelRig, createNPCSharedResources, type NPCSharedResources } from './NPCModelBuilder';
 import { animateNpcEntity, stepNpcEntity, type NPCEntity } from './NPCMotion';
 import { NPC_ROSTER } from './NPCRoster';
@@ -100,6 +100,15 @@ export class NPCManager {
     for (let i = 0; i < this.entities.length; i += 1) {
       const e = this.entities[i];
       if (e.moving && e.y < 1.5 && Math.hypot(e.x - doorX, e.z - doorZ) < 2.2) return true;
+    }
+    return false;
+  }
+
+  public isOwnerAtHome(houseIndex: number, bySchedule = false): boolean {
+    for (let i = 0; i < this.entities.length; i += 1) {
+      const e = this.entities[i];
+      if (e.def.homeIndex !== houseIndex) continue;
+      return bySchedule ? e.target.zoneId === 'houses' : findHouseIndexAt(e.x, e.z) === houseIndex;
     }
     return false;
   }

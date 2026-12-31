@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import type { MemoryStore } from '../memory/MemoryStore';
 import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
@@ -31,6 +31,7 @@ export class VehiclesWiring {
   private activeLessonState: ActiveLessonState | null = null;
   private noticeText = '';
   private noticeTimer = 0;
+  private readonly seatPos = new THREE.Vector3();
   private readonly chaseState = {
     active: true, distance: 7.4, pivotY: 1.95, yaw: 0, speed: 0, maxSpeed: 17.5, gear: 'P' as 'P' | 'R' | 'N' | 'D', steerAngle: 0,
   };
@@ -166,13 +167,22 @@ export class VehiclesWiring {
 
     const activeSpec = this.controller.getActiveSpec();
     if (activeSpec) {
-      this.playerModel.group.visible = activeSpec.kind === 'bike';
-      if (activeSpec.kind === 'bike') {
-        this.playerModel.update(dt, {
-          position: playerState.position, yaw: playerState.yaw,
-          stance: 'crouch', moving: false, sprinting: false, grounded: true, aiming: false, speed: 0,
-        });
-      }
+      this.playerModel.group.visible = true;
+      const isBike = activeSpec.kind === 'bike';
+      const lean = isBike ? this.controller.getActiveLean() : 0;
+      const lx = isBike ? -Math.sin(lean) * 0.48 : -0.36;
+      const ly = isBike ? 0.30 - (1 - Math.cos(lean)) * 0.35 : 0.02;
+      const lz = isBike ? 0.32 : 0.02;
+      const cosY = Math.cos(snap.yaw);
+      const sinY = Math.sin(snap.yaw);
+      this.seatPos.set(snap.x + cosY * lx + sinY * lz, ly, snap.z - sinY * lx + cosY * lz);
+      this.playerModel.group.rotation.order = 'YXZ';
+      this.playerModel.group.rotation.set(0, snap.yaw, lean);
+      this.playerModel.update(dt, {
+        position: this.seatPos, yaw: snap.yaw,
+        stance: 'sit', driveMode: isBike ? 'bike' : 'car',
+        moving: false, sprinting: false, grounded: true, aiming: false, speed: 0,
+      });
       this.chaseState.distance = activeSpec.chaseDistance;
       this.chaseState.pivotY = activeSpec.chasePivotY;
       this.chaseState.yaw = snap.yaw;
@@ -208,6 +218,7 @@ export class VehiclesWiring {
     this.onToggleOnFootHUD(!driving);
     if (!driving) {
       this.playerModel.group.visible = true;
+      this.playerModel.group.rotation.set(0, this.playerModel.group.rotation.y, 0);
       this.thirdPersonCamera.setVehicleChase(null);
     }
   }

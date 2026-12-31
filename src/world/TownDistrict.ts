@@ -50,7 +50,8 @@ export class TownDistrict {
     this.windowGlowMat = new THREE.MeshLambertMaterial({ color: 0x8eb8d6, emissive: 0xffcf87, emissiveIntensity: 0.05 });
     this.disposables.push(this.officeLampMat, this.streetBulbMat, this.windowGlowMat);
 
-    this.addPad(17, 45, -34, 14.5, this.textures.sidewalk, 0xd8d3c8, 0.026);
+    this.addPad(32, 76, -40.8, 9, this.textures.sidewalk, 0xd8d3c8, 0.024);
+    this.addPad(5.2, 62, -44.0, 4.5, this.textures.concretePad, 0x73787e, 0.029);
     this.addPad(18, 30, 33, 8.5, this.textures.sidewalk, 0xc8cdd1, 0.026);
 
     this.enterables = new EnterableBuildings(

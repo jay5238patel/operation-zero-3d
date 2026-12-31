@@ -49,7 +49,9 @@ export function buildSedanCar(): VehicleRig {
   const bodyMat = new THREE.MeshLambertMaterial({ color: 0x4d7388 });
   const trimMat = new THREE.MeshLambertMaterial({ color: 0x20272e });
   const chromeTrimMat = new THREE.MeshLambertMaterial({ color: 0x9eb0be, emissive: 0x1d262e, emissiveIntensity: 0.22 });
-  const glassMat = new THREE.MeshLambertMaterial({ color: 0x6ea6c9, emissive: 0x18344a, emissiveIntensity: 0.42, transparent: true, opacity: 0.78 });
+  const glassMat = new THREE.MeshLambertMaterial({ color: 0x8bc2e6, emissive: 0x163248, emissiveIntensity: 0.24, transparent: true, opacity: 0.44, depthWrite: false });
+  const interiorMat = new THREE.MeshLambertMaterial({ color: 0x22262b });
+  const seatMat = new THREE.MeshLambertMaterial({ color: 0x2c3239 });
   const tireMat = new THREE.MeshLambertMaterial({ color: 0x191d22 });
   const rimMat = new THREE.MeshLambertMaterial({ color: 0xc8d2da });
   const plateMat = new THREE.MeshBasicMaterial({ color: 0xedeff2 });
@@ -59,7 +61,7 @@ export function buildSedanCar(): VehicleRig {
   const shadowMat = new THREE.MeshBasicMaterial({
     color: 0x060a0e, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
   });
-  disposables.push(bodyMat, trimMat, chromeTrimMat, glassMat, tireMat, rimMat, plateMat, headlightMat, brakeLightMat, shadowGeo, shadowMat);
+  disposables.push(bodyMat, trimMat, chromeTrimMat, glassMat, interiorMat, seatMat, tireMat, rimMat, plateMat, headlightMat, brakeLightMat, shadowGeo, shadowMat);
 
   const shadow = new THREE.Mesh(shadowGeo, shadowMat);
   shadow.rotation.x = -Math.PI / 2;
@@ -77,17 +79,31 @@ export function buildSedanCar(): VehicleRig {
   addBox(leanPivot, disposables, 1.92, 0.04, 3.92, 0, 0.53, 0, chromeTrimMat); // crisp side belt trim
   addBox(leanPivot, disposables, 0.56, 0.14, 0.04, 0, 0.42, 2.165, plateMat); // bright rear plate
 
-  // Sculpted cabin + roof + high-contrast windshield & silver A/C pillar trim
-  addBox(leanPivot, disposables, 1.58, 0.52, 2.02, 0, 1.12, 0.12, glassMat);
-  addBox(leanPivot, disposables, 1.56, 0.11, 1.68, 0, 1.41, 0.15, bodyMat);
-  addBox(leanPivot, disposables, 1.52, 0.49, 0.08, 0, 1.11, -0.79, glassMat, 0.54);
-  addBox(leanPivot, disposables, 1.48, 0.45, 0.08, 0, 1.11, 1.06, glassMat, -0.48);
-  addBox(leanPivot, disposables, 0.07, 0.54, 0.09, -0.76, 1.12, -0.77, chromeTrimMat, 0.54);
-  addBox(leanPivot, disposables, 0.07, 0.54, 0.09, 0.76, 1.12, -0.77, chromeTrimMat, 0.54);
-  addBox(leanPivot, disposables, 0.07, 0.5, 0.09, -0.75, 1.12, 1.04, chromeTrimMat, -0.48);
-  addBox(leanPivot, disposables, 0.07, 0.5, 0.09, 0.75, 1.12, 1.04, chromeTrimMat, -0.48);
-  addBox(leanPivot, disposables, 0.06, 0.04, 1.62, -0.68, 1.48, 0.15, chromeTrimMat); // roof rail L
-  addBox(leanPivot, disposables, 0.06, 0.04, 1.62, 0.68, 1.48, 0.15, chromeTrimMat); // roof rail R
+  // Interior dashboard, low-back seats (so driver head/shoulders show clearly) & steering wheel
+  addBox(leanPivot, disposables, 1.46, 0.2, 0.32, 0, 0.86, -0.62, interiorMat);
+  addBox(leanPivot, disposables, 0.46, 0.26, 0.1, -0.36, 0.94, 0.24, seatMat);
+  addBox(leanPivot, disposables, 0.46, 0.26, 0.1, 0.36, 0.94, 0.24, seatMat);
+  const wheelGeo = new THREE.TorusGeometry(0.16, 0.024, 6, 12);
+  const wheel = new THREE.Mesh(wheelGeo, trimMat);
+  wheel.position.set(-0.36, 1.0, -0.44);
+  wheel.rotation.x = 0.45;
+  leanPivot.add(wheel);
+  disposables.push(wheelGeo);
+
+  // Open-interior cabin glass (front/rear/sides), raised roof & silver A/B/C pillars
+  addBox(leanPivot, disposables, 1.56, 0.1, 1.72, 0, 1.5, 0.14, bodyMat);
+  addBox(leanPivot, disposables, 1.52, 0.58, 0.05, 0, 1.15, -0.82, glassMat, 0.48);
+  addBox(leanPivot, disposables, 1.48, 0.54, 0.05, 0, 1.15, 1.1, glassMat, -0.44);
+  addBox(leanPivot, disposables, 0.05, 0.58, 1.72, -0.76, 1.15, 0.14, glassMat);
+  addBox(leanPivot, disposables, 0.05, 0.58, 1.72, 0.76, 1.15, 0.14, glassMat);
+  addBox(leanPivot, disposables, 0.07, 0.62, 0.09, -0.76, 1.16, -0.79, chromeTrimMat, 0.48);
+  addBox(leanPivot, disposables, 0.07, 0.62, 0.09, 0.76, 1.16, -0.79, chromeTrimMat, 0.48);
+  addBox(leanPivot, disposables, 0.06, 0.6, 0.07, -0.76, 1.17, 0.2, trimMat);
+  addBox(leanPivot, disposables, 0.06, 0.6, 0.07, 0.76, 1.17, 0.2, trimMat);
+  addBox(leanPivot, disposables, 0.07, 0.58, 0.09, -0.75, 1.16, 1.07, chromeTrimMat, -0.44);
+  addBox(leanPivot, disposables, 0.07, 0.58, 0.09, 0.75, 1.16, 1.07, chromeTrimMat, -0.44);
+  addBox(leanPivot, disposables, 0.06, 0.04, 1.66, -0.68, 1.56, 0.14, chromeTrimMat); // roof rail L
+  addBox(leanPivot, disposables, 0.06, 0.04, 1.66, 0.68, 1.56, 0.14, chromeTrimMat); // roof rail R
 
   // Side mirrors
   addBox(leanPivot, disposables, 0.22, 0.12, 0.14, -0.96, 0.96, -0.58, trimMat);

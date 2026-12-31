@@ -60,6 +60,7 @@ export class VehicleController {
 
   public get isDriving(): boolean { return this.activeEntity !== null; }
   public getActiveSpec(): VehicleSpec | null { return this.activeEntity?.spec ?? null; }
+  public getActiveLean(): number { return this.activeEntity?.leanAngle ?? 0; }
   public setNightGlow(factor: number): void { this.nightGlow = THREE.MathUtils.clamp(factor, 0, 1); }
 
   public getSnapshot(): Readonly<VehicleSnapshot> {

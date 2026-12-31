@@ -13,7 +13,12 @@ import {
   type LayoutOrientation,
   type ProfileLayout,
 } from './ButtonLayoutDefaults';
-import { clampMinimapPlacement, clampStatusCardPlacement, migrateLegacyUsePlacement } from './HudLayoutDefaults';
+import {
+  clampMinimapPlacement,
+  clampPunchPlacement,
+  clampStatusCardPlacement,
+  migrateLegacyUsePlacement,
+} from './HudLayoutDefaults';
 
 export type LayoutListener = (orientation: LayoutOrientation, layouts: ButtonLayouts) => void;
 
@@ -141,6 +146,8 @@ export class ButtonLayoutStore {
     migrateLandscapeCarLayout(this.store.data.buttonLayouts.landscape.car);
     migrateLegacyUsePlacement('portrait', this.store.data.buttonLayouts.portrait.onFoot);
     migrateLegacyUsePlacement('landscape', this.store.data.buttonLayouts.landscape.onFoot);
+    clampPunchPlacement('portrait', this.store.data.buttonLayouts.portrait.onFoot);
+    clampPunchPlacement('landscape', this.store.data.buttonLayouts.landscape.onFoot);
     clampMinimapPlacement('portrait', this.store.data.buttonLayouts.portrait.hud);
     clampMinimapPlacement('landscape', this.store.data.buttonLayouts.landscape.hud);
     clampStatusCardPlacement('portrait', this.store.data.buttonLayouts.portrait.hud);

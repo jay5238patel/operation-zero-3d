@@ -1,20 +1,12 @@
 import * as THREE from 'three';
 import type { DynamicBoxCollider } from '../player/PlayerCollision';
 import { resolveCircleVsObbAxis } from '../world/DoorCollisionHelper';
-import { getOfficeFloorY, OFFICE_FLOOR2_Y, OFFICE_STAIR_BOTTOM_WP, OFFICE_STAIR_TOP_WP } from '../world/OfficeStairs';
-import {
-  findHouseIndexAt,
-  getHouseDoorPoints,
-  isInsideOffice,
-  OFFICE_DOOR_IN,
-  OFFICE_DOOR_OUT,
-  OFFICE_WORK_FACINGS,
-  pickZoneCorridorWaypoint,
-  type ZonePoint,
-} from '../world/TownZones';
+import { getOfficeFloorY, OFFICE_FLOOR2_Y } from '../world/OfficeStairs';
+import { findHouseIndexAt, isInsideOffice, OFFICE_WORK_FACINGS } from '../world/TownZones';
 import type { NPCModelRig } from './NPCModelBuilder';
 import type { NPCDef } from './NPCRoster';
 import type { NPCRoutineTarget } from './NPCSchedule';
+import { pickNpcNavWaypoint } from './NPCWaypointHelper';
 
 export interface NPCEntity {
   def: NPCDef;
@@ -31,79 +23,13 @@ export interface NPCEntity {
   staggerTimer?: number;
 }
 
-const YARD_CLAMP = 46;
+const YARD_MIN_X = -58;
+const YARD_MAX_X = 46;
+const YARD_MIN_Z = -46;
+const YARD_MAX_Z = 48;
 const STAND_Y = 0.74;
 const SEAT_HIP_Y = 0.53;
 const NPC_RADIUS = 0.36;
-
-function pickNavWaypoint(e: NPCEntity, officeOpen: boolean): ZonePoint {
-  const fromHouse = findHouseIndexAt(e.x, e.z);
-  const toHouse = findHouseIndexAt(e.target.x, e.target.z);
-
-  if (fromHouse >= 0 && fromHouse !== toHouse) {
-    const door = getHouseDoorPoints(fromHouse);
-    if (Math.abs(e.z - door.doorZ) > 0.65 && e.x < door.inside.x + 0.6) return door.inside;
-    return door.out;
-  }
-
-  if (toHouse >= 0 && fromHouse !== toHouse) {
-    const door = getHouseDoorPoints(toHouse);
-    if (e.x <= door.out.x + 0.3 && Math.abs(e.z - door.doorZ) <= 0.85 && e.x > door.inside.x) return door.inside;
-    return pickZoneCorridorWaypoint(e.x, e.z, door.out.x, door.out.z) ?? door.out;
-  }
-
-  const fromIn = isInsideOffice(e.x, e.z);
-  const toIn = isInsideOffice(e.target.x, e.target.z);
-  const on2F = fromIn && e.y >= 2.15;
-  const target2F = toIn && (e.target.y ?? 0) >= 2.15;
-
-  if (!fromIn && toIn) {
-    if (!officeOpen) return OFFICE_DOOR_OUT;
-    if (e.x >= 29.2 && Math.abs(e.z - 6.0) <= 0.85) return OFFICE_DOOR_IN;
-    return OFFICE_DOOR_OUT;
-  }
-
-  // Walking down from 2nd floor toward Ground Floor or outside
-  if (on2F && !target2F) {
-    if (e.x > 33.8 && e.z < 13.35) return { x: 34.4, z: 13.75 };
-    if (e.z > 13.15 && e.x > 33.1) return OFFICE_STAIR_TOP_WP;
-    return OFFICE_STAIR_BOTTOM_WP;
-  }
-
-  // Exiting stairwell top landing onto 2nd floor before walking East to desk
-  if (on2F && target2F && e.x < 33.8 && e.z < 14.5) {
-    if (e.z < 13.3) return OFFICE_STAIR_TOP_WP;
-    return { x: 34.4, z: 13.75 };
-  }
-
-  // Walking up from Ground Floor to 2nd Floor
-  if (fromIn && !on2F && target2F) {
-    if (e.x > 34.0 && Math.abs(e.z - 6.0) < 3.0) return { x: 33.9, z: 6.2 };
-    if (e.x > 33.5 || e.z < 6.8) return OFFICE_STAIR_BOTTOM_WP;
-    return OFFICE_STAIR_TOP_WP;
-  }
-
-  if (fromIn && !toIn) {
-    if (e.x > 36.2 && Math.abs(e.z - 6.0) < 2.3) return { x: 37.1, z: e.z < 6.0 ? 2.8 : 9.2 };
-    if (e.x > 34.2) return { x: 33.9, z: e.z < 6.0 ? 2.8 : 9.2 };
-    if (e.x > 32.2 && Math.abs(e.z - 6.0) > 0.75) return OFFICE_DOOR_IN;
-    return OFFICE_DOOR_OUT;
-  }
-
-  if (fromIn && toIn && !on2F && !target2F) {
-    if (e.x < 36.4 && e.target.x > 36.1 && Math.abs(e.target.z - 6.0) < 2.2) {
-      if (e.x < 34.8 && e.z > 3.3 && e.z < 8.7) return { x: 33.8, z: 2.8 };
-      return { x: 37.1, z: e.z < 6.0 ? 2.8 : 9.2 };
-    }
-    if (e.x < 34.6 && e.target.x > 36.1) {
-      const sideZ = e.target.z < 6.0 ? 2.8 : 9.2;
-      if (Math.abs(e.z - sideZ) > 0.75) return { x: 33.9, z: sideZ };
-      return { x: 37.1, z: sideZ };
-    }
-  }
-
-  return pickZoneCorridorWaypoint(e.x, e.z, e.target.x, e.target.z) ?? e.target;
-}
 
 /** Advances one NPC smoothly toward its target waypoint through doorways & Office stairs. */
 export function stepNpcEntity(
@@ -113,7 +39,7 @@ export function stepNpcEntity(
   officeOpen = true,
   doorColliders?: readonly DynamicBoxCollider[],
 ): void {
-  const dest = pickNavWaypoint(e, officeOpen);
+  const dest = pickNpcNavWaypoint(e.x, e.y, e.z, e.target, officeOpen);
   const dx = dest.x - e.x;
   const dz = dest.z - e.z;
   const dist = Math.hypot(dx, dz);
@@ -148,8 +74,8 @@ export function stepNpcEntity(
   }
 
   const step = Math.min(dist, e.def.walkSpeed * speedScale * dt);
-  let nx = THREE.MathUtils.clamp(e.x + (dx / dist) * step, -YARD_CLAMP, YARD_CLAMP);
-  let nz = THREE.MathUtils.clamp(e.z + (dz / dist) * step, -YARD_CLAMP, YARD_CLAMP);
+  let nx = THREE.MathUtils.clamp(e.x + (dx / dist) * step, YARD_MIN_X, YARD_MAX_X);
+  let nz = THREE.MathUtils.clamp(e.z + (dz / dist) * step, YARD_MIN_Z, YARD_MAX_Z);
 
   const fx = nx;
   const fz = nz - 32;

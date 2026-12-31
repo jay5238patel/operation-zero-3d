@@ -42,14 +42,15 @@ function bootstrap(): void {
   const drivingTrack = new DrivingTrack(engine.scene, testGround.group);
   const airstrip = new AirstripZone(engine.scene, testGround.group);
 
-  const worldDynBoxes = [...townDistrict.enterables.dynamicColliders, ...townDistrict.dynamicColliders, ...drivingTrack.dynamicColliders, ...airstrip.dynamicColliders];
-  const worldCircles = [...townDistrict.circleColliders, ...survivalStations.circleColliders, ...drivingTrack.circleColliders, ...airstrip.circleColliders];
+  const worldDynBoxes = [...townDistrict.enterables.dynamicColliders, ...townDistrict.dynamicColliders, ...expandedTown.dynamicColliders, ...drivingTrack.dynamicColliders, ...airstrip.dynamicColliders];
+  const worldCircles = [...townDistrict.circleColliders, ...expandedTown.circleColliders, ...survivalStations.circleColliders, ...drivingTrack.circleColliders, ...airstrip.circleColliders];
   const playerCircles = [...worldCircles];
   const playerModel = new PlayerModel();
   engine.scene.add(playerModel.group);
 
   const memoryStore = new MemoryStore();
   const livingWorld = new LivingWorldWiring(container, engine.renderer, engine.scene, testGround.group, townDistrict, memoryStore);
+  livingWorld.bindNightGlow((f) => expandedTown.setNightGlow(f));
   playerCircles.push(...livingWorld.npcs.npcColliders);
 
   const playerController = new PlayerController(testGround.group, playerCircles, worldDynBoxes);

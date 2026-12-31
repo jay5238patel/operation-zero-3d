@@ -9,6 +9,7 @@ import { SpyWatchUI } from '../ui/SpyWatchUI';
 import { Atmosphere } from '../world/Atmosphere';
 import { CalendarClock } from '../world/CalendarClock';
 import type { HouseSwitchPrompt } from '../world/HouseAppliances';
+import { HouseOccupancySync } from '../world/HouseOccupancySync';
 import {
   CAFETERIA_COUNTER_PROMPT_X,
   CAFETERIA_COUNTER_PROMPT_Z,
@@ -27,9 +28,11 @@ export class LivingWorldWiring {
   public readonly npcs: NPCManager;
   public readonly atmosphere: Atmosphere;
   private readonly district: TownDistrict;
+  private readonly occupancySync = new HouseOccupancySync();
   private readonly spyWatch: SpyWatchUI;
   private readonly npcInspect: NPCInspectUI;
   private onJumpRedraw?: () => void;
+  private onNightGlow?: (factor: number) => void;
 
   constructor(
     container: HTMLElement,
@@ -52,6 +55,7 @@ export class LivingWorldWiring {
     this.district.setNightGlow(this.atmosphere.nightGlow);
 
     this.npcs = new NPCManager(scene, memoryStore, initSnap);
+    this.occupancySync.sync(this.district.enterables.appliances, this.npcs, this.atmosphere.nightGlow, true);
     this.npcInspect = new NPCInspectUI(container);
     this.spyWatch = new SpyWatchUI(container, this.clock, {
       getPopulationCounts: () => this.npcs.getPopulationCounts(),
@@ -61,12 +65,14 @@ export class LivingWorldWiring {
         this.district.setOfficeOpen(snap.officeOpen);
         this.district.setCafeteriaOpen(snap.cafeteriaOpen);
         this.district.setNightGlow(this.atmosphere.nightGlow);
+        this.onNightGlow?.(this.atmosphere.nightGlow);
         this.onJumpRedraw?.();
       },
     });
   }
 
   public bindJumpRedraw(fn: () => void): void { this.onJumpRedraw = fn; }
+  public bindNightGlow(fn: (factor: number) => void): void { this.onNightGlow = fn; fn(this.atmosphere.nightGlow); }
   public attachTopBarActions(logbookBtn: HTMLButtonElement, settingsBtn: HTMLButtonElement): void {
     this.spyWatch.attachTopBarActions(logbookBtn, settingsBtn);
   }
@@ -106,9 +112,11 @@ export class LivingWorldWiring {
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
+    this.onNightGlow?.(this.atmosphere.nightGlow);
+    this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
+    this.occupancySync.sync(this.district.enterables.appliances, this.npcs, this.atmosphere.nightGlow, true);
     this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
     this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
-    this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
     this.spyWatch.refresh(true);
   }
 
@@ -116,6 +124,8 @@ export class LivingWorldWiring {
     this.clock.update(deltaSeconds);
     const snap = this.clock.getSnapshot();
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
+    this.npcs.update(deltaSeconds, snap, playerState, this.district.enterables.dynamicColliders);
+    this.occupancySync.sync(this.district.enterables.appliances, this.npcs, this.atmosphere.nightGlow, false);
     this.district.enterables.update(
       deltaSeconds, playerState.position, snap.officeOpen,
       this.npcs.isOfficeNpcNearDoor(), (dx, dz) => this.npcs.isNpcNearDoor(dx, dz),
@@ -128,25 +138,27 @@ export class LivingWorldWiring {
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
+    this.onNightGlow?.(this.atmosphere.nightGlow);
     this.district.updateSigns(camera);
-    this.npcs.update(deltaSeconds, snap, playerState, this.district.enterables.dynamicColliders);
     this.spyWatch.refresh(false);
   }
 
   public syncStatic(playerState: PlayerState, camera?: THREE.PerspectiveCamera): void {
     const snap = this.clock.getSnapshot();
-    this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
-    this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
     this.atmosphere.applyPhase(snap.phase, 1);
     this.atmosphere.followPlayer(playerState.position);
+    this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
+    this.occupancySync.sync(this.district.enterables.appliances, this.npcs, this.atmosphere.nightGlow, true);
+    this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
+    this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
+    this.onNightGlow?.(this.atmosphere.nightGlow);
     if (camera) {
       this.atmosphere.followCamera(camera);
       this.district.updateSigns(camera);
     }
-    this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
     this.spyWatch.refresh(false);
   }
 
