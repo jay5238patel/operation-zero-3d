@@ -154,7 +154,7 @@ export const MARKET_VENDOR_WAYPOINTS: ReadonlyArray<ZonePoint & { facingYaw: num
   { x: 4.5, z: -38.35, facingYaw: 0 },   // Suresh — Stall 2
 ];
 
-/** 11 unique non-overlapping plaza spots in Market Square (each >= 2.1m apart, clear of stalls & cafeteria tables). */
+/** 12 unique non-overlapping plaza spots in Market Square (clear of stalls & 5 cafeteria tables). */
 export const MARKET_WAYPOINTS: ReadonlyArray<ZonePoint & { facingYaw?: number }> = [
   { x: -14.2, z: -33.2, facingYaw: Math.PI },
   { x: -11.6, z: -33.2, facingYaw: Math.PI },
@@ -167,6 +167,7 @@ export const MARKET_WAYPOINTS: ReadonlyArray<ZonePoint & { facingYaw?: number }>
   { x: -7.5, z: -27.0, facingYaw: 0 },
   { x: -2.0, z: -27.5, facingYaw: -Math.PI * 0.15 },
   { x: 4.5, z: -27.2, facingYaw: 0 },
+  { x: 10.6, z: -34.2, facingYaw: Math.PI },
 ];
 
 /** Clear benches/paths inside Public Park (offset away from bench seats and fountain rim). */

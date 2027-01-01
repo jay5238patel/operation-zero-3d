@@ -20,9 +20,9 @@ export interface AlleyPoint {
 }
 
 /**
- * 11 separate enterable houses (strictly 1 NPC per house, zero roommates).
+ * 12 separate enterable houses (strictly 1 NPC per house, zero roommates).
  * - East Row (x=-37, indices 0..6): faces East toward Core Town West Avenue.
- * - West Row (x=-52, indices 7..10): faces East onto the Residential Lane (x=-44).
+ * - West Row (x=-52, indices 7..11): faces East onto the Residential Lane (x=-44).
  * Adjacent houses sit 11m center-to-center (4.6m clear paved walkways between them).
  */
 export const HOUSE_SLOTS: ReadonlyArray<HouseSlotDef> = [
@@ -39,9 +39,10 @@ export const HOUSE_SLOTS: ReadonlyArray<HouseSlotDef> = [
   { x: -52, z: -2, roofColor: 0x7f5838, wallColor: 0xe5d8c0, blanketColor: 0x87563a, rugColor: 0x3f4e63 },  // 8 Suresh
   { x: -52, z: 9, roofColor: 0x597349, wallColor: 0xdce2d1, blanketColor: 0x51784c, rugColor: 0x634b42 },   // 9 Ravi
   { x: -52, z: 20, roofColor: 0x8f4634, wallColor: 0xe6d4c6, blanketColor: 0x7a4236, rugColor: 0x4a5768 },  // 10 Kabir
+  { x: -52, z: 31, roofColor: 0x476b4c, wallColor: 0xdde5d6, blanketColor: 0x3c6b4d, rugColor: 0x4c5e4a },  // 11 Ramesh
 ];
 
-/** Clear front-door outer approach waypoints matching HOUSE_SLOTS (0..10). */
+/** Clear front-door outer approach waypoints matching HOUSE_SLOTS (0..11). */
 export const HOME_WAYPOINTS: ReadonlyArray<AlleyPoint> = HOUSE_SLOTS.map((h) => ({ x: h.x + 4.9, z: h.z }));
 
 /** 4.6m-wide East Row cross-walkway Z centers linking the Residential Lane (x=-44) to West Avenue. */
@@ -67,10 +68,10 @@ export function getHouseBedSpot(homeIndex: number, _bedSlot = 0): BedSleepSpot {
   return { x: h.x - 1.55, z: h.z + 1.95, y: 0.72, yaw: Math.PI / 2 };
 }
 
-/** Standing/relaxing spot inside each individual house clear of single bed, desk, chair, and doorway. */
+/** Standing/relaxing spot inside each individual house clear of bed, desk, kitchen, bath nook, and doorway. */
 export function getHouseRelaxSpot(homeIndex: number, _slot = 0): AlleyPoint {
   const h = HOUSE_SLOTS[((homeIndex % HOUSE_SLOTS.length) + HOUSE_SLOTS.length) % HOUSE_SLOTS.length];
-  return { x: h.x + 0.75, z: h.z - 0.85 };
+  return { x: h.x + 0.55, z: h.z - 0.15 };
 }
 
 export function findHouseIndexAt(x: number, z: number): number {

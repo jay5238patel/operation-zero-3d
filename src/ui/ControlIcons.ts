@@ -73,6 +73,9 @@ const SVG_PATHS: Record<string, string> = {
   fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   switches: '<rect x="4" y="4" width="16" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'
     + '<rect x="7.5" y="7.5" width="3.5" height="9" rx="1"/><rect x="13" y="7.5" width="3.5" height="9" rx="1" opacity=".55"/>',
+  eatDrink: '<path d="M5 10h11v4.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14.5V10Z"/>'
+    + '<path d="M16 11h1.5a2 2 0 0 1 0 4H16" fill="none" stroke="currentColor" stroke-width="1.7"/>'
+    + '<path d="M8.5 7.5c0-1.5 1-1.5 1-3M12.5 7.5c0-1.5 1-1.5 1-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

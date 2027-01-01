@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INTERIOR_FLOOR_Y, type FurnitureCtx } from './EnterableFurniture';
 import { buildHouseDoorNameplate, buildIndoorCeilingLamp, createHouseLampAssets, type HouseSharedLampAssets } from './HouseDetailsHelper';
+import { buildHouseKitchenAndBath, createHouseKitchenAssets, type HouseKitchenAssets } from './HouseKitchens';
 import { HOUSE_SLOTS } from './ResidentialLayout';
 import type { Disposable } from './TownSignHelper';
 
@@ -30,7 +31,7 @@ function createSharedAssets(disposables: Disposable[]): SharedHouseInteriorAsset
   const fy = INTERIOR_FLOOR_Y;
   const floorGeo = new THREE.BoxGeometry(6.32, fy, 6.12);
   const thresholdGeo = new THREE.BoxGeometry(0.34, fy + 0.004, 1.66);
-  const rugGeo = new THREE.BoxGeometry(2.2, 0.04, 1.6);
+  const rugGeo = new THREE.BoxGeometry(2.0, 0.04, 1.5);
   const bedFrameGeo = new THREE.BoxGeometry(2.1, 0.4, 1.24);
   const mattressGeo = new THREE.BoxGeometry(1.98, 0.17, 1.14);
   const blanketGeo = new THREE.BoxGeometry(1.32, 0.11, 1.16);
@@ -63,21 +64,33 @@ function createSharedAssets(disposables: Disposable[]): SharedHouseInteriorAsset
   };
 }
 
-/** Shared-geometry interior builder for all 11 individual NPC houses (1 bed, desk/chair, fan, lamp, nameplate). */
+/** Shared-geometry interior builder for all 12 individual NPC houses (bed, desk, kitchen, bath nook, fan, lamp, nameplate). */
 export class ResidentialInteriorsBuilder {
   private readonly assets: SharedHouseInteriorAssets;
   private readonly lampAssets: HouseSharedLampAssets;
+  private readonly kitchenAssets: HouseKitchenAssets;
 
   constructor(disposables: Disposable[]) {
     this.assets = createSharedAssets(disposables);
     this.lampAssets = createHouseLampAssets(disposables);
+    this.kitchenAssets = createHouseKitchenAssets(disposables);
   }
 
-  public buildHouseInterior(ctx: FurnitureCtx, houseIndex: number, hx: number, hz: number): THREE.MeshBasicMaterial {
+  public buildHouseInterior(
+    ctx: FurnitureCtx,
+    houseIndex: number,
+    hx: number,
+    hz: number,
+  ): { bulbMat: THREE.MeshBasicMaterial; interiorGroup: THREE.Group } {
     const a = this.assets;
     const fy = INTERIOR_FLOOR_Y;
     const blanketMat = a.blanketMats[houseIndex % a.blanketMats.length];
     const rugMat = a.rugMats[houseIndex % a.rugMats.length];
+
+    // Culled interior prop group (hidden by InteriorCulling when player > 35m & door closed)
+    const interiorGroup = new THREE.Group();
+    interiorGroup.name = `House${houseIndex}_InteriorVis`;
+    ctx.visualGroup.add(interiorGroup);
 
     // Solid elevated wooden floor slab (top y=0.09) + threshold + center rug (top y=0.13)
     const floor = new THREE.Mesh(a.floorGeo, a.woodFloorMat);
@@ -89,14 +102,16 @@ export class ResidentialInteriorsBuilder {
     strip.castShadow = false;
     strip.receiveShadow = true;
     const rug = new THREE.Mesh(a.rugGeo, rugMat);
-    rug.position.set(hx + 0.72, fy + 0.02, hz - 0.12);
+    rug.position.set(hx + 0.48, fy + 0.02, hz - 0.12);
     rug.castShadow = false;
-    ctx.visualGroup.add(floor, strip, rug);
-    const bulbMat = buildIndoorCeilingLamp(ctx.visualGroup, this.lampAssets, ctx.disposables, hx, hz);
+    ctx.visualGroup.add(strip);
+    interiorGroup.add(floor, rug);
+    const bulbMat = buildIndoorCeilingLamp(interiorGroup, this.lampAssets, ctx.disposables, hx, hz);
     buildHouseDoorNameplate(ctx.visualGroup, this.lampAssets, ctx.disposables, houseIndex, hx, hz);
 
     // Strictly 1 bed per individual house (SW corner, pillow at West)
-    this.addRaisedBed(ctx, `House${houseIndex}_Bed`, hx - 1.85, hz + 1.95, blanketMat);
+    const visCtx: FurnitureCtx = { colliderGroup: ctx.colliderGroup, visualGroup: interiorGroup, disposables: ctx.disposables };
+    this.addRaisedBed(visCtx, `House${houseIndex}_Bed`, hx - 1.85, hz + 1.95, blanketMat);
 
     // Solid desk & chair against West/NW side (clear walkway to doorway & switch panel)
     const table = new THREE.Mesh(a.tableGeo, a.tableMat);
@@ -111,8 +126,12 @@ export class ResidentialInteriorsBuilder {
     chairBack.position.set(hx - 1.42, fy + 0.65, hz - 1.45);
     chairBack.castShadow = false;
     ctx.colliderGroup.add(table, chair);
-    ctx.visualGroup.add(chairBack);
-    return bulbMat;
+    interiorGroup.add(chairBack);
+
+    // Mini-Kitchen (NE), bedside table (SW), and compact Bath/Wash Nook (SE)
+    buildHouseKitchenAndBath(ctx.colliderGroup, interiorGroup, this.kitchenAssets, houseIndex, hx, hz);
+
+    return { bulbMat, interiorGroup };
   }
 
   private addRaisedBed(

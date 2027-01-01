@@ -99,5 +99,24 @@ export function pickNpcNavWaypoint(
     }
   }
 
+  // Route cleanly through Public Park perimeter fence gates (4.4m wide; z=30.6 clears tree trunks at ±13.5, 32.0)
+  const inParkNow = x > -16.8 && x < 16.8 && z > 23.7 && z < 40.3;
+  const toPark = target.x > -16.8 && target.x < 16.8 && target.z > 23.7 && target.z < 40.3;
+  if (inParkNow && !toPark) {
+    if (target.x < -16.8 && (x > -11.8 || Math.abs(z - 30.6) > 0.9)) return { x: -11.8, z: 30.6 };
+    if (target.x < -16.8) return { x: -18.5, z: 30.6 };
+    if (target.x > 16.8 && (x < 11.8 || Math.abs(z - 30.6) > 0.9)) return { x: 11.8, z: 30.6 };
+    if (target.x > 16.8) return { x: 18.5, z: 30.6 };
+    if (Math.abs(x) > 1.3) return { x: 0, z: 27.6 };
+    return { x: 0, z: 22.0 };
+  }
+  if (!inParkNow && toPark) {
+    if (x < -16.8) return Math.abs(z - 30.6) > 1.0 ? { x: -18.5, z: 30.6 } : { x: -15.2, z: 30.6 };
+    if (x > 16.8) return Math.abs(z - 30.6) > 1.0 ? { x: 18.5, z: 30.6 } : { x: 15.2, z: 30.6 };
+    if (Math.abs(x) > 1.5 && z < 23.8) return { x: 0, z: 22.0 };
+    if (z <= 23.8) return { x: 0, z: 26.8 };
+    if (z >= 40.2) return Math.abs(x) > 1.5 ? { x: 0, z: 42.0 } : { x: 0, z: 37.5 };
+  }
+
   return pickZoneCorridorWaypoint(x, z, target.x, target.z) ?? target;
 }

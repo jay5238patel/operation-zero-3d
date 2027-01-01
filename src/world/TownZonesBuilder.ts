@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
 import { PARK_BENCH_SEAT_Y, PARK_BENCHES } from './ParkBenchSlots';
+import { buildParkFenceAndFlowerbeds } from './ParkFence';
 import { createZoneSign, registerZoneSignColliders, type Disposable, type SignFadeEntry } from './TownSignHelper';
 import { MARKET_SLOTS } from './TownZones';
 import type { WorldTextures } from './WorldTextures';
@@ -131,10 +132,12 @@ export function buildPublicPark(ctx: TownBuildCtx): void {
   }
 
   const sign = createZoneSign('PUBLIC PARK', '#5ec478', 2.6, 0.62, 2.15, ctx.disposables, ctx.fadeRegistry);
-  sign.position.set(0, 0, 24.4);
+  sign.position.set(-4.5, 0, 24.6);
   sign.rotation.y = Math.PI;
   ctx.visualGroup.add(sign);
   registerZoneSignColliders(sign, 2.6, 0.62, 2.15, ctx.circleColliders, ctx.dynamicColliders);
+
+  buildParkFenceAndFlowerbeds(ctx.visualGroup, ctx.dynamicColliders, ctx.disposables);
 }
 
 /** Builds Market Square (North perimeter) with warm tiled plaza, awnings, stacked goods, and grounded sign. */

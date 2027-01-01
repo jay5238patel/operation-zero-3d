@@ -10,6 +10,7 @@ const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel',
 export class SurvivalModalUI {
   private readonly system: SurvivalSystem;
   private readonly getCafeteriaOpen: () => boolean;
+  private cafeOrderHandler?: (itemId: string, isOpen: boolean) => { ok: boolean; message: string };
   private readonly overlay: HTMLDivElement;
   private readonly titleEl: HTMLDivElement;
   private readonly subEl: HTMLDivElement;
@@ -53,6 +54,10 @@ export class SurvivalModalUI {
 
   public isOpen(): boolean {
     return this.openStation !== null;
+  }
+
+  public setCafeOrderHandler(fn: (itemId: string, isOpen: boolean) => { ok: boolean; message: string }): void {
+    this.cafeOrderHandler = fn;
   }
 
   public open(stationId: StationId): void {
@@ -128,12 +133,15 @@ export class SurvivalModalUI {
     } else if (this.openStation === 'cafeteria') {
       const open = this.getCafeteriaOpen();
       this.titleEl.textContent = 'Market Cafeteria';
-      this.subEl.textContent = 'Chai & fresh snacks · Mon–Sat 11:00 AM–7:00 PM';
+      this.subEl.textContent = 'Cook-to-order · Mon–Sat 11:00 AM–9:00 PM';
       this.overlay.setAttribute('aria-label', 'Market Cafeteria');
       buildCafeteriaView(this.body, this.system, open, this.feedback, this.feedbackIsError, (itemId) => {
-        const res = this.system.buyCafeItem(itemId, this.getCafeteriaOpen());
+        const res = this.cafeOrderHandler
+          ? this.cafeOrderHandler(itemId, this.getCafeteriaOpen())
+          : this.system.buyCafeItem(itemId, this.getCafeteriaOpen());
         this.feedback = res.message;
         this.feedbackIsError = !res.ok;
+        if (this.cafeOrderHandler && res.ok) { this.close(); return; }
         this.render();
       });
     } else if (this.openStation === 'shelter_cot') {

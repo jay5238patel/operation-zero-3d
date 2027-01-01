@@ -74,21 +74,29 @@ function pushBoxCollider(list: DynamicBoxCollider[], cx: number, cz: number, w: 
   });
 }
 
-/** Builds the hero multi-story City Shopping Mall with sign, glass storefront, awning, pillars, rooftop AC, & parking bays. */
+import { buildEnterableCityMall } from './MallInterior';
+import { buildEnterableApartmentLobby, buildEnterableCornerShop, type OuterEnterablesController } from './OuterShopInteriors';
+
+/** Builds the hero multi-story enterable City Shopping Mall with signs, glass storefront, awning, pillars, rooftop AC, & parking bays. */
 export function buildCityMall(
   group: THREE.Group, disposables: Disposable[], mats: OuterCityMaterials,
   colliders: DynamicBoxCollider[], b: ExpandedBlockFootprint,
   onGlowCreated?: (fn: (factor: number) => void) => void,
+  outerCtrl?: OuterEnterablesController,
 ): void {
   const h = 11.4;
-  addBox(group, disposables, b.w, h, b.d, b.x, h * 0.5, b.z, mats.mall);
-  addBox(group, disposables, b.w + 0.8, 0.9, b.d + 0.8, b.x, h + 0.45, b.z, mats.trim);
-  // Hero front canopy & entrance glass facing South (+Z onto North Ring Blvd)
   const frontZ = b.z + b.d * 0.5;
-  addBox(group, disposables, b.w * 0.65, 3.8, 0.35, b.x, 1.9, frontZ + 0.14, mats.glass);
-  addBox(group, disposables, b.w * 0.72, 0.45, 3.4, b.x, 4.1, frontZ + 1.65, mats.trim);
-  for (const px of [-b.w * 0.3, -b.w * 0.1, b.w * 0.1, b.w * 0.3]) {
-    addBox(group, disposables, 0.55, 4.1, 0.55, b.x + px, 2.05, frontZ + 2.95, mats.trim);
+  if (outerCtrl) {
+    buildEnterableCityMall(group, disposables, mats, colliders, b, outerCtrl.doors, outerCtrl.cullEntries);
+  } else {
+    addBox(group, disposables, b.w, h, b.d, b.x, h * 0.5, b.z, mats.mall);
+    addBox(group, disposables, b.w + 0.8, 0.9, b.d + 0.8, b.x, h + 0.45, b.z, mats.trim);
+    addBox(group, disposables, b.w * 0.65, 3.8, 0.35, b.x, 1.9, frontZ + 0.14, mats.glass);
+    addBox(group, disposables, b.w * 0.72, 0.45, 3.4, b.x, 4.1, frontZ + 1.65, mats.trim);
+    for (const px of [-b.w * 0.3, -b.w * 0.1, b.w * 0.1, b.w * 0.3]) {
+      addBox(group, disposables, 0.55, 4.1, 0.55, b.x + px, 2.05, frontZ + 2.95, mats.trim);
+    }
+    pushBoxCollider(colliders, b.x, b.z, b.w, h, b.d);
   }
   // Glowing CITY MALL signs (front South fascia + elevated rooftop billboard)
   const signGeo = new THREE.PlaneGeometry(14.5, 3.4);
@@ -121,7 +129,6 @@ export function buildCityMall(
   disposables.push(apronGeo, apronMat, lineGeo, lineMat);
   const mallGlow = buildMallSignGlowPool(group, b.x, frontZ, b.w, disposables);
   onGlowCreated?.((f) => mallGlow.setNightGlow(f));
-  pushBoxCollider(colliders, b.x, b.z, b.w, h, b.d);
 }
 
 /** Builds procedural apartment/office tower, corner shop/house, or commercial warehouse with solid AABB collider. */
@@ -129,8 +136,17 @@ export function buildOuterBlock(
   group: THREE.Group, disposables: Disposable[], mats: OuterCityMaterials,
   colliders: DynamicBoxCollider[], b: ExpandedBlockFootprint, index: number,
   onGlowCreated?: (fn: (factor: number) => void) => void,
+  outerCtrl?: OuterEnterablesController,
 ): void {
-  if (b.kind === 'mall') { buildCityMall(group, disposables, mats, colliders, b, onGlowCreated); return; }
+  if (b.kind === 'mall') { buildCityMall(group, disposables, mats, colliders, b, onGlowCreated, outerCtrl); return; }
+  if (outerCtrl && b.x === -84 && b.z === -16 && b.kind === 'home') {
+    buildEnterableCornerShop(group, disposables, mats, colliders, b, outerCtrl.doors, outerCtrl.cullEntries);
+    return;
+  }
+  if (outerCtrl && b.x === -46 && b.z === -78 && b.kind === 'apt') {
+    buildEnterableApartmentLobby(group, disposables, mats, colliders, b, outerCtrl.doors, outerCtrl.cullEntries);
+    return;
+  }
 
   const awnings = [mats.awningRed, mats.awningBlue, mats.awningGreen];
   const awningMat = awnings[index % awnings.length];

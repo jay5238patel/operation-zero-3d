@@ -51,7 +51,7 @@ export class LivingWorldWiring {
     const initSnap = this.clock.getSnapshot();
     this.atmosphere = new Atmosphere(renderer, scene, initSnap.phase);
     this.atmosphere.syncClockTime(initSnap.hour, initSnap.minute, initSnap.second);
-    this.district.setOfficeOpen(initSnap.officeOpen);
+    this.district.setOfficeOpen(initSnap.officeOpen, initSnap.officeLunchBreak);
     this.district.setCafeteriaOpen(initSnap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
 
@@ -65,7 +65,7 @@ export class LivingWorldWiring {
         const snap = this.clock.getSnapshot();
         this.atmosphere.applyPhase(snap.phase, 1);
         this.atmosphere.syncClockTime(snap.hour, snap.minute, snap.second);
-        this.district.setOfficeOpen(snap.officeOpen);
+        this.district.setOfficeOpen(snap.officeOpen, snap.officeLunchBreak);
         this.district.setCafeteriaOpen(snap.cafeteriaOpen);
         this.district.setNightGlow(this.atmosphere.nightGlow);
         this.onNightGlow?.(this.atmosphere.nightGlow);
@@ -113,7 +113,7 @@ export class LivingWorldWiring {
     this.atmosphere.applyPhase(snap.phase, 1);
     this.atmosphere.syncClockTime(snap.hour, snap.minute, snap.second);
     this.atmosphere.followPlayer(playerState.position);
-    this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setOfficeOpen(snap.officeOpen, snap.officeLunchBreak);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
     this.onNightGlow?.(this.atmosphere.nightGlow);
@@ -140,7 +140,7 @@ export class LivingWorldWiring {
     this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
     this.atmosphere.followPlayer(playerState.position);
     this.atmosphere.followCamera(camera);
-    this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setOfficeOpen(snap.officeOpen, snap.officeLunchBreak);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
     this.onNightGlow?.(this.atmosphere.nightGlow);
@@ -157,7 +157,7 @@ export class LivingWorldWiring {
     this.occupancySync.sync(this.district.enterables.appliances, this.npcs, this.atmosphere.nightGlow, true);
     this.district.enterables.update(0.016, playerState.position, snap.officeOpen, false, undefined, this.atmosphere.nightGlow);
     this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
-    this.district.setOfficeOpen(snap.officeOpen);
+    this.district.setOfficeOpen(snap.officeOpen, snap.officeLunchBreak);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
     this.onNightGlow?.(this.atmosphere.nightGlow);

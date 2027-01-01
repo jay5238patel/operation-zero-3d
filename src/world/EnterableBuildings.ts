@@ -5,34 +5,27 @@ import { syncDoorSlabCollider, type DoorSlabBinding } from './DoorCollisionHelpe
 import { buildOfficeFurniture } from './EnterableFurniture';
 import { HouseAppliances } from './HouseAppliances';
 import { buildOfficeSecondFloorAndStairs, buildOfficeShellWalls } from './OfficeFloors';
+import type { InteriorCullEntry } from './InteriorCulling';
 import { OFFICE_CENTER_X, OFFICE_CENTER_Z } from './OfficeStairs';
 import { buildHouseShellWallsAndDoor, createHouseShellAssets, ResidentialInteriorsBuilder, type HouseShellAssets } from './ResidentialInteriors';
 import type { Disposable } from './TownSignHelper';
 import { HOUSE_SLOTS } from './TownZones';
 
 export interface DoorPrompt { readonly id: string; readonly label: string; readonly actionLabel: string; }
-
 interface DoorRecord {
-  readonly id: string;
-  readonly label: string;
-  readonly houseIndex: number;
-  readonly interactX: number; readonly interactZ: number;
-  readonly centerX: number; readonly centerZ: number;
-  readonly slabs: DoorSlabBinding[];
-  readonly officeBound: boolean;
-  readonly minX: number; readonly maxX: number;
-  readonly minZ: number; readonly maxZ: number;
-  readonly camBounds: InteriorRoomBounds;
-  targetOpen: boolean;
-  npcOpenedTimer: number;
+  readonly id: string; readonly label: string; readonly houseIndex: number;
+  readonly interactX: number; readonly interactZ: number; readonly centerX: number; readonly centerZ: number;
+  readonly slabs: DoorSlabBinding[]; readonly officeBound: boolean;
+  readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number;
+  readonly camBounds: InteriorRoomBounds; targetOpen: boolean; npcOpenedTimer: number;
 }
-
 const DOOR_REACH_SQ = 3.2 * 3.2;
 const NPC_AUTO_CLOSE_SEC = 1.8;
 
-/** Builds walk-in Houses (#1-#4) with switches/fans & 2-Floor Office Complex with stairs, AC units, and ONE shared house PointLight. */
+/** Builds walk-in Houses (#1-#12) with switches/fans & 2-Floor Office Complex with stairs, AC units, and ONE shared house PointLight. */
 export class EnterableBuildings {
   public readonly dynamicColliders: DynamicBoxCollider[] = [];
+  public readonly cullEntries: Array<Omit<InteriorCullEntry, 'lastVisible'>> = [];
   public readonly appliances: HouseAppliances;
   private readonly doors: DoorRecord[] = [];
   private readonly sharedHouseLight: THREE.PointLight;
@@ -222,8 +215,13 @@ export class EnterableBuildings {
       minX: hx - 3.3, maxX: hx + 3.02, minZ: hz - 3.2, maxZ: hz + 3.2,
       camBounds: { minX: hx - 2.64, maxX: hx + 2.64, minZ: hz - 2.54, maxZ: hz + 2.54, maxY: 3.65 }, targetOpen: false, npcOpenedTimer: 0,
     });
-    const bulbMat = interiors.buildHouseInterior({ colliderGroup: cGroup, visualGroup: vGroup, disposables }, index, hx, hz);
-    this.appliances.registerHouse(vGroup, index, hx, hz, bulbMat, houseWindowMat);
+    const res = interiors.buildHouseInterior({ colliderGroup: cGroup, visualGroup: vGroup, disposables }, index, hx, hz);
+    const doorRec = this.doors[this.doors.length - 1];
+    this.appliances.registerHouse(vGroup, index, hx, hz, res.bulbMat, houseWindowMat);
+    this.cullEntries.push({
+      group: res.interiorGroup, doorX: doorRec.interactX, doorZ: doorRec.interactZ,
+      isOpen: () => doorRec.targetOpen, isPlayerInside: (px, pz) => this.isInside(doorRec, px, pz),
+    });
   }
 
   private buildOffice(cGroup: THREE.Group, vGroup: THREE.Group, disposables: Disposable[], officeTex: THREE.CanvasTexture, windowGlowMat: THREE.Material): THREE.PointLight {

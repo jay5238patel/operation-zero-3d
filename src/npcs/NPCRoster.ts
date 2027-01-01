@@ -5,7 +5,7 @@ export interface NPCDef {
   readonly name: string;
   readonly job: string;
   readonly workplace: NPCWorkplace;
-  readonly homeIndex: number; // 0..10 (strictly 1 NPC per house)
+  readonly homeIndex: number; // 0..11 (strictly 1 NPC per house)
   readonly workSlot: number;
   readonly marketSlot: number;
   readonly parkSlot: number;
@@ -18,7 +18,7 @@ export interface NPCDef {
   readonly walkSpeed: number;
 }
 
-/** 11 distinct civilian NPCs, each owning a separate enterable house (0..10). */
+/** 12 distinct civilian NPCs, each owning a separate enterable house (0..11). */
 export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
   {
     id: 'npc_arjun',
@@ -176,7 +176,7 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
   {
     id: 'npc_ravi',
     name: 'Ravi Kumar',
-    job: 'Park Caretaker',
+    job: 'Park Groundskeeper',
     workplace: 'park',
     homeIndex: 9,
     workSlot: 2,
@@ -206,5 +206,22 @@ export const NPC_ROSTER: ReadonlyArray<NPCDef> = [
     hairColor: 0x1a1513,
     mapColor: '#ff944d',
     walkSpeed: 2.3,
+  },
+  {
+    id: 'npc_ramesh',
+    name: 'Ramesh Verma',
+    job: 'Park Caretaker',
+    workplace: 'park',
+    homeIndex: 11,
+    workSlot: 3,
+    marketSlot: 3,
+    parkSlot: 3,
+    eveningPref: 'market',
+    shirtColor: 0x2f7a57,
+    pantsColor: 0x2b362e,
+    skinColor: 0xb9825c,
+    hairColor: 0x282421,
+    mapColor: '#38d39f',
+    walkSpeed: 2.15,
   },
 ];

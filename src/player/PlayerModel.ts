@@ -33,6 +33,8 @@ export class PlayerModel {
   private headPitch = 0;
   private punchProgress = 0;
   private punchHand: 'right' | 'left' = 'right';
+  private eatingProgress = 0;
+  private holdingFood = false;
 
   constructor() {
     this.group.name = 'PlayerModel';
@@ -42,6 +44,10 @@ export class PlayerModel {
     });
     this.rig.bodyRig.position.y = STAND_HIP_Y;
   }
+
+  public getRightHandMount(): THREE.Group { return this.rig.rightHandMount; }
+  public setHoldingFood(holding: boolean): void { this.holdingFood = holding; }
+  public setEatingState(progress: number): void { this.eatingProgress = progress; }
 
   public setPunchState(progress: number, hand: 'right' | 'left'): void {
     this.punchProgress = progress;
@@ -158,6 +164,16 @@ export class PlayerModel {
         bodyYaw = -0.34 * punch;
       }
       targetBodyPitch -= 0.14 * punch;
+    }
+
+    if (this.holdingFood && !state.driveMode && state.stance !== 'prone') {
+      armR = 0.65;
+      elbowR = 0.92;
+    }
+    if (this.eatingProgress > 0 && !state.driveMode) {
+      const lift = Math.sin(Math.min(1, this.eatingProgress) * Math.PI);
+      armR = 1.28 * lift + armR * (1 - lift);
+      elbowR = 1.55 * lift + elbowR * (1 - lift);
     }
 
     const snapBlend = state.driveMode ? 1 : blend;

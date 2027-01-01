@@ -163,7 +163,7 @@ export class SpyWatchUI {
   public refresh(force = false): void {
     const snap = this.clock.getSnapshot();
     const isRealLive = snap.mode === 'REAL' && snap.isSyncedReal;
-    const pillKey = `${snap.dayNameShort}|${snap.timeText12h}|${snap.mode}|${isRealLive ? 1 : 0}|${snap.officeOpen ? 1 : 0}`;
+    const pillKey = `${snap.dayNameShort}|${snap.timeText12h}|${snap.mode}|${isRealLive ? 1 : 0}|${snap.officeOpen ? 1 : 0}|${snap.officeLunchBreak ? 1 : 0}`;
     if (force || pillKey !== this.lastPillKey) {
       this.lastPillKey = pillKey;
       this.pillText.textContent = `${snap.dayNameShort} · ${snap.timeText12h}`;
@@ -181,10 +181,13 @@ export class SpyWatchUI {
     this.modalTimeEl.textContent = snap.timeText12h;
     this.modalDateEl.textContent = `${snap.dayNameFull} · ${snap.dateShort}`;
     this.modalPhaseEl.textContent = snap.phase;
-    this.modalOfficeEl.textContent = snap.officeOpen ? 'OFFICE OPEN' : 'OFFICE CLOSED';
-    this.modalOfficeEl.className = snap.officeOpen
-      ? 'oz-office-badge oz-office-badge--open'
-      : 'oz-office-badge oz-office-badge--closed';
+    this.modalOfficeEl.textContent = !snap.officeOpen
+      ? 'OFFICE CLOSED'
+      : snap.officeLunchBreak ? 'LUNCH BREAK' : 'OFFICE OPEN';
+    this.modalOfficeEl.className = !snap.officeOpen
+      ? 'oz-office-badge oz-office-badge--closed'
+      : 'oz-office-badge oz-office-badge--open';
+    this.modalOfficeEl.style.color = snap.officeLunchBreak ? '#ffd67a' : '';
     this.realBtn.classList.toggle('oz-watch-btn--active', isRealLive);
     this.fastBtn.classList.toggle('oz-watch-btn--active', snap.mode === 'FAST');
     this.modalPopEl.textContent = `NPCs — Houses: ${pop.houses} · Office: ${pop.office} · Market: ${pop.market} · Park: ${pop.park}`;

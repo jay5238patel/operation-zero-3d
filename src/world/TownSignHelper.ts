@@ -104,7 +104,7 @@ export class OfficeStatusSign {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly texture: THREE.CanvasTexture;
-  private lastOpen: boolean | null = null;
+  private lastState: 'open' | 'closed' | 'lunch' | null = null;
 
   constructor(disposables: Disposable[], fadeRegistry: SignFadeEntry[]) {
     this.canvas = document.createElement('canvas');
@@ -137,30 +137,35 @@ export class OfficeStatusSign {
     this.group.add(frame, face);
     disposables.push(this.texture, geo, mat, frameGeo, frameMat);
     fadeRegistry.push({ target: this.group, materials: [mat, frameMat], worldPos: new THREE.Vector3() });
-    this.setOpen(true);
+    this.setStatus('open');
   }
 
   public setOpen(isOpen: boolean): void {
-    if (this.lastOpen === isOpen) return;
-    this.lastOpen = isOpen;
+    this.setStatus(isOpen ? 'open' : 'closed');
+  }
+
+  public setStatus(state: 'open' | 'closed' | 'lunch'): void {
+    if (this.lastState === state) return;
+    this.lastState = state;
     const ctx = this.ctx;
     if (!ctx) return;
     const w = this.canvas.width;
     const h = this.canvas.height;
-    const accent = isOpen ? '#38d39f' : '#ef5350';
-    ctx.fillStyle = isOpen ? '#0c231c' : '#261113';
+    const accent = state === 'open' ? '#38d39f' : state === 'lunch' ? '#f5b942' : '#ef5350';
+    ctx.fillStyle = state === 'open' ? '#0c231c' : state === 'lunch' ? '#2e220c' : '#261113';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = accent;
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, w - 10, h - 10);
     ctx.fillStyle = accent;
-    ctx.font = '800 68px sans-serif';
+    ctx.font = state === 'lunch' ? '800 54px sans-serif' : '800 68px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isOpen ? 'OPEN' : 'CLOSED', w * 0.5, 68);
+    ctx.fillText(state === 'open' ? 'OPEN' : state === 'lunch' ? 'LUNCH BREAK' : 'CLOSED', w * 0.5, 68);
     ctx.fillStyle = '#e5eef4';
     ctx.font = '600 22px ui-monospace, monospace';
-    ctx.fillText(isOpen ? 'MON-FRI 9-5 · SAT 9-1' : 'REOPENS 9:00 AM', w * 0.5, 134);
+    const sub = state === 'open' ? 'MON-FRI 9-5 · SAT 9-1' : state === 'lunch' ? 'BACK AT 2:00 PM' : 'REOPENS 9:00 AM';
+    ctx.fillText(sub, w * 0.5, 134);
     this.texture.needsUpdate = true;
   }
 }

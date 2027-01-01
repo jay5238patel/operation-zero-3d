@@ -68,7 +68,7 @@ export function buildCafeteriaView(
   const summary = el('div', 'oz-lb-card');
   const row = el('div', 'oz-lb-row');
   row.append(
-    el('span', 'oz-lb-label', isOpen ? 'Status: OPEN (11AM–7PM)' : 'Status: CLOSED (Mon–Sat 11–7)'),
+    el('span', 'oz-lb-label', isOpen ? 'Status: OPEN (11AM–9PM)' : 'Status: CLOSED (Mon–Sat 11–9)'),
     el('span', 'oz-lb-value oz-lb-value--money', `₹${funds.toLocaleString('en-IN')}`),
   );
   summary.appendChild(row);

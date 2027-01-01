@@ -133,7 +133,7 @@ export function drawTownZonesFullMap(
     ctx.fillStyle = z.id === 'office' ? (officeOpen ? '#7cf2cb' : '#ffa6a3') : z.color;
     if (z.id === 'houses') {
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText('11 HOUSES', rx + rw * 0.5, ry - 2);
+      ctx.fillText('12 HOUSES', rx + rw * 0.5, ry - 2);
       ctx.fillStyle = 'rgba(217, 138, 108, 0.62)';
       for (let h = 0; h < HOUSE_SLOTS.length; h += 1) {
         const hs = HOUSE_SLOTS[h];

@@ -7,6 +7,7 @@ import {
   type OuterCityMaterials,
 } from './OuterBuildingsBuilder';
 import { createOuterCityTextures, type OuterCityTextureSet } from './OuterCityTextures';
+import { OuterEnterablesController } from './OuterShopInteriors';
 
 export interface ExpandedBlockFootprint {
   readonly x: number;
@@ -77,11 +78,12 @@ const OUTER_TREES: ReadonlyArray<readonly [number, number, number]> = [
   [-250, -70, 1.55],
 ];
 
-/** Procedural outer city (City Mall, towers, shops, warehouses, solid trees) with zero dynamic shadows & full colliders. */
+/** Procedural outer city (enterable City Mall, Corner Shop, Apt Lobby, towers, warehouses, solid trees). */
 export class ExpandedTown {
   public readonly visualGroup = new THREE.Group();
   public readonly dynamicColliders: DynamicBoxCollider[] = [];
   public readonly circleColliders: CircleCollider[] = [];
+  public readonly outerEnterables = new OuterEnterablesController();
   private readonly disposables: Array<{ dispose: () => void }> = [];
   private readonly textures: OuterCityTextureSet;
   private readonly mats: OuterCityMaterials;
@@ -94,7 +96,10 @@ export class ExpandedTown {
     this.mats = createOuterCityMaterials(this.textures, this.disposables);
     this.buildRingRoads();
     for (let i = 0; i < EXPANDED_CITY_BLOCKS.length; i += 1) {
-      buildOuterBlock(this.visualGroup, this.disposables, this.mats, this.dynamicColliders, EXPANDED_CITY_BLOCKS[i], i, (fn) => this.nightGlowFns.push(fn));
+      buildOuterBlock(
+        this.visualGroup, this.disposables, this.mats, this.dynamicColliders,
+        EXPANDED_CITY_BLOCKS[i], i, (fn) => this.nightGlowFns.push(fn), this.outerEnterables,
+      );
     }
     buildOuterSolidTrees(this.visualGroup, this.disposables, OUTER_TREES, this.circleColliders);
     scene.add(this.visualGroup);

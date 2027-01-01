@@ -7,6 +7,7 @@ export interface PlayerRigParts {
   rightArm: THREE.Group;
   leftForearm: THREE.Group;
   rightForearm: THREE.Group;
+  rightHandMount: THREE.Group;
   leftLeg: THREE.Group;
   rightLeg: THREE.Group;
   leftShin: THREE.Group;
@@ -92,6 +93,9 @@ export function buildPlayerRigParts(
 
   const lArm = buildArm(-0.265);
   const rArm = buildArm(0.265);
+  const rightHandMount = new THREE.Group();
+  rightHandMount.position.set(0, -0.245, -0.02);
+  rArm.forearm.add(rightHandMount);
 
   // Articulated legs (smooth rounded hips, thighs, knees, shins, boots facing -Z)
   const buildLeg = (x: number): { leg: THREE.Group; shin: THREE.Group } => {
@@ -119,6 +123,7 @@ export function buildPlayerRigParts(
     rightArm: rArm.arm,
     leftForearm: lArm.forearm,
     rightForearm: rArm.forearm,
+    rightHandMount,
     leftLeg: lLeg.leg,
     rightLeg: rLeg.leg,
     leftShin: lLeg.shin,

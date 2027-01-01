@@ -27,6 +27,7 @@ export interface NPCModelRig {
   bodyGroup: THREE.Group;
   armL: THREE.Group;
   armR: THREE.Group;
+  handR: THREE.Group;
   legL: THREE.Group;
   legR: THREE.Group;
   shinL: THREE.Group;
@@ -121,6 +122,9 @@ export function buildNPCModelRig(
   };
   const armL = buildArm(-0.205);
   const armR = buildArm(0.205);
+  const handR = new THREE.Group();
+  handR.position.set(0, -0.39, 0);
+  armR.add(handR);
 
   const buildLeg = (x: number): { leg: THREE.Group; shin: THREE.Group } => {
     const leg = new THREE.Group();
@@ -162,6 +166,7 @@ export function buildNPCModelRig(
     bodyGroup,
     armL,
     armR,
+    handR,
     legL: lLeg.leg,
     legR: rLeg.leg,
     shinL: lLeg.shin,

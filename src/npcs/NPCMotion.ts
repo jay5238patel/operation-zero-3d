@@ -21,6 +21,8 @@ export interface NPCEntity {
   sleepingPose: boolean;
   seatedPose: boolean;
   staggerTimer?: number;
+  holdingItem?: boolean;
+  eatingNow?: boolean;
 }
 
 const YARD_MIN_X = -58;
@@ -149,6 +151,11 @@ export function animateNpcEntity(e: NPCEntity, dt: number, speedScale: number): 
     const breath = Math.sin(e.walkPhase);
     bodyY = STAND_Y + breath * 0.01;
     armTargetL = breath * 0.03; armTargetR = -breath * 0.03;
+  }
+
+  if (!e.sleepingPose && (e.holdingItem || e.eatingNow)) {
+    const bob = e.eatingNow ? Math.sin(e.walkPhase * 1.4) * 0.25 : 0;
+    armTargetR = e.eatingNow ? -0.95 + bob : -0.62;
   }
 
   const snapNow = e.sleepingPose || e.seatedPose;

@@ -38,7 +38,6 @@ export class TownDistrict {
   private readonly streetBulbMat: THREE.MeshLambertMaterial;
   private readonly windowGlowMat: THREE.MeshLambertMaterial;
   private lampGlows: StreetLampGlowGroup | null = null;
-  private lastOfficeOpen: boolean | null = null;
   private lastNightGlow = -1;
 
   constructor(scene: THREE.Scene, worldGroup: THREE.Group, textures: WorldTextures) {
@@ -86,11 +85,14 @@ export class TownDistrict {
     this.setNightGlow(0);
   }
 
-  public setOfficeOpen(isOpen: boolean): void {
-    if (this.lastOfficeOpen === isOpen) return;
-    this.lastOfficeOpen = isOpen;
-    this.officeSign.setOpen(isOpen);
-    const hex = isOpen ? 0x38d39f : 0xef5350;
+  private lastOfficeState: 'open' | 'closed' | 'lunch' | null = null;
+
+  public setOfficeOpen(isOpen: boolean, isLunch = false): void {
+    const next: 'open' | 'closed' | 'lunch' = !isOpen ? 'closed' : isLunch ? 'lunch' : 'open';
+    if (this.lastOfficeState === next) return;
+    this.lastOfficeState = next;
+    this.officeSign.setStatus(next);
+    const hex = next === 'open' ? 0x38d39f : next === 'lunch' ? 0xf5b942 : 0xef5350;
     this.officeLampMat.color.setHex(hex);
     this.officeLampMat.emissive.setHex(hex);
   }

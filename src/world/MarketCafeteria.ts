@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildCafeteriaSeatingMeshes, CAFE_CHAIRS } from '../food/CafeteriaSeating';
 import type { Disposable, SignFadeEntry } from './TownSignHelper';
 
 export const CAFETERIA_X = 13.0;
@@ -6,7 +7,8 @@ export const CAFETERIA_Z = -36.5;
 export const CAFETERIA_COUNTER_PROMPT_X = 13.0;
 export const CAFETERIA_COUNTER_PROMPT_Z = -34.5;
 export const CAFETERIA_REACH_SQ = 2.65 * 2.65;
-export const CAFETERIA_VENDOR_SPOT = { x: 13.0, z: -38.25, facingYaw: 0 };
+export const CAFETERIA_VENDOR_SPOT = { x: 13.0, z: -38.1, facingYaw: 0 };
+export const CAFETERIA_STOVE_SPOT = { x: 13.0, z: -39.25 };
 
 export interface CafeChairSlot {
   readonly id: string;
@@ -19,14 +21,9 @@ export interface CafeChairSlot {
   readonly exitZ: number;
 }
 
-export const CAFE_CHAIR_SLOTS: ReadonlyArray<CafeChairSlot> = [
-  { id: 'cafe_c0', label: 'Cafe Chair', x: 9.45, z: -31.6, floorY: 0, npcFacingYaw: Math.PI / 2, exitX: 9.45, exitZ: -30.55 },
-  { id: 'cafe_c1', label: 'Cafe Chair', x: 11.35, z: -31.6, floorY: 0, npcFacingYaw: -Math.PI / 2, exitX: 11.35, exitZ: -30.55 },
-  { id: 'cafe_c2', label: 'Cafe Chair', x: 13.85, z: -31.6, floorY: 0, npcFacingYaw: Math.PI / 2, exitX: 13.85, exitZ: -30.55 },
-  { id: 'cafe_c3', label: 'Cafe Chair', x: 15.75, z: -31.6, floorY: 0, npcFacingYaw: -Math.PI / 2, exitX: 15.75, exitZ: -30.55 },
-];
+export const CAFE_CHAIR_SLOTS: ReadonlyArray<CafeChairSlot> = CAFE_CHAIRS;
 
-/** Low-poly Market Cafeteria with solid counter, espresso/chai machine, live OPEN/CLOSED sign, and outdoor seating. */
+/** Low-poly Market Cafeteria with solid counter, espresso/chai machine, live OPEN/CLOSED sign, and 5 tables / 14 chairs. */
 export class MarketCafeteria {
   private readonly statusMat: THREE.MeshBasicMaterial;
   private readonly openTex: THREE.CanvasTexture;
@@ -60,6 +57,7 @@ export class MarketCafeteria {
       const geo = new THREE.BoxGeometry(w, h, d);
       const m = new THREE.Mesh(geo, mat);
       m.name = name; m.position.set(x, y, z); m.receiveShadow = name === 'CafeteriaCounter';
+      m.castShadow = false;
       colliderGroup.add(m);
       disposables.push(geo);
     };
@@ -67,6 +65,7 @@ export class MarketCafeteria {
       const geo = new THREE.BoxGeometry(w, h, d);
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
+      m.castShadow = false;
       visualGroup.add(m);
       disposables.push(geo);
       return m;
@@ -79,16 +78,16 @@ export class MarketCafeteria {
     sh.rotation.x = -Math.PI / 2; sh.position.set(cx, 0.036, cz);
     visualGroup.add(sh);
 
-    // Posts & warm pitched terracotta canopy extending slightly South over order area
+    // Posts & warm pitched terracotta canopy covering order area & stove behind counter
     const postGeo = new THREE.CylinderGeometry(0.08, 0.09, 2.85, 7);
     disposables.push(postGeo);
-    for (const [px, pz] of [[cx - 2.5, cz + 0.78], [cx + 2.5, cz + 0.78], [cx - 2.5, cz - 0.8], [cx + 2.5, cz - 0.8]]) {
+    for (const [px, pz] of [[cx - 2.5, cz + 0.78], [cx + 2.5, cz + 0.78], [cx - 2.5, cz - 2.95], [cx + 2.5, cz - 2.95]]) {
       const post = new THREE.Mesh(postGeo, postMat);
       post.position.set(px, 1.425, pz);
       visualGroup.add(post);
     }
-    const roof = addVis(5.8, 0.14, 3.25, cx, 2.86, cz + 0.36, roofMat);
-    roof.rotation.x = 0.14;
+    const roof = addVis(5.8, 0.14, 5.45, cx, 2.86, cz - 0.65, roofMat);
+    roof.rotation.x = 0.08;
 
     // Espresso / Chai machine props + kettle + stacked cups on countertop (y=1.23)
     addVis(0.76, 0.56, 0.52, cx - 1.35, 1.51, cz - 0.1, steelMat);
@@ -112,7 +111,7 @@ export class MarketCafeteria {
       visualGroup.add(bulb);
     }
 
-    // Compact fascia signboard ("CAFETERIA · 11AM–7PM") lowered & fade-enabled so Portrait HUD stays unobstructed
+    // Compact fascia signboard ("CAFETERIA · 11AM–9PM") lowered & fade-enabled so Portrait HUD stays unobstructed
     const signGroup = new THREE.Group();
     signGroup.position.set(cx, 2.52, cz + 1.56);
     const signTex = this.makeTitleTex();
@@ -143,20 +142,8 @@ export class MarketCafeteria {
     fadeRegistry?.push({ target: signGroup, materials: [signMat, signBackMat, this.statusMat, this.lightDotMat], worldPos: new THREE.Vector3() });
     disposables.push(signTex, signGeo, signMat, signBackMat, signBack.geometry, this.openTex, this.closedTex, this.statusMat, statusGeo, statusBackGeo, this.lightDotMat);
 
-    // Outdoor Cafe Tables + sit-able Chairs (ALL solid colliders!)
-    for (const [ti, tx] of [10.4, 14.8].entries()) {
-      addSolid(`CafeTable_${ti}`, 0.96, 0.74, 0.96, tx, 0.37, -31.6, tableMat);
-      addVis(1.06, 0.06, 1.06, tx, 0.75, -31.6, trimMat);
-      const tCup = new THREE.Mesh(cupGeo, cupMat);
-      tCup.position.set(tx - 0.14, 0.84, -31.6 + 0.1);
-      visualGroup.add(tCup);
-    }
-    for (let i = 0; i < CAFE_CHAIR_SLOTS.length; i += 1) {
-      const c = CAFE_CHAIR_SLOTS[i];
-      addSolid(`CafeChair_${i}`, 0.46, 0.44, 0.46, c.x, 0.22, c.z, chairMat);
-      const backDir = c.npcFacingYaw > 0 ? -0.2 : 0.2;
-      addVis(0.06, 0.44, 0.46, c.x + backDir, 0.64, c.z, chairMat);
-    }
+    // 5 outdoor Cafe Tables + 14 sit-able Chairs (ALL solid colliders!)
+    buildCafeteriaSeatingMeshes(colliderGroup, visualGroup, disposables, tableMat, trimMat, chairMat, cupMat);
     this.setOpen(false);
   }
 
@@ -182,7 +169,7 @@ export class MarketCafeteria {
       ctx.font = '800 38px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('CAFETERIA · 11AM–7PM', 256, 50);
+      ctx.fillText('CAFETERIA · 11AM–9PM', 256, 50);
     }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;

@@ -1,4 +1,5 @@
 import { CAFETERIA_VENDOR_SPOT } from '../world/MarketCafeteria';
+import { CAFE_CHAIRS } from '../food/CafeteriaSeating';
 import { getParkSpotForNpc } from '../world/ParkBenchSlots';
 import {
   getHouseBedSpot,
@@ -11,6 +12,7 @@ import {
   type ZonePoint,
 } from '../world/TownZones';
 import { NPC_ROSTER, type NPCDef } from './NPCRoster';
+import { resolveRameshParkTarget } from './ParkCaretaker';
 
 export interface NPCRoutineTarget {
   zoneId: TownZoneId;
@@ -45,9 +47,11 @@ const ZONE_LABELS: Record<TownZoneId, string> = {
 };
 
 /**
- * Pure weekly schedule solver for Operation Zero 3D civilians.
- * - Office/Market/Park: Mon–Fri 09:00–17:00, Sat 09:00–13:00, Sunday holiday
- * - Cafeteria (Kabir): STRICT Mon–Sat 11:00–19:00 (11 AM – 7 PM) shift, Sunday holiday, goes home after 19:00
+ * Pure weekly schedule solver for Operation Zero 3D civilians (Piece #8.4).
+ * - Cafeteria (Kabir): Mon–Sat 11:00–21:00 (11 AM – 9 PM), Sunday holiday.
+ * - Market Vendors: Mon–Sat active behind stalls until 21:00 (9 PM) with evening Market browsing.
+ * - Office Staff: Mon–Fri 09:00–17:00 with 13:00–14:00 Lunch Break at Cafeteria/Park; Sat 09:00–13:00.
+ * - Park Caretaker (Ramesh): Mon–Sat 06:00–14:00, watering park plants every 2h (06, 08, 10, 12).
  */
 export function resolveNpcSchedule(
   def: NPCDef,
@@ -58,13 +62,26 @@ export function resolveNpcSchedule(
 ): NPCRoutineTarget {
   const timeFloat = hour + minute / 60;
   if (def.workplace === 'cafeteria') return solveCafeteria(def, dayOfWeek, timeFloat, out);
+  if (def.id === 'npc_ramesh') return solveCaretaker(def, dayOfWeek, timeFloat, out);
   if (dayOfWeek === 0) return solveSunday(def, timeFloat, out);
   if (dayOfWeek === 6) return solveSaturday(def, timeFloat, out);
   return solveWeekday(def, timeFloat, out);
 }
 
+function solveCaretaker(def: NPCDef, dow: number, t: number, out: NPCRoutineTarget): NPCRoutineTarget {
+  if (t >= 21.5 || t < (dow === 0 ? 8 : 5.5)) return writeSleep(out, def);
+  if (dow === 0) {
+    if (t < 11) return writeHomeRelax(out, def, 'Sunday Holiday · Home');
+    if (t < 17) return writeTarget(out, 'market', pickMarket(def), 'Sunday Holiday · Market', false);
+    return writeHomeRelax(out, def, 'Sunday Evening Home');
+  }
+  if (t >= 6 && t < 14) return resolveRameshParkTarget(t, out);
+  if (t >= 17 && t < 20.5) return writeTarget(out, 'market', pickCafeOrMarket(def, 8), 'Evening Market & Cafe', false);
+  return writeHomeRelax(out, def, 'Resting at Home');
+}
+
 function solveCafeteria(def: NPCDef, dow: number, t: number, out: NPCRoutineTarget): NPCRoutineTarget {
-  if (t >= 22 || t < (dow === 0 ? 8 : 7)) return writeSleep(out, def);
+  if (t >= 22.5 || t < (dow === 0 ? 8 : 7)) return writeSleep(out, def);
   if (dow === 0) {
     if (t < 11) return writeHomeRelax(out, def, 'Sunday Holiday · Home');
     if (t < 17) return writeTarget(out, 'park', pickPark(def), 'Sunday Holiday · Park', false);
@@ -72,8 +89,16 @@ function solveCafeteria(def: NPCDef, dow: number, t: number, out: NPCRoutineTarg
   }
   if (t < 10.25) return writeHomeRelax(out, def, 'Morning at Home');
   if (t < 11) return writeTarget(out, 'market', CAFETERIA_VENDOR_SPOT, 'Heading to Cafeteria', false);
-  if (t < 19) return writeTarget(out, 'market', CAFETERIA_VENDOR_SPOT, 'Cafeteria Shift (11AM–7PM)', false);
+  if (t < 21) return writeTarget(out, 'market', CAFETERIA_VENDOR_SPOT, 'Cafeteria Shift (11AM–9PM)', false);
   return writeHomeRelax(out, def, 'Home After Cafe Shift');
+}
+
+function solveOfficeLunchBreak(def: NPCDef, out: NPCRoutineTarget): NPCRoutineTarget {
+  if (def.workSlot <= 2) {
+    const c = CAFE_CHAIRS[def.workSlot % 3];
+    return writeTarget(out, 'market', { x: c.x, z: c.z, y: c.floorY, facingYaw: c.npcFacingYaw, isSeated: true }, 'Lunch Break · Cafeteria', false);
+  }
+  return writeTarget(out, 'park', pickPark(def), 'Lunch Break · Park', false);
 }
 
 function solveWeekday(def: NPCDef, t: number, out: NPCRoutineTarget): NPCRoutineTarget {
@@ -83,15 +108,19 @@ function solveWeekday(def: NPCDef, t: number, out: NPCRoutineTarget): NPCRoutine
     const lbl = def.workplace === 'office' ? 'Commuting to Office' : def.workplace === 'market' ? 'Commuting to Market' : 'Heading to Park';
     return writeTarget(out, wp.zone, wp.pt, lbl, false);
   }
+  if (def.workplace === 'office' && t >= 13 && t < 14) return solveOfficeLunchBreak(def, out);
   if (t < 17) {
     const wp = pickWork(def, false);
     const lbl =
-      def.workplace === 'office' ? 'Mon–Fri 8h Shift · Office'
-        : def.workplace === 'market' ? 'Mon–Fri 8h Shift · Market' : 'Mon–Fri 8h Shift · Park';
+      def.workplace === 'office' ? 'Mon–Fri Shift · Office'
+        : def.workplace === 'market' ? 'Market Seller (till 9PM)' : 'Mon–Fri Shift · Park';
     return writeTarget(out, wp.zone, wp.pt, lbl, false);
   }
-  if (t < 20) {
-    if (def.eveningPref === 'market') return writeTarget(out, 'market', pickMarket(def), 'Evening Market', false);
+  if (def.workplace === 'market' && t < 21) {
+    return writeTarget(out, 'market', MARKET_VENDOR_WAYPOINTS[def.workSlot % MARKET_VENDOR_WAYPOINTS.length], 'Evening Market Seller', false);
+  }
+  if (t < 21) {
+    if (def.eveningPref === 'market') return writeTarget(out, 'market', pickCafeOrMarket(def, def.homeIndex + 3), 'Evening Market & Cafe', false);
     return writeTarget(out, 'park', pickPark(def), 'Evening Park Walk', false);
   }
   return writeHomeRelax(out, def, 'Relaxing at Home');
@@ -103,13 +132,16 @@ function solveSaturday(def: NPCDef, t: number, out: NPCRoutineTarget): NPCRoutin
     const wp = pickWork(def, true);
     return writeTarget(out, wp.zone, wp.pt, 'Saturday Commute', false);
   }
+  if (def.workplace === 'market' && t < 21) {
+    return writeTarget(out, 'market', MARKET_VENDOR_WAYPOINTS[def.workSlot % MARKET_VENDOR_WAYPOINTS.length], 'Sat Market Seller (till 9PM)', false);
+  }
   if (t < 13) {
     const wp = pickWork(def, false);
     return writeTarget(out, wp.zone, wp.pt, 'Sat Half-Day Shift', false);
   }
-  if (t < 19) {
-    if (def.workplace === 'office' || def.eveningPref === 'park') return writeTarget(out, 'park', pickPark(def), 'Weekend Park', false);
-    return writeTarget(out, 'market', pickMarket(def), 'Weekend Market', false);
+  if (t < 21) {
+    if (def.eveningPref === 'market') return writeTarget(out, 'market', pickCafeOrMarket(def, def.homeIndex + 5), 'Weekend Market & Cafe', false);
+    return writeTarget(out, 'park', pickPark(def), 'Weekend Park', false);
   }
   return writeHomeRelax(out, def, 'Saturday Evening Home');
 }
@@ -131,6 +163,14 @@ function solveSunday(def: NPCDef, t: number, out: NPCRoutineTarget): NPCRoutineT
   }
   if (t < 19) return writeTarget(out, 'market', pickMarket(def), 'Sunday Market Stroll', false);
   return writeHomeRelax(out, def, 'Sunday Evening Home');
+}
+
+function pickCafeOrMarket(def: NPCDef, seatOffset: number): ZonePoint & { y?: number; facingYaw?: number; isSeated?: boolean } {
+  if (def.id === 'npc_arjun' || def.id === 'npc_vikram' || def.id === 'npc_ravi') {
+    const c = CAFE_CHAIRS[(seatOffset) % CAFE_CHAIRS.length];
+    return { x: c.x, z: c.z, y: c.floorY, facingYaw: c.npcFacingYaw, isSeated: true };
+  }
+  return pickMarket(def);
 }
 
 function writeSleep(out: NPCRoutineTarget, def: NPCDef): NPCRoutineTarget {
