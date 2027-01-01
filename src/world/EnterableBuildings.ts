@@ -122,13 +122,18 @@ export class EnterableBuildings {
     this.appliances.update(dt, nightGlow, playerPos);
 
     if (activeHouse && this.appliances.isLightOn(activeHouse.houseIndex)) {
+      this.sharedHouseLight.color.setHex(0xffcf87);
       this.sharedHouseLight.position.set(activeHouse.centerX, 3.3, activeHouse.centerZ);
       this.sharedHouseLight.intensity = 1.15 + nightGlow * 2.15;
       this.sharedHouseLight.visible = true;
       this.indoorDimFactor = 1;
     } else if (activeHouse) {
-      this.sharedHouseLight.visible = false;
-      this.indoorDimFactor = activeHouse.targetOpen ? 0.56 : 0.36;
+      // Faint cool indirect twilight fill (reuses the single shared light, clearly dimmer than LIGHT: ON)
+      this.sharedHouseLight.color.setHex(0x8aa2c0);
+      this.sharedHouseLight.position.set(activeHouse.centerX, 3.1, activeHouse.centerZ);
+      this.sharedHouseLight.intensity = 0.42 + (activeHouse.targetOpen ? 0.16 : 0.04);
+      this.sharedHouseLight.visible = true;
+      this.indoorDimFactor = activeHouse.targetOpen ? 0.66 : 0.54;
     } else {
       this.sharedHouseLight.visible = false;
       this.indoorDimFactor = 1;

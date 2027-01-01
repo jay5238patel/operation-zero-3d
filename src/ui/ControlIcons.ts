@@ -66,6 +66,13 @@ const SVG_PATHS: Record<string, string> = {
     + '<path d="M9 10.5h6l-1 5 2 5h-2.2l-1.8-4-1.8 4H8l2-5-1-5Z"/>',
   fps: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>'
     + '<path d="M6.5 14.5v-5h3m-3 2.5h2.2M12 14.5v-5h2.4a1.25 1.25 0 0 1 0 2.5H12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  phone: '<rect x="7" y="2.8" width="10" height="18.4" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/>'
+    + '<circle cx="12" cy="18.2" r="1"/><path d="M10.2 5.8h3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  sit: '<circle cx="9.5" cy="5.2" r="2"/>'
+    + '<path d="M8.5 8.5v5.5h6l2.5 5h-2.1l-2-3.8H6.5V8.5h2Z"/><path d="M5 14h6.5v2H5z" opacity=".55"/>',
+  fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  switches: '<rect x="4" y="4" width="16" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'
+    + '<rect x="7.5" y="7.5" width="3.5" height="9" rx="1"/><rect x="13" y="7.5" width="3.5" height="9" rx="1" opacity=".55"/>',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

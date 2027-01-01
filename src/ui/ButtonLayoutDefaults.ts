@@ -3,7 +3,7 @@ import { createDefaultHudLayout, HUD_CONTROL_DEFS } from './HudLayoutDefaults';
 export type ControlProfileId = 'onFoot' | 'hud' | 'car' | 'aeroplane';
 export type LayoutOrientation = 'portrait' | 'landscape';
 
-export type OnFootControlId = 'joystick' | 'aim' | 'punch' | 'sprint' | 'jump' | 'crouch' | 'prone' | 'use';
+export type OnFootControlId = 'joystick' | 'sprintLock' | 'aim' | 'punch' | 'sprint' | 'jump' | 'crouch' | 'prone' | 'use' | 'sit' | 'phone';
 export type CarControlId = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'handbrake' | 'horn' | 'lights' | 'exit';
 export type AeroplaneControlId = 'flightStick' | 'throttle' | 'yawLeft' | 'yawRight' | 'flaps' | 'gear' | 'lights' | 'exit';
 
@@ -45,15 +45,13 @@ export const OPACITY_MAX = 1.0;
 export const PROFILE_IDS: readonly ControlProfileId[] = ['onFoot', 'hud', 'car', 'aeroplane'];
 
 export const PROFILE_LABELS: Record<ControlProfileId, string> = {
-  onFoot: 'On-Foot',
-  hud: 'HUD',
-  car: 'Car',
-  aeroplane: 'Aeroplane',
+  onFoot: 'On-Foot', hud: 'HUD', car: 'Car', aeroplane: 'Aeroplane',
 };
 
 export const PROFILE_CONTROL_DEFS: Record<ControlProfileId, ReadonlyArray<ControlDef>> = {
   onFoot: [
     { id: 'joystick', label: 'Move', icon: 'joystick', shape: 'joystick', w: 112, h: 112 },
+    { id: 'sprintLock', label: 'Lock', icon: 'sprintLock', shape: 'circle', w: 32, h: 32 },
     { id: 'aim', label: 'Aim', icon: 'aim', shape: 'circle', w: 50, h: 50 },
     { id: 'punch', label: 'Punch', icon: 'punch', shape: 'circle', w: 50, h: 50 },
     { id: 'sprint', label: 'Sprint', icon: 'sprint', shape: 'circle', w: 50, h: 50 },
@@ -61,6 +59,8 @@ export const PROFILE_CONTROL_DEFS: Record<ControlProfileId, ReadonlyArray<Contro
     { id: 'crouch', label: 'Crouch', icon: 'crouch', shape: 'circle', w: 50, h: 50 },
     { id: 'prone', label: 'Prone', icon: 'prone', shape: 'circle', w: 50, h: 50 },
     { id: 'use', label: 'Use', icon: 'use', shape: 'pill', w: 126, h: 34 },
+    { id: 'sit', label: 'Sit', icon: 'sit', shape: 'pill', w: 82, h: 30 },
+    { id: 'phone', label: 'Phone', icon: 'phone', shape: 'pill', w: 78, h: 28 },
   ],
   hud: HUD_CONTROL_DEFS,
   car: [
@@ -93,14 +93,11 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
   if (orientation === 'portrait') {
     return {
       onFoot: {
-        joystick: p(18, 76, 1, 0.94),
-        use: p(56, 60.5, 1, 0.96),
-        aim: p(61, 74, 1, 0.94),
-        punch: p(60, 83, 1, 0.96),
-        sprint: p(76, 74, 1, 0.94),
-        jump: p(91, 74, 1, 0.96),
-        prone: p(76, 82, 1, 0.94),
-        crouch: p(91, 82, 1, 0.96),
+        joystick: p(18, 76, 1, 0.94), sprintLock: p(33, 68.5, 1, 0.92),
+        use: p(56, 60.5, 1, 0.96), sit: p(56, 53, 1, 0.94), phone: p(13, 44, 1, 0.94),
+        aim: p(61, 74, 1, 0.94), punch: p(60, 83, 1, 0.96),
+        sprint: p(76, 74, 1, 0.94), jump: p(91, 74, 1, 0.96),
+        prone: p(76, 82, 1, 0.94), crouch: p(91, 82, 1, 0.96),
       },
       hud: createDefaultHudLayout('portrait'),
       car: {
@@ -124,14 +121,11 @@ export function createDefaultOrientationLayouts(orientation: LayoutOrientation):
 
   return {
     onFoot: {
-      joystick: p(10.5, 74, 1, 0.94),
-      use: p(67.5, 52, 1, 0.96),
-      aim: p(76.5, 66, 1, 0.94),
-      punch: p(76.5, 83, 1, 0.96),
-      sprint: p(84.5, 66, 1, 0.94),
-      jump: p(92.5, 66, 1, 0.96),
-      prone: p(84.5, 83, 1, 0.94),
-      crouch: p(92.5, 83, 1, 0.96),
+      joystick: p(10.5, 74, 1, 0.94), sprintLock: p(17.5, 61.5, 1, 0.92),
+      use: p(67.5, 52, 1, 0.96), sit: p(67.5, 42, 1, 0.94), phone: p(6.5, 49, 1, 0.94),
+      aim: p(76.5, 66, 1, 0.94), punch: p(76.5, 83, 1, 0.96),
+      sprint: p(84.5, 66, 1, 0.94), jump: p(92.5, 66, 1, 0.96),
+      prone: p(84.5, 83, 1, 0.94), crouch: p(92.5, 83, 1, 0.96),
     },
     hud: createDefaultHudLayout('landscape'),
     car: {

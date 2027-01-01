@@ -168,15 +168,28 @@ export class MiniMapUI {
     ctx.fillStyle = '#0f1820';
     ctx.fillRect(0, 0, size, size);
 
-    const radarRadiusM = 32;
+    const altM = this.providers.getAirMapData?.()?.plane.y ?? 0;
+    const airZoom = altM > 6 || Boolean(this.providers.getAirMapData?.()?.plane.airborne);
+    const radarRadiusM = airZoom ? Math.min(230, 145 + altM * 0.9) : 32;
     const scale = size / (radarRadiusM * 2);
     const cx = size * 0.5;
     const cy = size * 0.5 + 6;
 
+    // Subtle ocean/coastline tint ring when airborne so map never looks like a blank grid
+    if (airZoom) {
+      ctx.fillStyle = '#183344';
+      ctx.fillRect(0, 16, size, size - 16);
+      ctx.fillStyle = '#1e3529';
+      ctx.fillRect(cx + (-360 - px) * scale, cy + (-360 - pz) * scale, 720 * scale, 720 * scale);
+      ctx.strokeStyle = 'rgba(120, 200, 225, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx + (-360 - px) * scale, cy + (-360 - pz) * scale, 720 * scale, 720 * scale);
+    }
+
     // Subtle North-up radar grid centered on player
     ctx.strokeStyle = 'rgba(180, 210, 225, 0.09)';
     ctx.lineWidth = 1;
-    const gridStep = 6;
+    const gridStep = airZoom ? 60 : 6;
     const offX = ((px % gridStep) + gridStep) % gridStep;
     const offZ = ((pz % gridStep) + gridStep) % gridStep;
     for (let g = -radarRadiusM; g <= radarRadiusM; g += gridStep) {
@@ -190,44 +203,45 @@ export class MiniMapUI {
     drawDrivingYardRadar(ctx, cx, cy, px, pz, scale, size);
     if (this.providers.getAirMapData) drawAirstripRadar(ctx, this.providers.getAirMapData(), cx, cy, px, pz, scale, size);
 
-    // Center yard ring
-    ctx.strokeStyle = 'rgba(230, 237, 242, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx - px * scale, cy - pz * scale, 2.7 * scale, 0, Math.PI * 2);
-    ctx.stroke();
+    if (!airZoom) {
+      ctx.strokeStyle = 'rgba(230, 237, 242, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx - px * scale, cy - pz * scale, 2.7 * scale, 0, Math.PI * 2);
+      ctx.stroke();
 
-    // Obstacles
-    ctx.fillStyle = 'rgba(130, 152, 168, 0.62)';
-    for (let i = 0; i < this.obstacles.length; i += 1) {
-      const o = this.obstacles[i];
-      const rx = cx + (o.minX - px) * scale;
-      const ry = cy + (o.minZ - pz) * scale;
-      const rw = (o.maxX - o.minX) * scale;
-      const rh = (o.maxZ - o.minZ) * scale;
-      if (rx + rw < 0 || rx > size || ry + rh < 16 || ry > size) continue;
-      ctx.fillRect(rx, ry, rw, rh);
+      ctx.fillStyle = 'rgba(130, 152, 168, 0.62)';
+      for (let i = 0; i < this.obstacles.length; i += 1) {
+        const o = this.obstacles[i];
+        const rx = cx + (o.minX - px) * scale;
+        const ry = cy + (o.minZ - pz) * scale;
+        const rw = (o.maxX - o.minX) * scale;
+        const rh = (o.maxZ - o.minZ) * scale;
+        if (rx + rw < 0 || rx > size || ry + rh < 16 || ry > size) continue;
+        ctx.fillRect(rx, ry, rw, rh);
+      }
     }
 
-    // 4 Survival stations + Drop Zone (clamped to radar edge if far away)
     const pad = 7;
-    for (let i = 0; i < MAP_STATIONS.length; i += 1) {
-      const m = MAP_STATIONS[i];
-      const sx = Math.min(size - pad, Math.max(pad, cx + (m.x - px) * scale));
-      const sy = Math.min(size - pad, Math.max(22, cy + (m.z - pz) * scale));
-      const r = m.id === 'oddjob_drop' && carryingCrate ? 4.4 : 3.2;
-      drawMarkerShape(ctx, m.shape, sx, sy, r, m.color);
+    if (!this.mapBtn.dataset.gpsDead) {
+      for (let i = 0; i < MAP_STATIONS.length; i += 1) {
+        const m = MAP_STATIONS[i];
+        const sx = Math.min(size - pad, Math.max(pad, cx + (m.x - px) * scale));
+        const sy = Math.min(size - pad, Math.max(22, cy + (m.z - pz) * scale));
+        const r = m.id === 'oddjob_drop' && carryingCrate ? 4.4 : 3.2;
+        drawMarkerShape(ctx, m.shape, sx, sy, r, m.color);
+      }
+      if (this.providers.getVehicleBlips) {
+        const beacon = this.providers.getLessonBeacon ? this.providers.getLessonBeacon() : null;
+        drawVehiclesRadar(ctx, this.providers.getVehicleBlips(), beacon, cx, cy, px, pz, scale, size);
+      }
+      if (this.providers.getNpcBlips) drawNpcBlipsRadar(ctx, this.providers.getNpcBlips(), cx, cy, px, pz, scale, size);
     }
-
-    if (this.providers.getVehicleBlips) {
-      const beacon = this.providers.getLessonBeacon ? this.providers.getLessonBeacon() : null;
-      drawVehiclesRadar(ctx, this.providers.getVehicleBlips(), beacon, cx, cy, px, pz, scale, size);
+    drawPlayerArrow(ctx, cx, cy, yaw, airZoom ? 4.2 : 5.0);
+    if (this.mapBtn.dataset.gpsDead) {
+      ctx.fillStyle = 'rgba(10,14,18,0.58)'; ctx.fillRect(0, 16, size, size - 16);
+      ctx.fillStyle = '#ff9c99'; ctx.font = '800 8px ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.fillText('PHONE 0% · GPS OFF', size * 0.5, size - 10);
     }
-
-    if (this.providers.getNpcBlips) {
-      drawNpcBlipsRadar(ctx, this.providers.getNpcBlips(), cx, cy, px, pz, scale, size);
-    }
-
-    drawPlayerArrow(ctx, cx, cy, yaw, 5.0);
   }
 }

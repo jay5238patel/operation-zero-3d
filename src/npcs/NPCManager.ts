@@ -8,9 +8,11 @@ import { getOfficeFloorY } from '../world/OfficeStairs';
 import { findHouseIndexAt, isInsideOffice, isInsideSafeHouse, OFFICE_WORK_FACINGS } from '../world/TownZones';
 import { buildNPCModelRig, createNPCSharedResources, type NPCSharedResources } from './NPCModelBuilder';
 import { animateNpcEntity, stepNpcEntity, type NPCEntity } from './NPCMotion';
+import { NPCPhoneHelper } from './NPCPhoneHelper';
 import { NPC_ROSTER } from './NPCRoster';
 import { resolveNpcSchedule, type NPCRoutineTarget } from './NPCSchedule';
 import { separateNpcs, tryNpcMeleeHit } from './NPCSeparation';
+import { updateNpcShadow } from './NPCShadowHelper';
 
 export interface NPCMapBlip { x: number; z: number; color: string; sleeping: boolean; }
 export interface NPCPrompt {
@@ -20,7 +22,7 @@ export interface NPCPrompt {
 export interface NPCInspectResult {
   readonly name: string; readonly job: string; readonly routineLabel: string;
   readonly zoneLabel: string; readonly isSleeping: boolean; readonly newlyLogged: boolean;
-  readonly timeStampLabel: string;
+  readonly timeStampLabel: string; readonly phonePct?: number; readonly phoneCharging?: boolean;
 }
 export interface ZonePopulationCounts { houses: number; office: number; market: number; park: number; }
 
@@ -28,7 +30,7 @@ const INSPECT_RADIUS_SQ = 2.85 * 2.85;
 const NPC_COLLIDER_RADIUS = 0.42;
 const DISTANT_ANIM_SQ = 35 * 35;
 
-/** Manages 11 scheduled civilian NPCs, pairwise separation, distant anim throttling, and Intel logging. */
+/** Manages 11 scheduled civilian NPCs, sun-aligned shadows, phone batteries, pairwise separation, and Intel logging. */
 export class NPCManager {
   public readonly group = new THREE.Group();
   public readonly npcColliders: CircleCollider[] = [];
@@ -38,7 +40,8 @@ export class NPCManager {
   private readonly entities: NPCEntity[] = [];
   private readonly mapBlips: NPCMapBlip[] = [];
   private readonly counts: ZonePopulationCounts = { houses: 0, office: 0, market: 0, park: 0 };
-
+  private readonly phones: NPCPhoneHelper;
+  private lightDirProvider: (() => { lightDir: THREE.Vector3; isMoon: boolean }) | null = null;
   private lastJumpVersion = -1;
   private nearestIndex = -1;
   private nearestPrompt: NPCPrompt | null = null;
@@ -71,27 +74,21 @@ export class NPCManager {
       rig.group.position.set(target.x, y, target.z);
       rig.group.rotation.y = yaw;
       this.group.add(rig.group);
-
-      this.entities.push({
-        def, rig, x: target.x, y, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false, sleepingPose, seatedPose, staggerTimer: 0,
-      });
-      this.npcColliders.push({
-        x: target.x, z: target.z, radius: NPC_COLLIDER_RADIUS, minY: y, maxY: y + 1.9,
-        active: !sleepingPose && !(seatedPose && isInsideOffice(target.x, target.z)), isNpc: true,
-      });
+      this.entities.push({ def, rig, x: target.x, y, z: target.z, yaw, walkPhase: i * 0.7, target, moving: false, sleepingPose, seatedPose, staggerTimer: 0 });
+      this.npcColliders.push({ x: target.x, z: target.z, radius: NPC_COLLIDER_RADIUS, minY: y, maxY: y + 1.9, active: !sleepingPose && !(seatedPose && isInsideOffice(target.x, target.z)), isNpc: true });
       this.mapBlips.push({ x: target.x, z: target.z, color: def.mapColor, sleeping: target.isSleeping });
     }
-
+    this.phones = new NPCPhoneHelper(this.entities);
     this.lastJumpVersion = initialClock.jumpVersion;
     this.refreshCounts();
     scene.add(this.group);
   }
 
+  public setCelestialProvider(fn: () => { lightDir: THREE.Vector3; isMoon: boolean }): void { this.lightDirProvider = fn; }
   public getMapBlips(): ReadonlyArray<NPCMapBlip> { return this.mapBlips; }
   public getPopulationCounts(): Readonly<ZonePopulationCounts> { return this.counts; }
   public getActivePrompt(): NPCPrompt | null { return this.nearestPrompt; }
   public isOfficeNpcNearDoor(): boolean { return this.officeDoorBusy; }
-
   public tryMeleeHit(px: number, py: number, pz: number, fwdX: number, fwdZ: number, reach: number, minDot: number): boolean {
     return tryNpcMeleeHit(this.entities, px, py, pz, fwdX, fwdZ, reach, minDot);
   }
@@ -128,7 +125,6 @@ export class NPCManager {
     if (snapped) this.lastJumpVersion = clock.jumpVersion;
     this.lastClockLabel = `${clock.dayNameShort} ${clock.timeText12h}`;
     this.animFrame = (this.animFrame + 1) & 3;
-
     const speedScale = clock.mode === 'FAST' ? 3.2 : 1.0;
     const px = playerState.position.x, py = playerState.position.y, pz = playerState.position.z;
     let bestIdx = -1, bestDistSq = INSPECT_RADIUS_SQ, countsDirty = snapped, doorBusy = false;
@@ -138,7 +134,6 @@ export class NPCManager {
       const prevZone = e.target.zoneId;
       resolveNpcSchedule(e.def, clock.dayOfWeek, clock.hour, clock.minute, e.target);
       if (e.target.zoneId !== prevZone) countsDirty = true;
-
       if (snapped) {
         e.x = e.target.x; e.z = e.target.z; e.moving = false; e.staggerTimer = 0;
         e.sleepingPose = e.target.isSleeping && isInsideSafeHouse(e.x, e.z);
@@ -147,12 +142,10 @@ export class NPCManager {
         if (e.target.facingYaw !== undefined) e.yaw = e.target.facingYaw;
         else if (e.def.workplace === 'office' && isInsideOffice(e.x, e.z)) e.yaw = OFFICE_WORK_FACINGS[e.def.workSlot % OFFICE_WORK_FACINGS.length];
       } else if ((e.staggerTimer ?? 0) > 0) {
-        e.staggerTimer = Math.max(0, (e.staggerTimer ?? 0) - dt);
-        e.moving = false;
+        e.staggerTimer = Math.max(0, (e.staggerTimer ?? 0) - dt); e.moving = false;
       } else {
         stepNpcEntity(e, dt, speedScale, clock.officeOpen, doorColliders);
       }
-
       if (e.moving && e.y < 1.5 && Math.hypot(e.x - 31.41, e.z - 6.0) < 2.2) doorBusy = true;
       if (!e.sleepingPose && !e.seatedPose) {
         e.y = isInsideOffice(e.x, e.z) ? getOfficeFloorY(e.x, e.z, e.y) : isInsideSafeHouse(e.x, e.z) ? INTERIOR_FLOOR_Y : 0;
@@ -160,6 +153,7 @@ export class NPCManager {
     }
 
     separateNpcs(this.entities);
+    const cel = this.lightDirProvider?.();
 
     for (let i = 0; i < this.entities.length; i += 1) {
       const e = this.entities[i];
@@ -169,14 +163,15 @@ export class NPCManager {
       if (snapped || dSq <= DISTANT_ANIM_SQ || (i & 3) === this.animFrame) {
         animateNpcEntity(e, snapped || dSq <= DISTANT_ANIM_SQ ? dt : dt * 4, speedScale);
       }
+      if (cel) updateNpcShadow(e, cel.lightDir, cel.isMoon);
       const col = this.npcColliders[i];
       col.x = e.x; col.z = e.z; col.minY = e.y; col.maxY = e.y + 1.9;
       col.active = !e.sleepingPose && !(e.seatedPose && isInsideOffice(e.x, e.z));
-      const blip = this.mapBlips[i];
-      blip.x = e.x; blip.z = e.z; blip.sleeping = e.target.isSleeping;
+      this.mapBlips[i].x = e.x; this.mapBlips[i].z = e.z; this.mapBlips[i].sleeping = e.target.isSleeping;
       if (Math.abs(py - e.y) < 1.4 && dSq <= bestDistSq) { bestDistSq = dSq; bestIdx = i; }
     }
 
+    this.phones.update(this.entities, dt, clock.mode === 'FAST');
     this.officeDoorBusy = doorBusy;
     if (countsDirty) this.refreshCounts();
     this.updatePromptSelection(bestIdx);
@@ -185,6 +180,7 @@ export class NPCManager {
   public inspectNearest(): NPCInspectResult | null {
     if (this.nearestIndex < 0) return null;
     const e = this.entities[this.nearestIndex];
+    const phone = this.phones.getState(this.nearestIndex);
     const alreadyKnown = this.store.data.intelNotes.some((n) => n.category === 'NPC' && n.npcName === e.def.name);
     let newlyLogged = false;
     if (!alreadyKnown) {
@@ -196,10 +192,13 @@ export class NPCManager {
       name: e.def.name, job: e.def.job, routineLabel: e.target.label,
       zoneLabel: e.target.zoneLabel, isSleeping: e.target.isSleeping,
       newlyLogged, timeStampLabel: this.lastClockLabel,
+      phonePct: phone ? Math.round(phone.batteryPct) : 100,
+      phoneCharging: phone ? phone.charging : false,
     };
   }
 
   public dispose(): void {
+    this.phones.dispose();
     this.group.removeFromParent();
     for (let i = 0; i < this.disposables.length; i += 1) this.disposables[i].dispose();
     this.disposables.length = 0;
@@ -232,7 +231,6 @@ export class NPCManager {
       else if (z === 'market') market += 1;
       else park += 1;
     }
-    this.counts.houses = houses; this.counts.office = office;
-    this.counts.market = market; this.counts.park = park;
+    this.counts.houses = houses; this.counts.office = office; this.counts.market = market; this.counts.park = park;
   }
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CelestialSky, type CelestialState } from './CelestialSky';
 import { DAYLIGHT_PALETTES, type DaylightPhase } from './DaylightPalettes';
 
 const SKY_VERT = /* glsl */ `
@@ -21,41 +22,42 @@ varying vec3 vWorldDir;
 void main() {
   vec3 dir = normalize(vWorldDir);
   float h = clamp(dir.y, 0.0, 1.0);
-  float grad = pow(h, 0.58);
+  float grad = pow(h, 0.56);
   vec3 col = mix(uHorizon, uZenith, grad);
 
   float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-  float haloPower = mix(10.0, 28.0, uNightFactor);
-  float halo = pow(sunDot, haloPower) * mix(0.45, 0.25, uNightFactor);
-  float disc = smoothstep(0.9965, 0.9992, sunDot) * mix(1.0, 0.72, uNightFactor);
-  col += uSunGlow * (halo + disc * 0.95);
+  float haloPower = mix(8.0, 22.0, uNightFactor);
+  float halo = pow(sunDot, haloPower) * mix(0.42, 0.2, uNightFactor);
+  col += uSunGlow * halo;
 
   if (dir.y < 0.0) {
-    col = mix(uHorizon, uHorizon * 0.72, clamp(-dir.y * 4.0, 0.0, 1.0));
+    float below = smoothstep(0.0, -0.35, dir.y);
+    col = mix(uHorizon, uHorizon * mix(0.88, 0.78, uNightFactor), below);
   }
   gl_FragColor = vec4(col, 1.0);
 }
 `;
 
-/** Owns renderer tone-mapping/shadows, procedural sky gradient dome, fog, and sun/hemisphere lighting. */
+/** Owns renderer tone-mapping/shadows, procedural sky dome, animated Sun/Moon/Stars, FogExp2 horizon fade, and lighting. */
 export class Atmosphere {
   public readonly group = new THREE.Group();
   public readonly hemiLight: THREE.HemisphereLight;
   public readonly sunLight: THREE.DirectionalLight;
+  public readonly celestial: CelestialSky;
   public nightGlow = 0;
 
   private readonly scene: THREE.Scene;
   private readonly skyGeo: THREE.SphereGeometry;
   private readonly skyMat: THREE.ShaderMaterial;
   private readonly skyMesh: THREE.Mesh;
-  private readonly fog: THREE.Fog;
+  private readonly fog: THREE.FogExp2;
   private readonly bgColor: THREE.Color;
-  private readonly targetSunDir = new THREE.Vector3(24, 36, 20).normalize();
   private readonly currentSunDir = new THREE.Vector3(24, 36, 20).normalize();
   private readonly sunOffset = new THREE.Vector3(24, 36, 20);
   private readonly focusPos = new THREE.Vector3(0, 0, 0);
   private indoorDimFactor = 1;
   private targetIndoorDim = 1;
+  private hasClockSync = false;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, initialPhase: DaylightPhase = 'Day') {
     this.scene = scene;
@@ -68,11 +70,11 @@ export class Atmosphere {
 
     const pal = DAYLIGHT_PALETTES[initialPhase];
     this.bgColor = pal.horizon.clone();
-    this.fog = new THREE.Fog(pal.horizon.getHex(), 52, 165);
+    this.fog = new THREE.FogExp2(pal.horizon.getHex(), 0.0056);
     scene.background = this.bgColor;
     scene.fog = this.fog;
 
-    this.skyGeo = new THREE.SphereGeometry(680, 20, 14);
+    this.skyGeo = new THREE.SphereGeometry(760, 20, 14);
     this.skyMat = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,
@@ -92,6 +94,8 @@ export class Atmosphere {
     this.skyMesh.frustumCulled = false;
     this.skyMesh.renderOrder = -10;
     this.group.add(this.skyMesh);
+
+    this.celestial = new CelestialSky(this.group);
 
     this.hemiLight = new THREE.HemisphereLight(pal.hemiSky.getHex(), pal.hemiGround.getHex(), pal.hemiIntensity);
     this.hemiLight.position.set(0, 48, 0);
@@ -116,8 +120,23 @@ export class Atmosphere {
     scene.add(this.group);
   }
 
+  public getCelestialState(): Readonly<CelestialState> {
+    return this.celestial.state;
+  }
+
   public setIndoorDimFactor(factor: number): void {
-    this.targetIndoorDim = Math.min(Math.max(factor, 0.2), 1);
+    this.targetIndoorDim = Math.min(Math.max(factor, 0.35), 1);
+  }
+
+  public syncClockTime(hour: number, minute: number, second: number): void {
+    this.hasClockSync = true;
+    this.celestial.syncTime(hour, minute, second, this.bgColor);
+    const cs = this.celestial.state;
+    const dist = 42;
+    this.sunOffset.set(cs.lightDir.x * dist, Math.max(8, cs.lightDir.y * dist), cs.lightDir.z * dist);
+    this.sunLight.position.set(this.focusPos.x + this.sunOffset.x, this.sunOffset.y, this.focusPos.z + this.sunOffset.z);
+    this.currentSunDir.copy(cs.lightDir);
+    this.skyMat.uniforms.uSunDir.value.copy(cs.sunDir);
   }
 
   public applyPhase(phase: DaylightPhase, alpha: number): void {
@@ -137,26 +156,22 @@ export class Atmosphere {
     this.hemiLight.intensity += (targetHemi - this.hemiLight.intensity) * Math.min(1, t * 2 + 0.15);
 
     this.sunLight.color.lerp(pal.sunColor, t);
-    const targetSun = pal.sunIntensity * (this.indoorDimFactor < 0.9 ? 0.52 + this.indoorDimFactor * 0.48 : 1);
+    const targetSun = pal.sunIntensity * (this.indoorDimFactor < 0.9 ? 0.56 + this.indoorDimFactor * 0.44 : 1);
     this.sunLight.intensity += (targetSun - this.sunLight.intensity) * Math.min(1, t * 2 + 0.15);
-    this.sunOffset.x += (pal.sunX - this.sunOffset.x) * t;
-    this.sunOffset.y += (pal.sunY - this.sunOffset.y) * t;
-    this.sunOffset.z += (pal.sunZ - this.sunOffset.z) * t;
-    this.sunLight.position.set(
-      this.focusPos.x + this.sunOffset.x,
-      this.sunOffset.y,
-      this.focusPos.z + this.sunOffset.z,
-    );
 
-    this.targetSunDir.set(pal.sunX, pal.sunY, pal.sunZ).normalize();
-    this.currentSunDir.lerp(this.targetSunDir, t).normalize();
-    this.skyMat.uniforms.uSunDir.value.copy(this.currentSunDir);
+    if (!this.hasClockSync) {
+      this.sunOffset.x += (pal.sunX - this.sunOffset.x) * t;
+      this.sunOffset.y += (pal.sunY - this.sunOffset.y) * t;
+      this.sunOffset.z += (pal.sunZ - this.sunOffset.z) * t;
+      this.currentSunDir.set(this.sunOffset.x, this.sunOffset.y, this.sunOffset.z).normalize();
+      this.skyMat.uniforms.uSunDir.value.copy(this.currentSunDir);
+    }
+    this.sunLight.position.set(this.focusPos.x + this.sunOffset.x, this.sunOffset.y, this.focusPos.z + this.sunOffset.z);
 
     this.nightGlow += (pal.nightGlow - this.nightGlow) * t;
     this.skyMat.uniforms.uNightFactor.value = this.nightGlow;
   }
 
-  /** Keeps the 512x512 shadow map tightly centered on the player (snapped to 0.5m to reduce shimmer). */
   public followPlayer(playerPos: THREE.Vector3): void {
     const sx = Math.round(playerPos.x * 2) * 0.5;
     const sz = Math.round(playerPos.z * 2) * 0.5;
@@ -170,15 +185,16 @@ export class Atmosphere {
 
   public followCamera(camera: THREE.Camera): void {
     this.skyMesh.position.copy(camera.position);
+    this.celestial.followCamera(camera.position);
   }
 
   public setAirborneView(airborne: boolean, altitudeM: number): void {
-    const t = airborne ? Math.min(1, Math.max(0.3, altitudeM / 42)) : 0;
-    this.fog.near = 52 + t * 115;
-    this.fog.far = 165 + t * 380;
+    const t = airborne ? Math.min(1, Math.max(0.2, altitudeM / 55)) : 0;
+    this.fog.density = 0.0056 - t * 0.0033;
   }
 
   public dispose(): void {
+    this.celestial.dispose();
     this.group.removeFromParent();
     this.skyGeo.dispose();
     this.skyMat.dispose();

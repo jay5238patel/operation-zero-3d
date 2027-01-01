@@ -90,28 +90,28 @@ export class SurvivalSystem {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
       if (this.feedbackTimer === 0) { this.feedbackText = ''; this.feedbackIsWarn = false; }
     }
-    if (this.prevGrounded && !playerState.grounded) s.stamina = clampPct(s.stamina - 10);
+    if (this.prevGrounded && !playerState.grounded) s.stamina = clampPct(s.stamina - 6);
     this.prevGrounded = playerState.grounded;
 
     const sick = this.illnessSeconds > 0;
-    const regenScale = sick || s.energy < 30 || s.thirst < 35 ? 0.5 : 1;
-    let hRate = 0.035;
-    let tRate = 0.05;
-    let eRate = 0.025;
+    const regenScale = sick || s.energy < 30 || s.thirst < 35 ? 0.55 : 1;
+    let hRate = 0.032;
+    let tRate = 0.045;
+    let eRate = 0.022;
 
     if (playerState.sprinting) {
-      hRate = 0.105; tRate = 0.14; eRate = 0.09;
-      s.stamina = clampPct(s.stamina - (sick ? 19 : 14) * dt);
+      hRate = 0.068; tRate = 0.095; eRate = 0.055;
+      s.stamina = clampPct(s.stamina - (sick ? 5.8 : 4.0) * dt);
     } else if (this.carryingCrate) {
-      hRate = playerState.moving ? 0.1 : 0.05;
-      tRate = playerState.moving ? 0.13 : 0.065;
-      eRate = playerState.moving ? 0.085 : 0.04;
-      s.stamina = clampPct(s.stamina - (playerState.moving ? 6.5 : 0.6) * dt);
+      hRate = playerState.moving ? 0.085 : 0.045;
+      tRate = playerState.moving ? 0.11 : 0.06;
+      eRate = playerState.moving ? 0.07 : 0.035;
+      s.stamina = clampPct(s.stamina - (playerState.moving ? 4.5 : 0.4) * dt);
     } else if (playerState.moving) {
-      hRate = 0.06; tRate = 0.085; eRate = 0.045;
-      s.stamina = clampPct(s.stamina + 6 * regenScale * dt);
+      hRate = 0.05; tRate = 0.075; eRate = 0.038;
+      s.stamina = clampPct(s.stamina + 8.5 * regenScale * dt);
     } else {
-      s.stamina = clampPct(s.stamina + 12 * regenScale * dt);
+      s.stamina = clampPct(s.stamina + 15.5 * regenScale * dt);
     }
 
     if (sick) { tRate += 0.85; eRate += 0.32; }

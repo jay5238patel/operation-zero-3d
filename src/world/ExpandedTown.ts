@@ -85,6 +85,7 @@ export class ExpandedTown {
   private readonly disposables: Array<{ dispose: () => void }> = [];
   private readonly textures: OuterCityTextureSet;
   private readonly mats: OuterCityMaterials;
+  private readonly nightGlowFns: Array<(factor: number) => void> = [];
   private lastNightGlow = -1;
 
   constructor(scene: THREE.Scene) {
@@ -93,7 +94,7 @@ export class ExpandedTown {
     this.mats = createOuterCityMaterials(this.textures, this.disposables);
     this.buildRingRoads();
     for (let i = 0; i < EXPANDED_CITY_BLOCKS.length; i += 1) {
-      buildOuterBlock(this.visualGroup, this.disposables, this.mats, this.dynamicColliders, EXPANDED_CITY_BLOCKS[i], i);
+      buildOuterBlock(this.visualGroup, this.disposables, this.mats, this.dynamicColliders, EXPANDED_CITY_BLOCKS[i], i, (fn) => this.nightGlowFns.push(fn));
     }
     buildOuterSolidTrees(this.visualGroup, this.disposables, OUTER_TREES, this.circleColliders);
     scene.add(this.visualGroup);
@@ -110,6 +111,7 @@ export class ExpandedTown {
     this.mats.warehouse.emissiveIntensity = 0.03 + f * 0.65;
     this.mats.mall.emissiveIntensity = 0.1 + f * 1.15;
     this.mats.glass.emissiveIntensity = 0.16 + f * 0.95;
+    for (let i = 0; i < this.nightGlowFns.length; i += 1) this.nightGlowFns[i](f);
   }
 
   public dispose(): void {

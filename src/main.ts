@@ -27,6 +27,7 @@ import { AviationWiring } from './core/AviationWiring';
 import { CombatWiring } from './core/CombatWiring';
 import { LivingWorldWiring } from './core/LivingWorldWiring';
 import { Piece74Wiring } from './core/Piece74Wiring';
+import { Piece83Wiring } from './core/Piece83Wiring';
 import { VehiclesWiring } from './core/VehiclesWiring';
 
 function bootstrap(): void {
@@ -84,19 +85,21 @@ function bootstrap(): void {
 
   const isOverlayOpen = (): boolean =>
     spyLogbook.isOpen() || survivalModal.isOpen() || layoutCustomizer.isOpen() ||
-    miniMap.isFullMapOpen() || livingWorld.isOverlayOpen() || vehicles.isOverlayOpen() || aviation.isOverlayOpen();
+    miniMap.isFullMapOpen() || livingWorld.isOverlayOpen() || vehicles.isOverlayOpen() || aviation.isOverlayOpen() || piece83.isOverlayOpen();
   aviation.setBlockedProvider(isOverlayOpen);
+  worldDynBoxes.push(...aviation.plane.dynamicColliders);
   const combatWiring = new CombatWiring(
     container, playerModel, survivalSystem, livingWorld,
     () => playerController.state, () => vehicles.isDriving || aviation.isFlying, isOverlayOpen,
   );
   const piece74 = new Piece74Wiring(container, livingWorld, playerController, survivalModal, isOverlayOpen);
-  const pickActivePrompt = () => piece74.overridePrompt(
+  const pickActivePrompt = () => piece83.getPrompt() ?? piece74.overridePrompt(
     aviation.getPrompt(playerController.state.position) ?? vehicles.getPrompt(playerController.state.position)
       ?? livingWorld.pickPrompt(survivalStations.getActivePrompt(), playerController.state.position),
   );
   const triggerStationInteract = (): void => {
     if (isOverlayOpen()) return;
+    if (piece83.tryInteractCharger()) return;
     if (playerController.isSeated()) { playerController.standUp(); return; }
     if (aviation.tryInteract(playerController.state.position) || vehicles.tryInteract(playerController.state.position)) return;
     if (livingWorld.tryInteractDoor(playerController.state.position)) { survivalHud.setDoorFeedback(livingWorld.getDoorFeedback()); return; }
@@ -128,6 +131,7 @@ function bootstrap(): void {
       getLessonBeacon: () => vehicles.getLessonBeacon(), getAirMapData: () => aviation.getAirMapData(),
     },
   );
+  const piece83 = new Piece83Wiring(container, engine.scene, memoryStore, miniMap.getMiniMapElement(), piece74, livingWorld, playerController, aviation, isOverlayOpen, (t, w) => survivalSystem.showTransientFeedback(t, w));
   livingWorld.attachTopBarActions(spyLogbook.getToggleButton(), miniMap.getSettingsButton());
   const hudTargets = {
     minimapEl: miniMap.getMiniMapElement(), hpBarEl: healthBar.getElement(), survivalHudEl: survivalHud.getElement(),
@@ -136,7 +140,7 @@ function bootstrap(): void {
   const unsubscribeLayouts = layoutStore.subscribe((orientation, layouts) => {
     const ori = layouts[orientation];
     touchControls.applyLayout(ori.onFoot); combatWiring.applyLayout(ori.onFoot.punch); survivalHud.applyUseButtonLayout(ori.onFoot.use);
-    vehicles.applyCarLayout(ori.car); aviation.applyAeroplaneLayout(ori.aeroplane);
+    vehicles.applyCarLayout(ori.car); aviation.applyAeroplaneLayout(ori.aeroplane); piece83.applyLayout(ori);
     applyHudLayout(hudTargets, ori.hud, ori.onFoot.use, layoutStore.getShowFps());
   });
   livingWorld.bindJumpRedraw(() => {
@@ -171,7 +175,7 @@ function bootstrap(): void {
   void memoryStore.load().then((memory) => {
     if (disposed) return;
     if (memory.graphicsQuality) engine.setGraphicsQuality(memory.graphicsQuality);
-    livingWorld.applySavedMemory(memory, playerController.state);
+    livingWorld.applySavedMemory(memory, playerController.state); piece83.onMemoryLoaded();
     if (!movementHook.hasUserActed) {
       const flags = movementHook.restoreSavedPose(playerController.state, memory.lastPose, (yaw) => { thirdPersonCamera.yaw = yaw; });
       pendingCrouchRestore = flags.crouchPressed; pendingProneRestore = flags.pronePressed;
@@ -180,7 +184,7 @@ function bootstrap(): void {
   });
   engine.onUpdate((deltaSeconds) => {
     const input = touchControls.consumeInput();
-    if (isOverlayOpen()) { piece74.update(true); debugHud.update(deltaSeconds); return; }
+    if (isOverlayOpen()) { piece74.update(true); piece83.update(deltaSeconds, vehicles.isDriving || aviation.isFlying); debugHud.update(deltaSeconds); return; }
     if (pendingCrouchRestore || pendingProneRestore) {
       input.crouchPressed = input.crouchPressed || pendingCrouchRestore; input.pronePressed = input.pronePressed || pendingProneRestore;
       pendingCrouchRestore = false; pendingProneRestore = false;
@@ -211,7 +215,7 @@ function bootstrap(): void {
     if (!aviation.isFlying) movementHook.update(deltaSeconds, playerController.state);
     thirdPersonCamera.update(deltaSeconds, playerController.state);
     livingWorld.update(deltaSeconds, playerController.state, engine.camera);
-    drivingTrack.update(engine.camera); piece74.update(inCraft);
+    drivingTrack.update(engine.camera); piece74.update(inCraft); piece83.update(deltaSeconds, inCraft);
     survivalHud.updatePrompt(pickActivePrompt());
     survivalHud.setDoorFeedback(aviation.getNoticeText() || vehicles.getNoticeText() || livingWorld.getDoorFeedback());
     survivalStations.updateLabels(engine.camera);
@@ -229,7 +233,7 @@ function bootstrap(): void {
     unsubscribeSurvivalHud(); unsubscribeHealthHud(); unsubscribeLayouts();
     void memoryStore.flush(true);
     const disposables = [
-      combatWiring, piece74, aviation, vehicles, drivingTrack, expandedTown, livingWorld, layoutCustomizer, miniMap, healthBar, healthSystem, layoutStore,
+      piece83, combatWiring, piece74, aviation, vehicles, drivingTrack, expandedTown, livingWorld, layoutCustomizer, miniMap, healthBar, healthSystem, layoutStore,
       survivalModal, survivalHud, survivalSystem, survivalStations, spyLogbook, memoryStore,
       touchControls, thirdPersonCamera, playerController, playerModel, debugHud, testGround, engine,
     ];

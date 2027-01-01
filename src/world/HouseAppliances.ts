@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildHousePorchGlow } from './LightGlows';
 import type { Disposable } from './TownSignHelper';
 
 export interface HouseSwitchPrompt {
@@ -15,6 +16,8 @@ interface HouseApplianceState {
   readonly switchZ: number;
   readonly bulbMat: THREE.MeshBasicMaterial;
   readonly windowMat: THREE.MeshLambertMaterial;
+  readonly porchPool: THREE.Mesh;
+  readonly porchMat: THREE.MeshBasicMaterial;
   readonly lightLedMat: THREE.MeshBasicMaterial;
   readonly fanLedMat: THREE.MeshBasicMaterial;
   readonly lightRocker: THREE.Mesh;
@@ -135,6 +138,7 @@ export class HouseAppliances {
 
     visualGroup.add(plate, lightRocker, fanRocker, lightLed, fanLed, tag, rod, fanPivot);
 
+    const porch = buildHousePorchGlow(visualGroup, hx, hz, this.disposables);
     this.houses.push({
       houseIndex,
       label: houseIndex === 0 ? 'Safe House #1' : `House #${houseIndex + 1}`,
@@ -142,6 +146,8 @@ export class HouseAppliances {
       switchZ: sz,
       bulbMat,
       windowMat,
+      porchPool: porch.pool,
+      porchMat: porch.mat,
       lightLedMat,
       fanLedMat,
       lightRocker,
@@ -217,6 +223,9 @@ export class HouseAppliances {
       }
       const winTarget = h.lightOn ? 0.06 + nightGlow * 1.05 : 0;
       if (Math.abs(h.windowMat.emissiveIntensity - winTarget) > 0.01) h.windowMat.emissiveIntensity = winTarget;
+      const showPorch = h.lightOn && nightGlow > 0.12;
+      h.porchPool.visible = showPorch;
+      if (showPorch) h.porchMat.opacity = Math.min(0.26, nightGlow * 0.28);
     }
   }
 

@@ -11,6 +11,7 @@ export class NPCInspectUI {
   private readonly routineEl: HTMLSpanElement;
   private readonly zoneEl: HTMLSpanElement;
   private readonly timeEl: HTMLSpanElement;
+  private readonly phoneEl: HTMLSpanElement;
   private readonly statusEl: HTMLDivElement;
   private readonly closeBtn: HTMLButtonElement;
   private readonly cleanups: Array<() => void> = [];
@@ -39,6 +40,8 @@ export class NPCInspectUI {
     this.routineEl = routineRow.val;
     const zoneRow = this.makeRow('Location');
     this.zoneEl = zoneRow.val;
+    const phoneRow = this.makeRow('Mobile Phone');
+    this.phoneEl = phoneRow.val;
     const timeRow = this.makeRow('Observed At');
     this.timeEl = timeRow.val;
 
@@ -46,7 +49,7 @@ export class NPCInspectUI {
     const doneBtn = el('button', 'oz-watch-btn oz-watch-btn--active', 'Done');
     doneBtn.type = 'button';
 
-    body.append(jobRow.row, routineRow.row, zoneRow.row, timeRow.row, this.statusEl, doneBtn);
+    body.append(jobRow.row, routineRow.row, zoneRow.row, phoneRow.row, timeRow.row, this.statusEl, doneBtn);
     modal.append(header, body);
     this.overlay.appendChild(modal);
     container.appendChild(this.overlay);
@@ -70,6 +73,9 @@ export class NPCInspectUI {
     this.jobEl.textContent = info.job;
     this.routineEl.textContent = info.isSleeping ? 'Sleeping at Home' : info.routineLabel;
     this.zoneEl.textContent = info.zoneLabel;
+    const pct = Math.round(info.phonePct ?? 100);
+    this.phoneEl.textContent = info.phoneCharging ? `${pct}% ⚡ Charging` : `${pct}%`;
+    this.phoneEl.style.color = pct <= 20 ? '#ff9c99' : info.phoneCharging ? '#6ef0c0' : '#ffe399';
     this.timeEl.textContent = info.timeStampLabel;
     this.statusEl.textContent = info.isSleeping
       ? `Sleeping at Home · ${info.newlyLogged ? 'Logged to Intel' : 'Known'}`

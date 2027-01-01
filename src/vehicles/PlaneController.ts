@@ -8,6 +8,7 @@ import {
   isChecklistStepDone,
   type ChecklistStepId,
 } from './PlaneChecklist';
+import { PlaneCollision } from './PlaneCollision';
 import { PlaneModel } from './PlaneModel';
 import {
   createInitialPlaneState,
@@ -31,9 +32,11 @@ export interface PlaneMapBlip {
   readonly airborne: boolean;
 }
 
-/** Owns the Trainer Aeroplane entity, boarding/exit safety, checklist delegation, and visual sync. */
+/** Owns the Trainer Aeroplane entity, solid parked colliders, boarding/exit safety, checklist delegation, and visual sync. */
 export class PlaneController {
   public readonly model = new PlaneModel();
+  public readonly collision = new PlaneCollision();
+  public readonly dynamicColliders: DynamicBoxCollider[] = this.collision.dynamicColliders;
   public readonly state: PlaneState = createInitialPlaneState();
   public isBoarded = false;
   public checklistErrors = 0;
@@ -107,7 +110,8 @@ export class PlaneController {
     this.state.lightsOn = false;
     const cosY = Math.cos(this.state.yaw);
     const sinY = Math.sin(this.state.yaw);
-    outPlayerPos.set(this.state.x - cosY * 3.8, 0, this.state.z + sinY * 3.8);
+    // Spawn aft of wing trailing edge (local ox=-3.8, oz=1.35 -> dist 4.03m <= 5.2m board range)
+    outPlayerPos.set(this.state.x - cosY * 3.8 + sinY * 1.35, 0, this.state.z + sinY * 3.8 + cosY * 1.35);
     this.onNotice('Engine shut down & parking brake engaged', false);
     return true;
   }
@@ -153,6 +157,10 @@ export class PlaneController {
 
   public update(dt: number, input: PlaneControlInput): PlaneSnapshot {
     this.lastElevator = input.pitch; this.lastAileron = input.roll; this.lastRudder = input.yaw;
+    // Prevent self-collision against our own parked OBBs inside shared worldDynBoxes (restored immediately in syncVisuals)
+    for (let i = 0; i < this.collision.dynamicColliders.length; i += 1) {
+      this.collision.dynamicColliders[i].active = false;
+    }
     stepPlanePhysics(
       this.state,
       this.isBoarded ? input : { pitch: 0, roll: 0, yaw: 0, throttleDelta: 0, brake: true },
@@ -183,6 +191,7 @@ export class PlaneController {
     v.flapsDeg = s.flapsDeg; v.gearDown = s.gearDown; v.lightsOn = s.lightsOn; v.rpm = s.rpm;
     v.aileronInput = this.lastAileron; v.rudderInput = this.lastRudder; v.elevatorInput = this.lastElevator;
     this.model.sync(v, dt);
+    this.collision.sync(s, this.isBoarded);
   }
 
   private fillSnapshot(): void {

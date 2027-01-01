@@ -366,3 +366,29 @@
     bottom: 10px;
   }
 }
+
+.oz-cust-panel--compact {
+  top: max(8px, env(safe-area-inset-top)) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: min(390px, calc(100vw - 14px)) !important;
+  padding: 5px 8px !important;
+  gap: 4px !important;
+}
+
+.oz-cust-panel--compact .oz-cust-sliders,
+.oz-cust-panel--compact .oz-cust-hud-tools {
+  display: none !important;
+}
+
+.oz-cust-panel--compact .oz-cust-actions {
+  padding-top: 0;
+}
+
+.oz-cust-compact-btn {
+  padding: 3px 8px;
+  font-size: 9px;
+  color: #38d39f;
+  border-color: rgba(56, 211, 159, 0.55);
+}
+

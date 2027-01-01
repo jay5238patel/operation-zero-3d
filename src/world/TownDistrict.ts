@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
 import { EnterableBuildings } from './EnterableBuildings';
+import { buildStreetLampGlows, type StreetLampGlowGroup } from './LightGlows';
 import { MarketCafeteria } from './MarketCafeteria';
 import {
   createZoneSign,
@@ -36,6 +37,7 @@ export class TownDistrict {
   private readonly officeLampMat: THREE.MeshLambertMaterial;
   private readonly streetBulbMat: THREE.MeshLambertMaterial;
   private readonly windowGlowMat: THREE.MeshLambertMaterial;
+  private lampGlows: StreetLampGlowGroup | null = null;
   private lastOfficeOpen: boolean | null = null;
   private lastNightGlow = -1;
 
@@ -103,6 +105,7 @@ export class TownDistrict {
     this.lastNightGlow = f;
     this.streetBulbMat.emissiveIntensity = 0.08 + f * 2.2;
     this.windowGlowMat.emissiveIntensity = 0.04 + f * 0.95;
+    this.lampGlows?.setNightGlow(f);
   }
 
   public updateSigns(camera: THREE.PerspectiveCamera): void {
@@ -206,5 +209,6 @@ export class TownDistrict {
       this.visualGroup.add(pole, arm, bulb, sh);
       this.circleColliders.push({ x: lx, z: lz, radius: 0.24, maxY: 4.2 });
     }
+    this.lampGlows = buildStreetLampGlows(this.visualGroup, LAMP_POSITIONS, this.disposables);
   }
 }

@@ -42,6 +42,10 @@ export class Piece74Wiring {
     window.addEventListener('keydown', this.onKeyF, { capture: true });
   }
 
+  public applySwitchPanelLayout(placement: import('../ui/ButtonLayoutDefaults').ButtonPlacement | undefined): void {
+    this.switches.applyLayout(placement);
+  }
+
   public update(driving: boolean): void {
     if (driving || this.isBlocked()) {
       this.switches.update(null);

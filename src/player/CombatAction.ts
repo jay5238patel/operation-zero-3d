@@ -14,7 +14,7 @@ export interface CombatPunchSnapshot {
 const JAB_DURATION_SEC = 0.28;
 const PUNCH_COOLDOWN_SEC = 0.42;
 const NOISE_PULSE_SEC = 0.45;
-export const PUNCH_STAMINA_COST = 6;
+export const PUNCH_STAMINA_COST = 4;
 export const PUNCH_REACH_M = 2.2;
 const PUNCH_FRONT_DOT = 0.32;
 

@@ -8,6 +8,8 @@ export const HUD_CONTROL_DEFS: ReadonlyArray<ControlDef> = [
   { id: 'statusCard', label: 'Stance', icon: 'stance', shape: 'pill', w: 136, h: 34 },
   { id: 'debugHud', label: 'FPS Box', icon: 'fps', shape: 'paddle', w: 172, h: 38 },
   { id: 'use', label: 'Use Btn', icon: 'use', shape: 'pill', w: 126, h: 34 },
+  { id: 'fullscreen', label: 'Fullscrn', icon: 'fullscreen', shape: 'circle', w: 32, h: 32 },
+  { id: 'switchPanel', label: 'Switches', icon: 'switches', shape: 'pill', w: 158, h: 30 },
 ];
 
 export const HUD_DEFAULT_PORTRAIT: Record<string, ButtonPlacement> = {
@@ -18,6 +20,8 @@ export const HUD_DEFAULT_PORTRAIT: Record<string, ButtonPlacement> = {
   statusCard: { x: 50, y: 24.5, scale: 1, opacity: 1 },
   debugHud: { x: 26, y: 4.5, scale: 1, opacity: 1 },
   use: { x: 56, y: 60.5, scale: 1, opacity: 0.96 },
+  fullscreen: { x: 58.5, y: 4.5, scale: 1, opacity: 0.92 },
+  switchPanel: { x: 50, y: 36.5, scale: 1, opacity: 0.96 },
 };
 
 export const HUD_DEFAULT_LANDSCAPE: Record<string, ButtonPlacement> = {
@@ -28,6 +32,8 @@ export const HUD_DEFAULT_LANDSCAPE: Record<string, ButtonPlacement> = {
   statusCard: { x: 77.5, y: 9.0, scale: 1, opacity: 1 },
   debugHud: { x: 13.5, y: 6.5, scale: 1, opacity: 1 },
   use: { x: 67.5, y: 52, scale: 1, opacity: 0.96 },
+  fullscreen: { x: 27.5, y: 6.5, scale: 1, opacity: 0.92 },
+  switchPanel: { x: 50, y: 22.5, scale: 1, opacity: 0.96 },
 };
 
 export const MINIMAP_TOP_MARGIN_PX = 10;
@@ -123,6 +129,19 @@ export function clampPunchPlacement(orientation: LayoutOrientation, onFootLayout
     scale: Math.round(scale * 100) / 100,
     opacity: Math.round(opacity * 100) / 100,
   };
+}
+
+/** Prevents legacy/saved fullscreen positions from overlapping bottom-right Aeroplane BRAKE / GAS buttons. */
+export function clampFullscreenPlacement(orientation: LayoutOrientation, hudLayout: ProfileLayout): void {
+  const fs = hudLayout.fullscreen;
+  const def = orientation === 'portrait' ? HUD_DEFAULT_PORTRAIT.fullscreen : HUD_DEFAULT_LANDSCAPE.fullscreen;
+  if (!fs || !Number.isFinite(fs.x) || !Number.isFinite(fs.y)) {
+    hudLayout.fullscreen = { ...def };
+    return;
+  }
+  if (fs.x > 68 && fs.y > 76) {
+    hudLayout.fullscreen = { ...fs, x: def.x, y: def.y };
+  }
 }
 
 /** Safe helper to apply center-anchored percentage position, scale, and opacity to a HUD element. */

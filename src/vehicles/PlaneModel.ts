@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildPlaneLandingBeams, type PlaneBeamHandle } from './VehicleLightBeams';
 
 export interface PlaneVisualState {
   readonly x: number;
@@ -16,7 +17,7 @@ export interface PlaneVisualState {
   readonly elevatorInput: number;
 }
 
-/** Smooth low-poly Propeller Trainer Aircraft (MeshLambertMaterial / MeshBasicMaterial, zero PointLights). */
+/** Smooth low-poly Propeller Trainer Aircraft (selective Phong canopy, soft additive landing beams, zero PointLights). */
 export class PlaneModel {
   public readonly root = new THREE.Group();
   private readonly disposables: Array<{ dispose: () => void }> = [];
@@ -29,7 +30,7 @@ export class PlaneModel {
   private readonly rudder = new THREE.Group();
   private readonly elevator = new THREE.Group();
   private readonly gearPivots: THREE.Group[] = [];
-  private readonly landingBeams = new THREE.Group();
+  private readonly landingBeams: PlaneBeamHandle;
   private readonly navMats: THREE.MeshBasicMaterial[] = [];
   private readonly landingLensMat: THREE.MeshBasicMaterial;
   private gearDeploy = 1;
@@ -43,7 +44,7 @@ export class PlaneModel {
     const stripeMat = new THREE.MeshLambertMaterial({ color: 0x1e5c8a });
     const accentMat = new THREE.MeshLambertMaterial({ color: 0xf5b942 });
     const darkMat = new THREE.MeshLambertMaterial({ color: 0x222930 });
-    const glassMat = new THREE.MeshLambertMaterial({ color: 0x76b8e0, transparent: true, opacity: 0.42, depthWrite: false });
+    const glassMat = new THREE.MeshPhongMaterial({ color: 0x76b8e0, specular: 0xc2e6ff, shininess: 95, transparent: true, opacity: 0.42, depthWrite: false });
     const wheelMat = new THREE.MeshLambertMaterial({ color: 0x161a1e });
     this.disposables.push(bodyMat, stripeMat, accentMat, darkMat, glassMat, wheelMat);
 
@@ -125,24 +126,8 @@ export class PlaneModel {
     this.root.add(lens);
     this.disposables.push(lensGeo, this.landingLensMat);
 
-    // Additive forward landing beam cone + ground pool (hidden by default)
-    this.landingBeams.visible = false;
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0xfff3c2, transparent: true, opacity: 0.16, depthWrite: false,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    });
-    const coneGeo = new THREE.ConeGeometry(2.6, 16, 12, 1, true);
-    coneGeo.rotateX(-Math.PI / 2);
-    const cone = new THREE.Mesh(coneGeo, beamMat);
-    cone.position.set(0, 0.92, -11.4);
-    cone.rotation.x = 0.08;
-    const poolGeo = new THREE.PlaneGeometry(6.5, 19);
-    const pool = new THREE.Mesh(poolGeo, beamMat);
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.set(0, 0.08, -13.0);
-    this.landingBeams.add(cone, pool);
-    this.root.add(this.landingBeams);
-    this.disposables.push(beamMat, coneGeo, poolGeo);
+    // Soft downward-angled additive landing beams & lens halos (zero PointLights, no hard blue triangle cone)
+    this.landingBeams = buildPlaneLandingBeams(this.root, this.disposables);
   }
 
   public sync(s: PlaneVisualState, dt: number): void {
@@ -171,7 +156,7 @@ export class PlaneModel {
       this.gearPivots[i].visible = this.gearDeploy > 0.06;
     }
 
-    this.landingBeams.visible = s.lightsOn;
+    this.landingBeams.updateFade(s.y, s.lightsOn);
     this.landingLensMat.opacity = s.lightsOn ? 1.0 : 0.2;
     for (let i = 0; i < this.navMats.length; i += 1) this.navMats[i].opacity = s.lightsOn ? 1.0 : 0.28;
   }

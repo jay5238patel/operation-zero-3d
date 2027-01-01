@@ -83,23 +83,19 @@ export function buildHouseDoorNameplate(
   canvas.height = 80;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#0e1722';
+    ctx.fillStyle = '#0c151f';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.strokeStyle = '#f5cb6e';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 7;
     ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
 
-    ctx.fillStyle = '#f5cb6e';
-    ctx.font = 'bold 16px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#fff9e6';
+    const fontSize = label.length > 20 ? 32 : label.length > 14 ? 40 : 48;
+    ctx.font = `900 ${fontSize}px system-ui, -apple-system, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`HOUSE #${houseIndex + 1}`, canvas.width * 0.5, 22);
-
-    ctx.fillStyle = '#fff8e2';
-    const fontSize = label.length > 22 ? 22 : label.length > 16 ? 26 : 30;
-    ctx.font = `800 ${fontSize}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText(label, canvas.width * 0.5, 52);
+    ctx.fillText(label, canvas.width * 0.5, canvas.height * 0.5 + 2);
   }
 
   const tex = new THREE.CanvasTexture(canvas);

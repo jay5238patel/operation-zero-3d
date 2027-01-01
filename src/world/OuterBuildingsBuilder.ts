@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CircleCollider, DynamicBoxCollider } from '../player/PlayerCollision';
 import type { ExpandedBlockFootprint } from './ExpandedTown';
+import { buildMallSignGlowPool } from './LightGlows';
 import type { OuterCityTextureSet } from './OuterCityTextures';
 
 type Disposable = { dispose: () => void };
@@ -17,10 +18,10 @@ export interface OuterCityMaterials {
   readonly awningGreen: THREE.MeshLambertMaterial;
   readonly roofTile: THREE.MeshLambertMaterial;
   readonly acUnit: THREE.MeshLambertMaterial;
-  readonly glass: THREE.MeshLambertMaterial;
+  readonly glass: THREE.MeshPhongMaterial;
   readonly mallSignMat: THREE.MeshBasicMaterial;
   readonly tankMat: THREE.MeshLambertMaterial;
-  readonly emissiveMats: THREE.MeshLambertMaterial[];
+  readonly emissiveMats: Array<THREE.MeshLambertMaterial | THREE.MeshPhongMaterial>;
 }
 
 export function createOuterCityMaterials(tex: OuterCityTextureSet, disposables: Disposable[]): OuterCityMaterials {
@@ -35,7 +36,7 @@ export function createOuterCityMaterials(tex: OuterCityTextureSet, disposables: 
   const awningGreen = new THREE.MeshLambertMaterial({ color: 0x3b7a57 });
   const roofTile = new THREE.MeshLambertMaterial({ map: tex.roofTile, color: 0xd9a08a });
   const acUnit = new THREE.MeshLambertMaterial({ color: 0x9aa4ad });
-  const glass = new THREE.MeshLambertMaterial({ color: 0x62a3cc, emissive: 0xffe4a8, emissiveIntensity: 0.22 });
+  const glass = new THREE.MeshPhongMaterial({ color: 0x62a3cc, emissive: 0xffe4a8, emissiveIntensity: 0.22, specular: 0xc2e7ff, shininess: 95 });
   const mallSignMat = new THREE.MeshBasicMaterial({ map: tex.mallSign });
   const tankMat = new THREE.MeshLambertMaterial({ color: 0x5c6873 });
   const all: Disposable[] = [apt, tower, shop, warehouse, mall, trim, awningRed, awningBlue, awningGreen, roofTile, acUnit, glass, mallSignMat, tankMat];
@@ -77,6 +78,7 @@ function pushBoxCollider(list: DynamicBoxCollider[], cx: number, cz: number, w: 
 export function buildCityMall(
   group: THREE.Group, disposables: Disposable[], mats: OuterCityMaterials,
   colliders: DynamicBoxCollider[], b: ExpandedBlockFootprint,
+  onGlowCreated?: (fn: (factor: number) => void) => void,
 ): void {
   const h = 11.4;
   addBox(group, disposables, b.w, h, b.d, b.x, h * 0.5, b.z, mats.mall);
@@ -117,6 +119,8 @@ export function buildCityMall(
     group.add(l);
   }
   disposables.push(apronGeo, apronMat, lineGeo, lineMat);
+  const mallGlow = buildMallSignGlowPool(group, b.x, frontZ, b.w, disposables);
+  onGlowCreated?.((f) => mallGlow.setNightGlow(f));
   pushBoxCollider(colliders, b.x, b.z, b.w, h, b.d);
 }
 
@@ -124,8 +128,9 @@ export function buildCityMall(
 export function buildOuterBlock(
   group: THREE.Group, disposables: Disposable[], mats: OuterCityMaterials,
   colliders: DynamicBoxCollider[], b: ExpandedBlockFootprint, index: number,
+  onGlowCreated?: (fn: (factor: number) => void) => void,
 ): void {
-  if (b.kind === 'mall') { buildCityMall(group, disposables, mats, colliders, b); return; }
+  if (b.kind === 'mall') { buildCityMall(group, disposables, mats, colliders, b, onGlowCreated); return; }
 
   const awnings = [mats.awningRed, mats.awningBlue, mats.awningGreen];
   const awningMat = awnings[index % awnings.length];

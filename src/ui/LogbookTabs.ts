@@ -6,6 +6,8 @@ import {
   FIELD_MOVEMENT_ID,
   getSkillStepStatus,
   MOVEMENT_STEP_DEFS,
+  PHONE_SKILL_ID,
+  PHONE_STEP_DEFS,
   SURVIVAL_SKILL_ID,
   SURVIVAL_STEP_DEFS,
   type CharacterMemory,
@@ -32,6 +34,7 @@ export function buildSkillsTab(container: HTMLElement, memory: CharacterMemory):
   renderSkillGroup(container, 'Zero-Money Survival Mastery', memory.skills[SURVIVAL_SKILL_ID], SURVIVAL_STEP_DEFS);
   renderSkillGroup(container, 'Vehicle Driving Mastery', memory.skills[DRIVING_SKILL_ID], DRIVING_STEP_DEFS);
   renderSkillGroup(container, 'Aviation & Flight Mastery', memory.skills[AVIATION_SKILL_ID], AVIATION_STEP_DEFS);
+  renderSkillGroup(container, 'Smartphone & Power Care Mastery', memory.skills[PHONE_SKILL_ID], PHONE_STEP_DEFS);
 }
 
 function renderSkillGroup<Id extends string>(

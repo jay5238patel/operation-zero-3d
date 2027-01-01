@@ -53,11 +53,24 @@ export function buildCustomizerPanel(cb: CustomizerPanelCallbacks): CustomizerPa
   const oriEl = el('span', 'oz-cust-ori', 'portrait');
   titleWrap.appendChild(oriEl);
 
+  const closeWrap = el('div', 'oz-cust-row');
+  let compact = true;
+  panel.classList.add('oz-cust-panel--compact');
+  const compactBtn = el('button', 'oz-cust-btn oz-cust-compact-btn', 'Expand');
+  compactBtn.type = 'button';
+  compactBtn.setAttribute('aria-label', 'Toggle compact customizer toolbar');
+  compactBtn.addEventListener('click', () => {
+    compact = !compact;
+    panel.classList.toggle('oz-cust-panel--compact', compact);
+    compactBtn.textContent = compact ? 'Expand' : 'Compact';
+  });
+
   const closeX = el('button', 'oz-cust-btn', '×');
   closeX.type = 'button';
   closeX.setAttribute('aria-label', 'Cancel layout changes');
   closeX.addEventListener('click', cb.onClose);
-  head.append(titleWrap, closeX);
+  closeWrap.append(compactBtn, closeX);
+  head.append(titleWrap, closeWrap);
 
   const tabs = el('div', 'oz-cust-tabs oz-cust-tabs--five');
   const tabBtns = new Map<CustomizerTabId, HTMLButtonElement>();

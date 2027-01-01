@@ -14,6 +14,7 @@ import {
   type ProfileLayout,
 } from './ButtonLayoutDefaults';
 import {
+  clampFullscreenPlacement,
   clampMinimapPlacement,
   clampPunchPlacement,
   clampStatusCardPlacement,
@@ -152,6 +153,8 @@ export class ButtonLayoutStore {
     clampMinimapPlacement('landscape', this.store.data.buttonLayouts.landscape.hud);
     clampStatusCardPlacement('portrait', this.store.data.buttonLayouts.portrait.hud);
     clampStatusCardPlacement('landscape', this.store.data.buttonLayouts.landscape.hud);
+    clampFullscreenPlacement('portrait', this.store.data.buttonLayouts.portrait.hud);
+    clampFullscreenPlacement('landscape', this.store.data.buttonLayouts.landscape.hud);
     this.store.data.buttonLayouts.portrait.hud.use = { ...this.store.data.buttonLayouts.portrait.onFoot.use };
     this.store.data.buttonLayouts.landscape.hud.use = { ...this.store.data.buttonLayouts.landscape.onFoot.use };
     return this.store.data.buttonLayouts;

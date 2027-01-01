@@ -50,11 +50,13 @@ export class LivingWorldWiring {
     });
     const initSnap = this.clock.getSnapshot();
     this.atmosphere = new Atmosphere(renderer, scene, initSnap.phase);
+    this.atmosphere.syncClockTime(initSnap.hour, initSnap.minute, initSnap.second);
     this.district.setOfficeOpen(initSnap.officeOpen);
     this.district.setCafeteriaOpen(initSnap.cafeteriaOpen);
     this.district.setNightGlow(this.atmosphere.nightGlow);
 
     this.npcs = new NPCManager(scene, memoryStore, initSnap);
+    this.npcs.setCelestialProvider(() => this.atmosphere.getCelestialState());
     this.occupancySync.sync(this.district.enterables.appliances, this.npcs, this.atmosphere.nightGlow, true);
     this.npcInspect = new NPCInspectUI(container);
     this.spyWatch = new SpyWatchUI(container, this.clock, {
@@ -62,6 +64,7 @@ export class LivingWorldWiring {
       onTimeJump: () => {
         const snap = this.clock.getSnapshot();
         this.atmosphere.applyPhase(snap.phase, 1);
+        this.atmosphere.syncClockTime(snap.hour, snap.minute, snap.second);
         this.district.setOfficeOpen(snap.officeOpen);
         this.district.setCafeteriaOpen(snap.cafeteriaOpen);
         this.district.setNightGlow(this.atmosphere.nightGlow);
@@ -108,6 +111,7 @@ export class LivingWorldWiring {
     this.clock.applySavedState(memory.watchState);
     const snap = this.clock.getSnapshot();
     this.atmosphere.applyPhase(snap.phase, 1);
+    this.atmosphere.syncClockTime(snap.hour, snap.minute, snap.second);
     this.atmosphere.followPlayer(playerState.position);
     this.district.setOfficeOpen(snap.officeOpen);
     this.district.setCafeteriaOpen(snap.cafeteriaOpen);
@@ -124,6 +128,8 @@ export class LivingWorldWiring {
     this.clock.update(deltaSeconds);
     const snap = this.clock.getSnapshot();
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
+    this.atmosphere.applyPhase(snap.phase, 1 - Math.exp(-3.2 * dt));
+    this.atmosphere.syncClockTime(snap.hour, snap.minute, snap.second);
     this.npcs.update(deltaSeconds, snap, playerState, this.district.enterables.dynamicColliders);
     this.occupancySync.sync(this.district.enterables.appliances, this.npcs, this.atmosphere.nightGlow, false);
     this.district.enterables.update(
@@ -132,7 +138,6 @@ export class LivingWorldWiring {
       this.atmosphere.nightGlow,
     );
     this.atmosphere.setIndoorDimFactor(this.district.enterables.getIndoorDimFactor());
-    this.atmosphere.applyPhase(snap.phase, 1 - Math.exp(-3.2 * dt));
     this.atmosphere.followPlayer(playerState.position);
     this.atmosphere.followCamera(camera);
     this.district.setOfficeOpen(snap.officeOpen);
@@ -146,6 +151,7 @@ export class LivingWorldWiring {
   public syncStatic(playerState: PlayerState, camera?: THREE.PerspectiveCamera): void {
     const snap = this.clock.getSnapshot();
     this.atmosphere.applyPhase(snap.phase, 1);
+    this.atmosphere.syncClockTime(snap.hour, snap.minute, snap.second);
     this.atmosphere.followPlayer(playerState.position);
     this.npcs.update(0, snap, playerState, this.district.enterables.dynamicColliders);
     this.occupancySync.sync(this.district.enterables.appliances, this.npcs, this.atmosphere.nightGlow, true);

@@ -117,9 +117,9 @@ export function stepPlanePhysics(
   s.pitch = THREE.MathUtils.clamp(s.pitch + input.pitch * pitchRate * dt, -0.58, 0.62);
   s.roll = THREE.MathUtils.clamp(s.roll + input.roll * rollRate * dt, -0.82, 0.82);
 
-  // Auto-level damping when pilot releases controls
-  if (Math.abs(input.roll) < 0.04) s.roll *= Math.max(0, 1 - 1.35 * dt);
-  if (Math.abs(input.pitch) < 0.04) s.pitch *= Math.max(0, 1 - 0.55 * dt);
+  // Auto-level damping when pilot releases controls (gentler mobile landing assist)
+  if (Math.abs(input.roll) < 0.04) s.roll *= Math.max(0, 1 - 1.95 * dt);
+  if (Math.abs(input.pitch) < 0.04) s.pitch *= Math.max(0, 1 - 0.9 * dt);
 
   // Coordinated bank turn + rudder yaw
   const bankTurn = -Math.sin(s.roll) * 0.84;
@@ -160,13 +160,13 @@ export function stepPlanePhysics(
   s.y += s.verticalSpeedMs * dt;
   if (s.y > b.maxY) { s.y = b.maxY; s.verticalSpeedMs = Math.min(0, s.verticalSpeedMs); s.pitch = Math.min(0.05, s.pitch); }
 
-  // Touchdown evaluation
+  // Forgiving touchdown evaluation for mobile flight training
   if (s.y <= 0) {
     s.y = 0;
     const okGear = s.gearDown;
-    const okSpeed = s.speedMs * WORLD_MS_TO_KNOTS <= 96;
-    const okAttitude = Math.abs(s.roll) <= 0.48 && s.pitch >= -0.3;
-    const okSink = s.verticalSpeedMs >= -9.0;
+    const okSpeed = s.speedMs * WORLD_MS_TO_KNOTS <= 108;
+    const okAttitude = Math.abs(s.roll) <= 0.56 && s.pitch >= -0.36;
+    const okSink = s.verticalSpeedMs >= -11.0;
     if (!okGear) { cb.onCrashReset('Gear-up belly landing! Reset to runway 09.'); return; }
     if (!okAttitude || !okSink || !okSpeed) {
       cb.onCrashReset(!okSink ? 'Hard landing impact! Reset to runway 09.' : !okSpeed ? 'Touchdown too fast! Reset to runway 09.' : 'Unstable landing angle! Reset to runway 09.');

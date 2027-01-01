@@ -1,9 +1,11 @@
 import { isTouchOrMobile } from '../core/GraphicsSettings';
 import type { HouseSwitchPrompt } from '../world/HouseAppliances';
+import type { ButtonPlacement } from './ButtonLayoutDefaults';
+import { applyHudPlacement } from './HudLayoutDefaults';
 
 const STOP_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend'];
 
-/** Minimal dual-action mobile/desktop overlay for House Wall Light & Ceiling Fan switches. */
+/** Minimal dual-action customizable overlay for House Wall Light & Ceiling Fan switches. */
 export class SwitchPanelUI {
   private readonly root: HTMLDivElement;
   private readonly lightBtn: HTMLButtonElement;
@@ -46,6 +48,10 @@ export class SwitchPanelUI {
       e.stopPropagation();
       if (this.activeHouse >= 0) onToggleFan(this.activeHouse);
     });
+  }
+
+  public applyLayout(placement: ButtonPlacement | undefined): void {
+    if (placement) applyHudPlacement(this.root, placement);
   }
 
   public update(prompt: HouseSwitchPrompt | null): void {

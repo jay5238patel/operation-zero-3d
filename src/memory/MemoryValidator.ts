@@ -7,6 +7,8 @@ import {
   createDefaultAviationSkill,
   createDefaultDrivingSkill,
   createDefaultMemory,
+  createDefaultPhoneSkill,
+  createDefaultPhoneState,
   DRIVING_SKILL_ID,
   DRIVING_STEP_DEFS,
   FIELD_MOVEMENT_ID,
@@ -14,6 +16,8 @@ import {
   MAX_CALENDAR_ENTRIES,
   MAX_INTEL_NOTES,
   MOVEMENT_STEP_DEFS,
+  PHONE_SKILL_ID,
+  PHONE_STEP_DEFS,
   SCHEMA_VERSION,
   SURVIVAL_SKILL_ID,
   SURVIVAL_STEP_DEFS,
@@ -23,6 +27,7 @@ import {
   type IntelNote,
   type LearnedSkill,
   type NoteCategory,
+  type SavedPhoneState,
 } from './MemorySchema';
 
 const VALID_RANKS = new Set<string>(['Recruit', 'Operative', 'Senior Agent', 'Handler', 'Director']);
@@ -70,6 +75,8 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
     validateSkill(raw.skills, DRIVING_SKILL_ID, DRIVING_STEP_DEFS, drivingTarget);
     const aviationTarget = base.skills[AVIATION_SKILL_ID] ?? (base.skills[AVIATION_SKILL_ID] = createDefaultAviationSkill());
     validateSkill(raw.skills, AVIATION_SKILL_ID, AVIATION_STEP_DEFS, aviationTarget);
+    const phoneTarget = base.skills[PHONE_SKILL_ID] ?? (base.skills[PHONE_SKILL_ID] = createDefaultPhoneSkill());
+    validateSkill(raw.skills, PHONE_SKILL_ID, PHONE_STEP_DEFS, phoneTarget);
   }
 
   if (Array.isArray(raw.intelNotes)) {
@@ -100,6 +107,7 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
 
   base.buttonLayouts = sanitizeButtonLayouts(raw.buttonLayouts);
   base.watchState = sanitizeWatchState(raw.watchState);
+  base.phoneState = sanitizePhoneState(raw.phoneState);
   if (raw.graphicsQuality === 'smooth' || raw.graphicsQuality === 'balanced' || raw.graphicsQuality === 'sharp') {
     base.graphicsQuality = raw.graphicsQuality;
   }
@@ -109,6 +117,21 @@ export function validateAndMigrateMemory(raw: unknown): CharacterMemory | null {
 }
 
 const MAX_WATCH_OFFSET_MS = 14 * 24 * 60 * 60 * 1000;
+
+function sanitizePhoneState(raw: unknown): SavedPhoneState {
+  const def = createDefaultPhoneState();
+  if (!isRecord(raw)) return def;
+  return {
+    batteryPct: round2(clampNumber(raw.batteryPct, 0, 100, def.batteryPct)),
+    brightness: Math.round(clampNumber(raw.brightness, 15, 100, def.brightness)),
+    powerSaver: typeof raw.powerSaver === 'boolean' ? raw.powerSaver : def.powerSaver,
+    screenOn: typeof raw.screenOn === 'boolean' ? raw.screenOn : def.screenOn,
+    gpsActive: typeof raw.gpsActive === 'boolean' ? raw.gpsActive : def.gpsActive,
+    watchActive: typeof raw.watchActive === 'boolean' ? raw.watchActive : def.watchActive,
+    cameraActive: typeof raw.cameraActive === 'boolean' ? raw.cameraActive : def.cameraActive,
+    chargingPace: raw.chargingPace === 'real' ? 'real' : 'fast',
+  };
+}
 
 function sanitizeWatchState(raw: unknown): { mode: 'REAL' | 'FAST'; offsetMs: number } {
   if (!isRecord(raw)) return { mode: 'REAL', offsetMs: 0 };

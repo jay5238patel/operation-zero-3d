@@ -46,10 +46,10 @@ export function buildSedanCar(): VehicleRig {
   const leanPivot = new THREE.Group();
   root.add(leanPivot);
 
-  const bodyMat = new THREE.MeshLambertMaterial({ color: 0x4d7388 });
+  const bodyMat = new THREE.MeshPhongMaterial({ color: 0x4d7388, specular: 0x9ab8cb, shininess: 62 });
   const trimMat = new THREE.MeshLambertMaterial({ color: 0x20272e });
   const chromeTrimMat = new THREE.MeshLambertMaterial({ color: 0x9eb0be, emissive: 0x1d262e, emissiveIntensity: 0.22 });
-  const glassMat = new THREE.MeshLambertMaterial({ color: 0x8bc2e6, emissive: 0x163248, emissiveIntensity: 0.24, transparent: true, opacity: 0.44, depthWrite: false });
+  const glassMat = new THREE.MeshPhongMaterial({ color: 0x8bc2e6, emissive: 0x163248, emissiveIntensity: 0.24, specular: 0xcceaff, shininess: 110, transparent: true, opacity: 0.44, depthWrite: false });
   const interiorMat = new THREE.MeshLambertMaterial({ color: 0x22262b });
   const seatMat = new THREE.MeshLambertMaterial({ color: 0x2c3239 });
   const tireMat = new THREE.MeshLambertMaterial({ color: 0x191d22 });
@@ -152,6 +152,7 @@ export function buildStreetBike(): VehicleRig {
   root.add(leanPivot);
 
   const frameMat = new THREE.MeshLambertMaterial({ color: 0xc23c36 });
+  const tankMat = new THREE.MeshPhongMaterial({ color: 0xc23c36, specular: 0xffd0c9, shininess: 78 });
   const darkMat = new THREE.MeshLambertMaterial({ color: 0x1e242a });
   const chromeMat = new THREE.MeshLambertMaterial({ color: 0xbac4cc });
   const tireMat = new THREE.MeshLambertMaterial({ color: 0x181c20 });
@@ -162,16 +163,16 @@ export function buildStreetBike(): VehicleRig {
   const shadowMat = new THREE.MeshBasicMaterial({
     color: 0x060a0e, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
   });
-  disposables.push(frameMat, darkMat, chromeMat, tireMat, seatMat, headlightMat, brakeLightMat, shadowGeo, shadowMat);
+  disposables.push(frameMat, tankMat, darkMat, chromeMat, tireMat, seatMat, headlightMat, brakeLightMat, shadowGeo, shadowMat);
 
   const shadow = new THREE.Mesh(shadowGeo, shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.048;
   root.add(shadow);
 
-  // Engine core, sculpted tank, seat, tail fairing, exhaust
+  // Engine core, sculpted glossy tank, seat, tail fairing, exhaust
   addBox(leanPivot, disposables, 0.28, 0.36, 0.66, 0, 0.52, -0.02, darkMat);
-  addBox(leanPivot, disposables, 0.34, 0.24, 0.52, 0, 0.82, -0.18, frameMat, 0.16);
+  addBox(leanPivot, disposables, 0.34, 0.24, 0.52, 0, 0.82, -0.18, tankMat, 0.16);
   addBox(leanPivot, disposables, 0.26, 0.11, 0.54, 0, 0.78, 0.32, seatMat);
   addBox(leanPivot, disposables, 0.22, 0.14, 0.42, 0, 0.86, 0.74, frameMat, -0.22);
   addBox(leanPivot, disposables, 0.08, 0.09, 0.64, 0.19, 0.4, 0.48, chromeMat, -0.1);
